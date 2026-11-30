@@ -28,7 +28,6 @@ namespace PIURiseCustom
         public string BgaPath;         // .mp4 / .webm
         public string JacketPath;           // cover.png / jacket.png / Thumbnail.png 등
         public string LoadingThumbnailPath; // 해당 폴더의 첫 번째 16:9 비율 이미지 (로딩 씬 썸네일)
-        public string InfoPath;             // info.txt 등
 
         public bool IsOverrideSlot => FolderName.Equals("override", StringComparison.OrdinalIgnoreCase);
         public bool HasPlayableMedia => ChartPath != null || BgmPath != null || BgaPath != null || JacketPath != null;
@@ -333,7 +332,6 @@ namespace PIURiseCustom
                 BgaPath = bgaPath,
                 JacketPath = jacketPath,
                 LoadingThumbnailPath = loadingThumbPath,
-                InfoPath = infoPath,
                 Title = folderName,
                 Artist = "화영왕",
                 BpmText = "120",
@@ -539,13 +537,16 @@ namespace PIURiseCustom
             {
                 string ext = Path.GetExtension(chartPath)?.ToLowerInvariant();
                 // 부팅 스캔 시 거대한 BMS 전체를 읽지 않고 헤더 앞부분(최대 200줄 / 32KB)만 읽는다
-                bool sawTitle = ScanHeaderLines(Util.ReadFirstLinesSmart(chartPath, maxLines: 200, maxBytes: 32768), ext, pack);
+                const int headerMaxLines = 200;
+                const int headerMaxBytes = 32768;
+                string[] headLines = Util.ReadFirstLinesSmart(chartPath, maxLines: headerMaxLines, maxBytes: headerMaxBytes);
+                bool sawTitle = ScanHeaderLines(headLines, ext, pack);
                 // BMS 파서는 v0.3.13부터 헤더가 데이터 뒤에 있어도 읽는데, 목록 제목은 앞부분만 봐서 폴더 이름으로 나왔다(v0.3.15).
-                // 앞부분에 #TITLE이 없고 파일이 그보다 크면(8MB 이하) 전체를 한 번 더 훑는다. 앞에서 찾은 값은 뒤에서 찾은 값이 덮는다(파서와 같은 "마지막 값" 규칙).
+                // 앞부분에 #TITLE이 없고 파일이 32KB를 넘거나 200줄 상한에 걸렸다면(8MB 이하) 전체를 한 번 더 훑는다.
                 if (!sawTitle && ext != ".ucs")
                 {
                     long len = new FileInfo(chartPath).Length;
-                    if (len > 32768 && len <= 8L * 1024 * 1024)
+                    if ((len > headerMaxBytes || headLines.Length >= headerMaxLines) && len <= 8L * 1024 * 1024)
                         ScanHeaderLines(Util.ReadAllLinesSmart(chartPath), ext, pack);
                 }
             }
@@ -556,45 +557,43 @@ namespace PIURiseCustom
         private static bool ScanHeaderLines(string[] lines, string ext, CustomPack pack)
         {
             bool sawTitle = false;
+            foreach (string raw in lines)
             {
-                foreach (string raw in lines)
+                string line = raw.Trim().Replace('\t', ' ');
+                if (ext == ".ucs")
                 {
-                    string line = raw.Trim().Replace('\t', ' ');
-                    if (ext == ".ucs")
+                    if (line.StartsWith(":Mode=", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (line.StartsWith(":Mode=", StringComparison.OrdinalIgnoreCase))
-                        {
-                            string mode = line.Substring(6).Trim();
-                            if (mode.IndexOf('D', StringComparison.OrdinalIgnoreCase) >= 0)
-                                pack.DoubleLevel = Math.Max(pack.DoubleLevel, 10);
-                        }
-                        else if (line.StartsWith(":BPM=", StringComparison.OrdinalIgnoreCase))
-                        {
-                            pack.BpmText = line.Substring(5).Trim();
-                        }
+                        string mode = line.Substring(6).Trim();
+                        if (mode.IndexOf('D', StringComparison.OrdinalIgnoreCase) >= 0)
+                            pack.DoubleLevel = Math.Max(pack.DoubleLevel, 10);
                     }
-                    else
+                    else if (line.StartsWith(":BPM=", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (line.StartsWith("#TITLE ", StringComparison.OrdinalIgnoreCase))
-                        {
-                            string t = line.Substring(7).Trim();
-                            if (!string.IsNullOrEmpty(t)) { pack.Title = t; sawTitle = true; }
-                        }
-                        else if (line.StartsWith("#ARTIST ", StringComparison.OrdinalIgnoreCase))
-                        {
-                            string a = line.Substring(8).Trim();
-                            if (!string.IsNullOrEmpty(a)) pack.Artist = a;
-                        }
-                        else if (line.StartsWith("#BPM ", StringComparison.OrdinalIgnoreCase))
-                        {
-                            string b = line.Substring(5).Trim();
-                            if (!string.IsNullOrEmpty(b)) pack.BpmText = b;
-                        }
-                        else if (line.StartsWith("#PLAYLEVEL ", StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (int.TryParse(line.Substring(11).Trim(), out int lv) && lv > 0)
-                                pack.SingleLevel = Math.Clamp(lv, 1, 28);
-                        }
+                        pack.BpmText = line.Substring(5).Trim();
+                    }
+                }
+                else
+                {
+                    if (line.StartsWith("#TITLE ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string t = line.Substring(7).Trim();
+                        if (!string.IsNullOrEmpty(t)) { pack.Title = t; sawTitle = true; }
+                    }
+                    else if (line.StartsWith("#ARTIST ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string a = line.Substring(8).Trim();
+                        if (!string.IsNullOrEmpty(a)) pack.Artist = a;
+                    }
+                    else if (line.StartsWith("#BPM ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string b = line.Substring(5).Trim();
+                        if (!string.IsNullOrEmpty(b)) pack.BpmText = b;
+                    }
+                    else if (line.StartsWith("#PLAYLEVEL ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (int.TryParse(line.Substring(11).Trim(), out int lv) && lv > 0)
+                            pack.SingleLevel = Math.Clamp(lv, 1, 28);
                     }
                 }
             }

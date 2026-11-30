@@ -2,7 +2,7 @@
 
 **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP)용 MelonLoader 기반 **커스텀 차트 · 미디어 주입 · 오프라인 모드** 통합 프로젝트입니다.
 
-- **현재 버전:** `v0.3.19`
+- **현재 버전:** `v0.3.20`
 - **제작자:** 화영왕 (`magjangin`)
 - **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `26399668` 기준 실기 검증)
 - **로더:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
@@ -31,9 +31,9 @@
 - 커스텀 플레이 중 온라인 랭킹/기록 오염을 방지하기 위해 기본값으로 게임 서버 통신을 차단하고 로컬 스텁 응답을 반환합니다.
 - 멀티플레이 WebSocket 접속 대상을 로컬(`127.0.0.1:1`)로 바꿔(`NetworkManager.InitMultiCon`), 오프라인 모드에서는 외부로 나가는 통신이 없습니다. 멀티 메뉴는 열리지만 접속은 즉시 실패합니다.
 - 온라인 모드(`OfflineMode=0`)에서도 커스텀 곡·`AutoPlay`·`AllPerfect` 플레이의 결과 전송은 서버로 보내지 않습니다(`[OnlineGuard]`).
-- `OfflineMode`·`CustomEnabled` 변경은 게임을 다시 시작해야 적용됩니다(다른 설정은 다음 곡부터 핫리로드).
+- `OfflineMode`·`CustomEnabled`·`UnlockAllDlc` 변경은 게임을 다시 시작해야 적용됩니다(다른 설정은 다음 곡부터 핫리로드).
 - 응답 형식을 모르는 서버 명령은 빈 객체 `{}`로 응답하고 로그에 한 번 경고합니다(`[OfflineStub] 응답 형식 미확인 명령`).
-- 오프라인 모드에서는 Steam 초기화(`SteamManager.InitManager`)와 DLC 소유 확인(`CheckAllDLCStatus`/`IsDLCInstalled`)도 로컬에서 처리합니다(v0.3.9, 서버·Steam 종료 대비 보존 목적). DLC는 `UnlockAllDlc=1`일 때만 소유로 처리하고 기본값(0)은 DLC 없음입니다(v0.3.13). `OfflineMode=0`이면 Steam·DLC 확인은 게임 원본 그대로입니다. 오프라인 모드에서는 Steam 클라이언트를 켜지 않아도 게임이 실행됩니다(실기 확인).
+- 오프라인 모드에서는 Steam 초기화(`SteamManager.InitManager`)와 DLC 소유 확인(`CheckAllDLCStatus`/`IsDLCInstalled`)도 로컬에서 처리합니다(v0.3.9, 서버·Steam 종료 대비 보존 목적). DLC는 `UnlockAllDlc=1`일 때만 소유로 처리하고 기본값(0)은 DLC 없음입니다(v0.3.13, 변경 시 **게임 재시작 필요**). `OfflineMode=0`이면 Steam·DLC 확인은 게임 원본 그대로입니다. 오프라인 모드에서는 Steam 클라이언트를 켜지 않아도 게임이 실행됩니다(실기 확인).
 
 ### 5. 플레이 옵션 & 인게임 오버레이 (`SaveCustomKey/config.txt`)
 Sixtar Gate: STARTRAIL / DEFLATE 통합 규격과 호환되는 설정 파일을 지원하며, **수정 후 저장하면 다음 곡 진입 시 자동 핫리로드**됩니다.
@@ -147,10 +147,10 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 | `[Patch] … 적용 실패` / `JIT 실패` | 그 기능만 꺼짐(나머지는 동작) | [docs/hooks.md](docs/hooks.md) §4 표에서 영향 기능 확인 |
 | `[Patch] 오프라인 스텁 패치 … 적용 실패` (오류) | 일부 통신이 실제 서버로 나갈 수 있음 | 고치기 전에는 온라인 계정으로 플레이하지 말 것 |
 | `[Config] 이 모드가 쓰지 않는 키 … 무시합니다` | `config.txt`에 오타 또는 다른 게임 전용 키 | 오타면 고치기. Sixtar Gate 공용 설정이면 무시해도 됨 |
-| `[Config] OfflineMode=… 변경은 게임을 다시 시작해야` | 실행 중에 바꾼 값은 다음 실행부터 적용 | 게임 재시작 |
+| `[Config] OfflineMode=…` / `CustomEnabled=…` / `UnlockAllDlc=… 변경은 게임을 다시 시작해야` | 실행 중에 바꾼 부팅 전용 값은 다음 실행부터 적용 | 게임 재시작 |
 | `[hwa] 곡 폴더 건너뜀` | 그 폴더를 읽지 못함(권한·잠금 등) | 폴더·파일 확인 |
 | `[BMS Parser] … 단타로 배치` | 홀드 끝 키음이 없는 롱노트 시작 | 차트의 홀드 시작/끝 키음 짝 확인 |
-| CUSTOM 탭이 안 보임 | `hwa/`에 인식된 곡이 없음 | 곡 폴더에 차트·음원·이미지 중 하나가 있는지 확인 |
+| CUSTOM 탭이 안 보임 | `hwa/`에 인식된 곡이 없거나 `CustomEnabled=0`으로 설정됨 | 곡 폴더에 차트·음원·이미지 중 하나가 있는지, `config.txt`에서 `CustomEnabled=1`인지 확인(변경 시 재시작) |
 
 - `config.txt`에서 줄을 지우면 그 항목은 다음 곡부터 기본값으로 돌아갑니다(v0.3.6).
 - 예전 버전이 만든 `config.txt`에 새 버전의 설정 항목이 없으면 부팅 때 파일 끝에 기본값으로 덧붙입니다(v0.3.14, 로그 `[Config] … 새 설정 항목 N개 … 추가`). 기존 줄은 건드리지 않습니다.
@@ -163,7 +163,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 ```text
 .
 ├─ mod/
-│  ├─ PIURiseCustom/      # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.15)
+│  ├─ PIURiseCustom/      # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.20)
 │  └─ PIURiseSkeleton/    # 읽기 전용 판정 관찰용 최소 스켈레톤 모드 (PIURiseCustom과 함께 설치하지 말 것)
 ├─ docs/
 │  ├─ hooks.md            # 후킹 타깃, 전체 패치 목록, 업데이트 점검 절차

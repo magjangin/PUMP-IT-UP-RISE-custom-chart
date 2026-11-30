@@ -441,7 +441,7 @@ LaneCoverDebug=0
 
         private static float ParseFloat(string raw, float fallback)
         {
-            return float.TryParse(raw?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float val)
+            return float.TryParse(raw?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float val) && float.IsFinite(val)
                 ? val
                 : fallback;
         }

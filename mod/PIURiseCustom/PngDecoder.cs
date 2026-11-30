@@ -199,6 +199,11 @@ namespace PIURiseCustom
             {
                 int src = y * (stride + 1) + 1;
                 int dst = (height - 1 - y) * width * 4;
+                if (colorType == 6 && bitDepth == 8)
+                {
+                    Buffer.BlockCopy(raw, src, rgba, dst, width * 4);
+                    continue;
+                }
                 for (int x = 0; x < width; x++, dst += 4)
                 {
                     byte r, g, b, a = 255;

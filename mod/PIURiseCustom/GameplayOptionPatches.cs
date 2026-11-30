@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Globalization;
 using System.Reflection;
 using HarmonyLib;
 using Il2Cpp;
@@ -183,17 +182,70 @@ namespace PIURiseCustom
             }
         }
 
-        // 3. BlockSave: 곡 클리어 기록 로컬 저장 차단 (옵션/키설정은 정상 저장)
+        private static void RemoveCustomSongsFromMainLog(PlayerData pd)
+        {
+            try
+            {
+                var log = pd?.mainLog;
+                if (log == null)
+                    return;
+
+                int removed = 0;
+                for (int i = log.Count - 1; i >= 0; i--)
+                {
+                    if (CustomPackManager.IsCatalogSongId(log[i].log.SongID))
+                    {
+                        log.RemoveAt(i);
+                        removed++;
+                    }
+                }
+                if (removed > 0)
+                    Mod.Log?.Msg($"[SaveGuard] mainLog에서 커스텀 곡 기록 {removed}건 제거");
+            }
+            catch { }
+        }
+
+        // 3. BlockSave & SaveGuard:
+        //    - BlockSave=1이면 모든 곡 클리어 기록 로컬 저장 차단 (옵션/키설정은 정상 저장)
+        //    - BlockSave=0이어도 커스텀 곡 / AutoPlay / AllPerfect 플레이는 저장을 차단하고 mainLog 커스텀 곡 오염을 방지한다.
+        [HarmonyPatch(typeof(PlayerData), "TrimMainLog")]
+        internal static class PlayerData_TrimMainLog_Guard_Patch
+        {
+            private static void Prefix(PlayerData __instance)
+            {
+                RemoveCustomSongsFromMainLog(__instance);
+            }
+        }
+
         [HarmonyPatch(typeof(PlayerData), nameof(PlayerData.SaveUserPlayResult))]
         internal static class PlayerData_SaveUserPlayResult_BlockSave_Patch
         {
-            private static bool Prefix()
+            private static bool Prefix(PlayerData __instance)
             {
-                if (!SaveCustomConfig.BlockSave)
-                    return true;
+                RemoveCustomSongsFromMainLog(__instance);
 
-                Mod.Log.Msg("[BlockSave] PlayerData.SaveUserPlayResult() 차단됨");
-                return false;
+                if (SaveCustomConfig.BlockSave)
+                {
+                    Mod.Log.Msg("[BlockSave] PlayerData.SaveUserPlayResult() 차단됨");
+                    return false;
+                }
+
+                string blockWhy = null;
+                try
+                {
+                    if (Util.IsCurrentSongCustom()) blockWhy = "커스텀 곡";
+                    else if (SaveCustomConfig.AutoPlay) blockWhy = "AutoPlay";
+                    else if (SaveCustomConfig.AllPerfect) blockWhy = "AllPerfect";
+                }
+                catch { blockWhy = "판정 실패(안전하게 차단)"; }
+
+                if (blockWhy != null)
+                {
+                    Mod.Log.Msg($"[SaveGuard] PlayerData.SaveUserPlayResult() 차단됨 ({blockWhy}, BlockSave=0)");
+                    return false;
+                }
+
+                return true;
             }
         }
 

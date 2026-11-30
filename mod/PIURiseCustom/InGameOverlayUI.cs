@@ -1,5 +1,6 @@
 using System;
 using Il2Cpp;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppPIUMobileStepDLL;
 using UnityEngine;
 using UnityEngine.UI;
@@ -355,7 +356,7 @@ namespace PIURiseCustom
                     {
                         if (!_ticks[i].Active) continue;
                         var img = _ticks[i].Img;
-                        if (img is null || img.Pointer == IntPtr.Zero) continue;
+                        if (img == null) continue;
                         float age = now - _ticks[i].Time;
                         if (age > 2.5f)
                         {
@@ -471,25 +472,41 @@ namespace PIURiseCustom
         }
 
         /// <summary>
-        /// 키 테이블 4종을 프레임당 한 번만 읽는다. interop 필드 getter는 읽을 때마다 새 래퍼 객체를 만들어서
-        /// 예전처럼 레인마다 다시 읽으면 프레임당 최대 20개의 래퍼가 생겼다.
+        /// 스테이지 동안 키 테이블 4종의 작은 고정 배열(5~6개)을 관리 배열로 복사해 재사용한다.
+        /// 매 프레임 Il2CppStructArray 인덱서/Length 조회(IL2CPP 호출)를 0회로 줄인다.
         /// </summary>
         private struct KeyTables
         {
-            public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<GameInputManager.BTN_MEMBER> K5, K5Sub, K6, K6Sub;
+            public GameInputManager.BTN_MEMBER[] K5, K5Sub, K6, K6Sub;
+
+            private static GameInputManager.BTN_MEMBER[] Copy(Il2CppStructArray<GameInputManager.BTN_MEMBER> src)
+            {
+                if (src is null) return null;
+                int n = src.Length;
+                var dst = new GameInputManager.BTN_MEMBER[n];
+                for (int i = 0; i < n; i++)
+                    dst[i] = src[i];
+                return dst;
+            }
 
             public static KeyTables Fetch(GameInputManager gim)
             {
                 if (gim is null) return default;
-                return new KeyTables { K5 = gim.keyTbl5k, K5Sub = gim.keyTbl5kSub, K6 = gim.keyTbl6k, K6Sub = gim.keyTbl6kSub };
+                return new KeyTables
+                {
+                    K5 = Copy(gim.keyTbl5k),
+                    K5Sub = Copy(gim.keyTbl5kSub),
+                    K6 = Copy(gim.keyTbl6k),
+                    K6Sub = Copy(gim.keyTbl6kSub)
+                };
             }
         }
 
         // gim은 호출부(UpdateOverlay)가 Unity 비교(!= null)로 한 번 확인한 객체다. 여기서는 관리 비교(is null)만 해
         // 레인·키 테이블마다 Unity op_Equality(IL2CPP 호출)를 반복하지 않는다(프레임당 최대 35회 → 0회, v0.3.14).
-        private static bool IsBtnDown(GameInputManager gim, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<GameInputManager.BTN_MEMBER> tbl, int idx)
+        private static bool IsBtnDown(GameInputManager gim, GameInputManager.BTN_MEMBER[] tbl, int idx)
         {
-            if (gim is null || tbl is null || idx < 0 || idx >= tbl.Length)
+            if (gim is null || tbl is null || (uint)idx >= (uint)tbl.Length)
                 return false;
             var st = gim.GetButtonState(tbl[idx]);
             return st == GameInputManager.INPUT_STATE.PRESS || st == GameInputManager.INPUT_STATE.HOLD;

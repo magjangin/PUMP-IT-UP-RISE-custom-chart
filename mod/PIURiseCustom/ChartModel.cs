@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text;
 
 namespace PIURiseCustom
 {
@@ -44,51 +43,21 @@ namespace PIURiseCustom
 
     internal static class ChartModel
     {
-        public static ParsedChart Parse(string path, float extraOffsetMs, float minDurationSeconds = 0f)
+        private const int MaxChartRows = 200000;
+
+        public static ParsedChart Parse(string path, float extraOffsetMs)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             string ext = Path.GetExtension(path)?.ToLowerInvariant();
             ParsedChart chart;
             if (ext == ".ucs")
-                chart = ParseUcs(path, extraOffsetMs, minDurationSeconds);
+                chart = ParseUcs(path, extraOffsetMs);
             else if (ext == ".bms" || ext == ".bme" || ext == ".bml")
-                chart = ParseBms(path, extraOffsetMs, minDurationSeconds);
+                chart = ParseBms(path, extraOffsetMs);
             else
                 throw new NotSupportedException($"지원하지 않는 차트 확장자: {ext}");
             chart.ParseMs = sw.Elapsed.TotalMilliseconds;
             return chart;
-        }
-
-        private static void PadBlocksToMinDuration(ParsedChart chart, float minDurationSeconds)
-        {
-            var blocks = chart.Blocks;
-            if (minDurationSeconds <= 1f || blocks == null || blocks.Count == 0)
-                return;
-
-            double totalMs = 0.0;
-            foreach (var b in blocks)
-            {
-                double denom = Math.Max(0.001, (double)b.Split * b.Bpm);
-                double msPerLine = 60000.0 / denom;
-                totalMs += b.DelayMs + b.Rows.Count * msPerLine;
-            }
-
-            double targetMs = minDurationSeconds * 1000.0;
-            if (totalMs >= targetMs)
-                return;
-
-            var last = blocks[blocks.Count - 1];
-            double lastDenom = Math.Max(0.001, (double)last.Split * last.Bpm);
-            double lastMsPerLine = 60000.0 / lastDenom;
-            int extraRows = (int)Math.Ceiling((targetMs - totalMs) / lastMsPerLine);
-            if (extraRows <= 0)
-                return;
-
-            string emptyRow = new string('.', chart.LaneCount);
-            for (int i = 0; i < extraRows; i++)
-                last.Rows.Add(emptyRow);
-
-            chart.Msg($"[ChartPad] 채보 끝({totalMs / 1000.0:0.1}s) → BGM 막바지({minDurationSeconds:0.1}s)까지 빈 행 {extraRows}줄 패딩");
         }
 
         /// <summary>
@@ -117,13 +86,15 @@ namespace PIURiseCustom
         /// <summary>
         /// 표준 펌프 잇 업 UCS 파서 (단일/멀티블록 변속 지원).
         /// </summary>
-        public static ParsedChart ParseUcs(string path, float extraOffsetMs, float minDurationSeconds = 0f)
+        public static ParsedChart ParseUcs(string path, float extraOffsetMs)
         {
             string[] lines = Util.ReadAllLinesSmart(path);
             int laneCount = 5;
             var blocks = new List<ChartBlock>();
             ChartBlock cur = null;
             bool readingHeaders = true;
+            int totalRows = 0;
+            bool capped = false;
 
             foreach (string rawLine in lines)
             {
@@ -162,7 +133,7 @@ namespace PIURiseCustom
                         readingHeaders = true;
                     }
 
-                    if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out float fval))
+                    if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out float fval) && float.IsFinite(fval))
                     {
                         if (key.Equals("BPM", StringComparison.OrdinalIgnoreCase))
                             cur.Bpm = Math.Clamp(fval, 0.1f, 999f);
@@ -176,6 +147,11 @@ namespace PIURiseCustom
                 }
                 else
                 {
+                    if (totalRows >= MaxChartRows)
+                    {
+                        capped = true;
+                        break;
+                    }
                     if (cur == null)
                     {
                         cur = new ChartBlock();
@@ -183,6 +159,7 @@ namespace PIURiseCustom
                     }
                     readingHeaders = false;
                     cur.Rows.Add(line);
+                    totalRows++;
                 }
             }
 
@@ -190,9 +167,11 @@ namespace PIURiseCustom
                 throw new InvalidDataException("UCS 파일에 블록 데이터가 없습니다.");
 
             // 첫 블록에만 사용자 공통 오프셋(extraOffsetMs) 적용
-            blocks[0].DelayMs += extraOffsetMs;
+            if (float.IsFinite(extraOffsetMs))
+                blocks[0].DelayMs += extraOffsetMs;
             var chart = new ParsedChart { LaneCount = laneCount, Blocks = blocks };
-            PadBlocksToMinDuration(chart, minDurationSeconds);
+            if (capped)
+                chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 행 수가 상한 {MaxChartRows}행을 초과해 이후 행을 생략했습니다");
             return chart;
         }
 
@@ -208,11 +187,25 @@ namespace PIURiseCustom
             public int Order;
         }
 
+        private static bool IsValidBmsSlotKey(string key)
+        {
+            if (key.Length != 2 && key.Length != 3)
+                return false;
+            for (int i = 0; i < key.Length; i++)
+            {
+                char c = key[i];
+                bool isAlnum = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+                if (!isAlnum)
+                    return false;
+            }
+            return true;
+        }
+
         /// <summary>
         /// BMS(.bms/.bme/.bml)를 펌프 잇 업 5키(Single) 행 블록으로 변환한다.
         /// 틱(박) 기반 시간 계산(time = beat * 60000 / bpm, 1마디 = 4박 기준) 사용.
         /// </summary>
-        public static ParsedChart ParseBms(string path, float extraOffsetMs, float minDurationSeconds = 0f)
+        public static ParsedChart ParseBms(string path, float extraOffsetMs)
         {
             // UTF-8 → CP949(EUC-KR) → Shift-JIS 자동 판별 (데이터 라인은 ASCII라 인코딩과 무관, 헤더 문자열만 영향)
             string[] lines = Util.ReadAllLinesSmart(path);
@@ -255,7 +248,8 @@ namespace PIURiseCustom
                 // 헤더: #BPM 140
                 if (line.StartsWith("#BPM ", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (double.TryParse(line.Substring(5).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) && b > 0)
+                    if (double.TryParse(line.Substring(5).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&
+                        double.IsFinite(b) && b > 0)
                         baseBpm = b;
                     continue;
                 }
@@ -267,20 +261,29 @@ namespace PIURiseCustom
                     if (sp == 6 || sp == 7)
                     {
                         string key = line.Substring(4, sp - 4).Trim();
+                        if (!IsValidBmsSlotKey(key))
+                            continue;
                         if (key.Length == 3) extBpmKeyLen = 3;
-                        if (double.TryParse(line.Substring(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) && b > 0)
+                        if (double.TryParse(line.Substring(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&
+                            double.IsFinite(b) && b > 0)
                             extBpm[key] = b;
                         continue;
                     }
                 }
 
                 // 키음 정의: #WAV06 / #WAV006 홀드 시작.wav, #WAV07 / #WAV007 홀드 끝.wav (2자리/3자리 모두 지원)
+                // #WAVCMD / #WAVVOL / #WAVPAN 등 지시어는 걸러 유효한 2~3자리 영숫자 슬롯 키만 wavKeyLen을 바꾼다.
                 if (line.StartsWith("#WAV", StringComparison.OrdinalIgnoreCase) && line.Length > 6)
                 {
                     int sp = line.IndexOf(' ');
-                    if (sp > 4)
+                    if (sp == 6 || sp == 7)
                     {
                         string key = line.Substring(4, sp - 4).Trim();
+                        if (!IsValidBmsSlotKey(key) ||
+                            key.Equals("CMD", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("VOL", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("PAN", StringComparison.OrdinalIgnoreCase))
+                            continue;
                         if (key.Length == 3) wavKeyLen = 3;
                         string wavName = line.Substring(sp + 1).Trim();
                         string norm = wavName.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "");
@@ -327,13 +330,12 @@ namespace PIURiseCustom
             var chart = new ParsedChart { LaneCount = laneCount };
             int split = ChooseBeatSplit(chart, rawNotes, bpmChanges, measureStartBeat);
             double totalBeats = measureStartBeat[maxMeasure + 1];
-            int totalRows = Math.Max(1, (int)Math.Ceiling(totalBeats * split) + split * 4);
-            const int MaxBmsRows = 200000;
-            if (totalRows > MaxBmsRows)
-            {
-                chart.Warn($"[BMS Parser] '{fileName}' 행 수({totalRows})가 비정상적으로 커 상한 {MaxBmsRows}행으로 제한");
-                totalRows = MaxBmsRows;
-            }
+            double totalRowsD = Math.Ceiling(totalBeats * split) + split * 4;
+            int totalRows = (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
+                ? MaxChartRows
+                : Math.Max(1, (int)totalRowsD);
+            if (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
+                chart.Warn($"[BMS Parser] '{fileName}' 행 수({totalRowsD:0})가 비정상적으로 커 상한 {MaxChartRows}행으로 제한");
 
             // 그리드: 행마다 레인 수만큼의 char 배열 (마지막에 그대로 행 문자열로 만든다)
             char[] grid = new char[totalRows * laneCount];
@@ -348,10 +350,12 @@ namespace PIURiseCustom
             {
                 if (e <= s)
                 {
-                    grid[s * laneCount + ln] = 'X';
+                    if (grid[s * laneCount + ln] == '.')
+                        grid[s * laneCount + ln] = 'X';
                     return;
                 }
-                grid[s * laneCount + ln] = 'M';
+                if (grid[s * laneCount + ln] != 'W')
+                    grid[s * laneCount + ln] = 'M';
                 for (int r = s + 1; r < e; r++)
                     grid[r * laneCount + ln] = 'H';
                 grid[e * laneCount + ln] = 'W';
@@ -375,7 +379,10 @@ namespace PIURiseCustom
 
             foreach (var n in rawNotes)
             {
-                int row = Math.Clamp((int)Math.Round(n.Beat * split), 0, totalRows - 1);
+                double rowD = Math.Round(n.Beat * split);
+                if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
+                    continue;
+                int row = (int)rowD;
                 int cell = row * laneCount + n.Lane;
 
                 if (holdStartWavIds.Contains(n.Id))
@@ -414,14 +421,17 @@ namespace PIURiseCustom
             {
                 double mBeats = measureStartBeat[bc.measure + 1] - measureStartBeat[bc.measure];
                 double beatPos = measureStartBeat[bc.measure] + bc.frac * mBeats;
-                int row = Math.Clamp((int)Math.Round(beatPos * split), 0, totalRows - 1);
-                bpmEvents[row] = bc.bpm;
+                double rowD = Math.Round(beatPos * split);
+                if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
+                    continue;
+                bpmEvents[(int)rowD] = bc.bpm;
             }
 
             var blockStarts = new List<int>(bpmEvents.Keys);
             var blocks = new List<ChartBlock>();
             // 빈 행은 문자열 하나를 같이 쓴다(차트 대부분이 빈 행이라 문자열 할당이 크게 준다)
             string emptyRow = new string('.', laneCount);
+            float safeOffsetMs = float.IsFinite(extraOffsetMs) ? extraOffsetMs : 0f;
 
             for (int bi = 0; bi < blockStarts.Count; bi++)
             {
@@ -432,7 +442,7 @@ namespace PIURiseCustom
                 var blk = new ChartBlock
                 {
                     Bpm = (float)Math.Clamp(bpmEvents[startRow], 0.1, 999.0),
-                    DelayMs = bi == 0 ? extraOffsetMs : 0f,
+                    DelayMs = bi == 0 ? safeOffsetMs : 0f,
                     Beat = 4,
                     Split = split
                 };
@@ -453,7 +463,6 @@ namespace PIURiseCustom
             }
 
             chart.Blocks = blocks;
-            PadBlocksToMinDuration(chart, minDurationSeconds);
             chart.Msg($"[BMS Parser] '{fileName}' -> {laneCount}키, BPM={baseBpm}, Split={split}, 블록 {blocks.Count}개, 총 {totalRows}행 변환 완료");
             return chart;
         }
@@ -462,7 +471,7 @@ namespace PIURiseCustom
             string line, ref int maxMeasure, Dictionary<int, double> measureLen, Dictionary<string, double> extBpm,
             int wavKeyLen, int extBpmKeyLen, List<(int measure, double frac, double bpm)> bpmChanges, List<BmsNote> rawNotes)
         {
-            if (!int.TryParse(line.AsSpan(1, 3), NumberStyles.Integer, CultureInfo.InvariantCulture, out int measure) || measure < 0 || measure > 999)
+            if (!int.TryParse(line.AsSpan(1, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure) || measure < 0 || measure > 999)
                 return;
 
             char c0 = char.ToUpperInvariant(line[4]);
@@ -470,8 +479,6 @@ namespace PIURiseCustom
             string data = line.Substring(7).Trim();
             if (data.Length == 0)
                 return;
-
-            if (measure > maxMeasure) maxMeasure = measure;
 
             // 마디 길이 배율 (채널 02)
             if (c0 == '0' && c1 == '2')
@@ -485,7 +492,9 @@ namespace PIURiseCustom
             bool isExtBpm = c0 == '0' && c1 == '8';
             int lane = MapBmsChannelToPiuLane(c0, c1);
             if (!isHexBpm && !isExtBpm && lane < 0)
-                return; // 쓰지 않는 채널은 토큰을 자르지도 않는다
+                return; // 쓰지 않는 채널은 토큰을 자르지도, maxMeasure를 늘리지도 않는다
+
+            if (measure > maxMeasure) maxMeasure = measure;
 
             // 토큰 길이: 03(16진 BPM)은 항상 2자리, 08은 #BPMxx 자릿수, 나머지는 #WAVxx 자릿수.
             // 예전엔 3자리 #WAV 차트에서 03 채널 "780000"을 "780"/"000"으로 잘라 BPM 1920으로 읽었다.

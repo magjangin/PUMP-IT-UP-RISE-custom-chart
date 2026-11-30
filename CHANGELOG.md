@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.3.20] - 2026-11-30
+
+### 버그 수정 및 안정성
+- **Unity 소멸 객체 판정 수정 (`CustomMarathonPatches.cs`, `InGameOverlayUI.cs`, `SongTableInjectorPatches.cs`)**: Il2CppInterop에서 파괴된 Unity 객체는 관리 래퍼의 `.Pointer`가 `IntPtr.Zero`가 되지 않아(네이티브 `m_CachedPtr`만 0), `.Pointer == IntPtr.Zero` 검사 대신 Unity `== null` / `!= null` 비교(`_cachedBannerFont != null`, `img == null`, `cur == null`)로 교체해 씬 전환 시 소멸된 폰트·이미지·스프라이트 접근을 정확히 차단했습니다.
+- **선곡 프리뷰 비디오 안정성 보강 (`CustomMediaPatches.cs`)**: `ClearStage()`에서 `_previewHandlers`도 함께 분리(`Detach`)하고, `EyeCatchUI.PreparePreviewVideo`의 `onPrepared` 콜백에 `__instance == null` 가드와 `try/catch`를 추가했으며, `errorReceived` 핸들러를 연결해 커스텀 영상 재생 실패 시에도 `_isVideoLoaded = true`로 `WaitForMediaAndPlay`가 멈추지 않게 했습니다. `EyeCatchUI.UpdateSong` 자켓 교체도 `SetSpriteIfChanged`로 통일하고, 빈 차트 BPM 파싱에 `float.IsFinite` 가드를 추가했습니다.
+- **차트 파서·메타데이터·캐시 정확성 개선 (`ChartModel.cs`, `CustomPackManager.cs`, `CustomChartParsers.cs`, `SaveCustomConfig.cs`)**:
+  - `ChartModel.ParseBms`에서 `#WAVCMD`/`#WAVVOL`/`#WAVPAN` 등 `#WAV*` 지시어를 걸러 유효한 2~3자리 영숫자 슬롯 키만 `wavKeyLen`을 바꾸도록 수정했습니다.
+  - `ParseBmsDataLine`에서 마디 번호 파싱에 `NumberStyles.None`을 적용하고, 쓰지 않는 채널을 걸러낸 뒤 `maxMeasure`를 갱신하며, `MaxChartRows`(200,000행) 초과 노트·BPM 이벤트를 마지막 행에 몰아넣지 않고 생략하도록 수정했습니다. 또한 같은 행의 `holdEnd` + `holdStart`에서 직전 홀드 꼬리(`'W'`)가 덮어쓰이지 않도록 보존하고, `ParseUcs`에도 200,000행 상한과 `float.IsFinite` 가드를 추가했습니다(`ParseBms`·`SaveCustomConfig.ParseFloat` 포함).
+  - `CustomPackManager.ReadChartHeaderMetadata`에서 `ReadFirstLinesSmart`가 200줄 상한에 걸린 경우 파일 크기가 32KB 이하라도 `ReadAllLinesSmart`로 전체 헤더를 다시 읽도록 보강했습니다.
+  - `CustomChartParsers.GetOrStartParse`에서 미시작 상태(`TaskStatus.Created`)의 `Task`를 `_cache`에 넣지 않도록 `Task.Run` / `TaskCompletionSource`로 교체해 동시 조회 데드락 위험을 제거했습니다.
+- **자켓 프리페치·텍스처 누수·로딩 UI·템플릿 선곡 개선 (`SongTableInjectorPatches.cs`)**:
+  - `PrefetchImage`에서 `_decodeLock` 재획득 후 `_decodePending`/`_jacketFailed`/`_jacketCache`를 다시 확인해 중복 예산 누수를 방지했습니다.
+  - `LoadOrGetJacket`에서 `Sprite.Create` 예외 시 생성한 `Texture2D`를 `catch`에서 즉시 `Destroy`합니다.
+  - `IngameSongInfoUI.OnShow`에서 자켓/썸네일이 없는 커스텀 곡에서도 긴 제목 마퀴 비활성화·자동 축소가 건너뛰어지지 않도록 분리했습니다.
+  - 공식 템플릿 곡 선택 시 잠기지 않고(`LockValue == 0`) `Single` 난이도가 있는 비커스텀 곡을 우선 선택합니다.
+- **마라톤 세션 정리 (`CustomMarathonPatches.cs`)**: Esc, `ResultUI.OnHide`(전환 중 제외), 마라톤 중단/비활성/공식 곡 진입 시 `_playedIds`를 빠짐없이 비웁니다.
+
+### 세이브 보호 및 업데이트 내성
+- **로컬 세이브·`mainLog` 보호 강화 (`GameplayOptionPatches.cs`)**: `BlockSave=0`이어도 커스텀 곡·`AutoPlay`·`AllPerfect` 플레이에서는 `PlayerData.SaveUserPlayResult`를 차단하고, `PlayerData.TrimMainLog`·`SaveUserPlayResult` 진입 시 `PlayerData.mainLog`에서 커스텀 곡 기록을 제거해 로컬 기록 오염을 방지합니다(패치 수 65 → 66).
+- **온라인 보호 확대 (`OfflineStubPatches.cs`, `SafePatcher.cs`)**: `[OnlineGuard]` `IsResultSubmission`에 `setPlayerInfo`, `setSeasonPassInfo`, `addPlayerInven`, `claimDailyQuestReward`, `setUseSeasonPoint` 5종을 추가하고, `OfflineMode=0`에서도 `[OnlineGuard]` 패치/도우미 실패를 `Error`로 기록합니다. `LogGameBuildInfo`에서 `metaSize == -1` 등 파일 지문 누락을 불일치로 판정합니다.
+
+### 성능 및 정리
+- **핫패스 최적화**: `NoteVisualPatches`에서 `Camera.main`/`Screen.height`를 서든·히든·페이드·디버그가 켜진 경우에만 지연 조회하고 `TargetArrow` Y를 프레임·레인별로 캐시했습니다. `InGameOverlayUI.KeyTables.Fetch`는 5~6개 `BTN_MEMBER` 배열을 관리 배열로 복사하고, `CustomMarathonPatches.UpdateBannerUI`는 0.1초 단위(`tenths`) 변경 시에만 문자열을 할당하며, `PngDecoder`는 8비트 RGBA(`colorType == 6 && bitDepth == 8`) 행을 `Buffer.BlockCopy`로 복사합니다.
+- **코드·저장소 정리**: 미사용 `PadBlocksToMinDuration`/`minDurationSeconds`, `NoteVisualPatches.LateUpdateHooks.Attached`, `CustomPack.InfoPath`, `ScanHeaderLines` 불필요 중괄호, 미사용 `using` 2건을 제거하고 `.gitignore`에 `*.bak`, `TestResults/`, `.claude/`를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.19] - 2026-11-28
 
 ### 안정성 및 스레드 안전성 강화
