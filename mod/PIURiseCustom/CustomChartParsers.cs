@@ -43,22 +43,23 @@ namespace PIURiseCustom
         private static readonly object _cacheLock = new();
         private static readonly Dictionary<string, Task<ParsedChart>> _cache = new(StringComparer.OrdinalIgnoreCase);
 
-        private static string CacheKey(string path, float extraOffsetMs, float minDurationSeconds)
+        private static string CacheKey(string path, float extraOffsetMs)
         {
             var fi = new FileInfo(path);
             return string.Concat(fi.FullName, "|", fi.Length.ToString(CultureInfo.InvariantCulture), "|",
                 fi.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture), "|",
-                extraOffsetMs.ToString("R", CultureInfo.InvariantCulture), "|",
-                minDurationSeconds.ToString("R", CultureInfo.InvariantCulture));
+                extraOffsetMs.ToString("R", CultureInfo.InvariantCulture));
         }
 
         /// <summary>
         /// 캐시에 있으면 그 작업을, 없으면 새 파싱 작업을 돌려준다. background=true면 스레드 풀에서, 아니면 이 자리에서 돌린다.
+        /// TaskStatus.Created 상태의 미시작 Task를 _cache에 넣지 않아(Task.Run / TaskCompletionSource) 동시 조회 데드락을 방지한다.
         /// </summary>
-        private static Task<ParsedChart> GetOrStartParse(string path, float extraOffsetMs, float minDurationSeconds, bool background, out bool reused)
+        private static Task<ParsedChart> GetOrStartParse(string path, float extraOffsetMs, bool background, out bool reused)
         {
-            string key = CacheKey(path, extraOffsetMs, minDurationSeconds);
+            string key = CacheKey(path, extraOffsetMs);
             Task<ParsedChart> task;
+            TaskCompletionSource<ParsedChart> syncTcs = null;
             lock (_cacheLock)
             {
                 if (_cache.TryGetValue(key, out task))
@@ -72,15 +73,31 @@ namespace PIURiseCustom
                 }
                 if (_cache.Count >= MaxCachedCharts)
                     _cache.Clear();
-                task = new Task<ParsedChart>(() => ChartModel.Parse(path, extraOffsetMs, minDurationSeconds));
+
+                if (background)
+                {
+                    task = Task.Run(() => ChartModel.Parse(path, extraOffsetMs));
+                }
+                else
+                {
+                    syncTcs = new TaskCompletionSource<ParsedChart>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    task = syncTcs.Task;
+                }
                 _cache[key] = task;
             }
 
             reused = false;
-            if (background)
-                task.Start(TaskScheduler.Default);
-            else
-                task.RunSynchronously(TaskScheduler.Default);
+            if (syncTcs != null)
+            {
+                try
+                {
+                    syncTcs.SetResult(ChartModel.Parse(path, extraOffsetMs));
+                }
+                catch (Exception ex)
+                {
+                    syncTcs.SetException(ex);
+                }
+            }
             return task;
         }
 
@@ -88,18 +105,18 @@ namespace PIURiseCustom
         /// 선곡 화면에서 커서가 곡에 올라갔을 때 부른다. 본게임 로딩 때는 캐시된 결과만 Il2Cpp로 옮기면 된다.
         /// 실패는 조용히 무시한다(본 로딩에서 다시 시도하며, 그때 오류를 로그로 남긴다).
         /// </summary>
-        public static void Prefetch(string path, float extraOffsetMs, float minDurationSeconds = 0f)
+        public static void Prefetch(string path, float extraOffsetMs)
         {
             if (string.IsNullOrEmpty(path))
                 return;
-            try { GetOrStartParse(path, extraOffsetMs, minDurationSeconds, background: true, out _); }
+            try { GetOrStartParse(path, extraOffsetMs, background: true, out _); }
             catch { }
         }
 
-        public static Step_t LoadFromFile(string path, float extraOffsetMs, float minDurationSeconds = 0f)
+        public static Step_t LoadFromFile(string path, float extraOffsetMs)
         {
             var total = Stopwatch.StartNew();
-            var task = GetOrStartParse(path, extraOffsetMs, minDurationSeconds, background: false, out bool reused);
+            var task = GetOrStartParse(path, extraOffsetMs, background: false, out bool reused);
             bool wasRunning = reused && !task.IsCompleted;
             ParsedChart chart = task.GetAwaiter().GetResult(); // 파싱 예외는 원래 예외 그대로 호출자에게 간다
             double waitMs = total.Elapsed.TotalMilliseconds;

@@ -167,6 +167,11 @@ namespace PIURiseCustom
                 case NetCommand.setBattlePointInfo:
                 case NetCommand.setDivisionInfo:
                 case NetCommand.updateDailyQuestProgress:
+                case NetCommand.setPlayerInfo:
+                case NetCommand.setSeasonPassInfo:
+                case NetCommand.addPlayerInven:
+                case NetCommand.claimDailyQuestReward:
+                case NetCommand.setUseSeasonPoint:
                     return true;
                 default:
                     return false;

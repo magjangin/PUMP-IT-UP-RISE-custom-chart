@@ -27,7 +27,9 @@ namespace PIURiseCustom
         private static GameObject _bannerCanvasObj;
         private static TextMeshProUGUI _bannerTmp;
         private static TMP_FontAsset _cachedBannerFont;
-        private static string _lastBannerText;
+        private static int _lastBannerPlayed = -1;
+        private static int _lastBannerTotal = -1;
+        private static int _lastBannerTenths = -2;
 
         public static void OnCustomSongStarted(string songId)
         {
@@ -37,7 +39,10 @@ namespace PIURiseCustom
             _activeResultUI = null;
 
             if (!SaveCustomConfig.CustomMarathon || string.IsNullOrEmpty(songId))
+            {
+                _playedIds.Clear();
                 return;
+            }
 
             if (!CustomPackManager.IsCatalogSongId(songId))
             {
@@ -79,7 +84,15 @@ namespace PIURiseCustom
         {
             // 결과창 참조는 우리가 null로 비우므로 관리 비교(is null)를 먼저 해 평소엔 IL2CPP 호출(Unity == null)을 하지 않는다.
             // 마라톤 결과창이 떠 있을 때만 파괴 여부를 Unity 비교로 확인한다.
-            if (!SaveCustomConfig.CustomMarathon || _activeResultUI is null || _transitionTriggered || _activeResultUI == null)
+            if (!SaveCustomConfig.CustomMarathon)
+            {
+                if (_playedIds.Count > 0)
+                    _playedIds.Clear();
+                if (_bannerCanvasObj is not null)
+                    DestroyBanner();
+                return;
+            }
+            if (_activeResultUI is null || _transitionTriggered || _activeResultUI == null)
             {
                 // 배너를 만든 적 없으면 매 프레임 Unity null 비교(IL2CPP 호출)도 하지 않는다
                 if (_bannerCanvasObj is not null)
@@ -177,6 +190,7 @@ namespace PIURiseCustom
                 {
                     // 예전엔 그냥 돌아가서, 자동 진행 타이머가 켜져 있으면 이 실패를 매 프레임 조용히 다시 시도했다(v0.3.11)
                     Mod.Log?.Warning($"[Marathon] 다음 곡 {next.SongId}({next.Title})을 곡 표에서 찾지 못해 마라톤을 멈춥니다");
+                    _playedIds.Clear();
                     _activeResultUI = null;
                     DestroyBanner();
                     return;
@@ -196,6 +210,7 @@ namespace PIURiseCustom
             catch (Exception ex)
             {
                 Mod.Log?.Warning($"[Marathon] 다음 곡 전환 실패: {ex.Message}");
+                _playedIds.Clear();
                 _transitionTriggered = false;
                 _activeResultUI = null;
                 DestroyBanner();
@@ -210,7 +225,9 @@ namespace PIURiseCustom
             }
             _bannerCanvasObj = null;
             _bannerTmp = null;
-            _lastBannerText = null;
+            _lastBannerPlayed = -1;
+            _lastBannerTotal = -1;
+            _lastBannerTenths = -2;
         }
 
         private static void UpdateBannerUI()
@@ -253,7 +270,7 @@ namespace PIURiseCustom
                     _bannerTmp.fontSize = 22f;
                     _bannerTmp.color = Color.white;
                     _bannerTmp.raycastTarget = false;
-                    if (_cachedBannerFont is not null && _cachedBannerFont.Pointer != IntPtr.Zero)
+                    if (_cachedBannerFont != null)
                     {
                         _bannerTmp.font = _cachedBannerFont;
                     }
@@ -276,19 +293,23 @@ namespace PIURiseCustom
 
                 if (_bannerTmp != null)
                 {
-                    string timerStr = "";
+                    int played = _playedIds.Count;
+                    int total = CustomPackManager.CatalogSongs.Count;
+                    int tenths = -1;
                     if (SaveCustomConfig.CustomMarathonAutoNext > 0f && _resultShownTime > 0f)
                     {
                         float rem = MathF.Max(0f, SaveCustomConfig.CustomMarathonAutoNext - (Time.unscaledTime - _resultShownTime));
-                        timerStr = $" ({rem:0.0}s)";
+                        tenths = (int)MathF.Round(rem * 10f);
                     }
 
-                    string text = $"MARATHON {_playedIds.Count}/{CustomPackManager.CatalogSongs.Count} | Enter: Next{timerStr} | Esc: Stop";
-                    // 텍스트가 바뀐 프레임에만 TMP에 대입해 매 프레임 문자열 재파싱·메쉬 재빌드를 피한다
-                    if (!string.Equals(text, _lastBannerText, StringComparison.Ordinal))
+                    // 0.1초 해상도(tenths) 또는 진행 수가 바뀐 프레임에만 문자열을 새로 만들어 TMP에 대입
+                    if (played != _lastBannerPlayed || total != _lastBannerTotal || tenths != _lastBannerTenths)
                     {
-                        _lastBannerText = text;
-                        _bannerTmp.text = text;
+                        _lastBannerPlayed = played;
+                        _lastBannerTotal = total;
+                        _lastBannerTenths = tenths;
+                        string timerStr = tenths >= 0 ? $" ({tenths / 10}.{tenths % 10}s)" : "";
+                        _bannerTmp.text = $"MARATHON {played}/{total} | Enter: Next{timerStr} | Esc: Stop";
                     }
                 }
             }
@@ -314,10 +335,16 @@ namespace PIURiseCustom
                 InGameOverlayUI.IsInStage = false;
                 _transitionTriggered = false; // 새 결과창이 떴으면 이전 전환은 끝났다(공식 곡 결과창에서도 ESC가 막히지 않게)
                 if (!SaveCustomConfig.CustomMarathon)
+                {
+                    _playedIds.Clear();
                     return;
+                }
 
                 if (!Util.IsCurrentSongCustom())
+                {
+                    _playedIds.Clear();
                     return;
+                }
 
                 _activeResultUI = __instance;
                 _resultShownTime = Time.unscaledTime;
@@ -329,6 +356,8 @@ namespace PIURiseCustom
         {
             private static void Postfix()
             {
+                if (!_transitionTriggered)
+                    _playedIds.Clear();
                 _activeResultUI = null;
                 _resultShownTime = -1f;
                 DestroyBanner();

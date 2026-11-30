@@ -42,6 +42,7 @@ namespace PIURiseCustom
         internal static void ClearStage()
         {
             try { _bgaHandlers.Detach(); } catch { }
+            try { _previewHandlers.Detach(); } catch { }
         }
 
         private static string GetCurrentSongId() => Util.CurrentSongId();
@@ -265,7 +266,7 @@ namespace PIURiseCustom
                     {
                         int lanes = GetCurrentPlayType().Equals("Single", StringComparison.OrdinalIgnoreCase) ? 5 : 10;
                         float bpm = float.TryParse(pack.BpmText, System.Globalization.NumberStyles.Float,
-                            System.Globalization.CultureInfo.InvariantCulture, out float b) && b > 0 ? b : 120f;
+                            System.Globalization.CultureInfo.InvariantCulture, out float b) && float.IsFinite(b) && b > 0 ? b : 120f;
                         Mod.Log.Msg($"[CustomChart] '{pack.Title}' 차트 없음(뼈대 테스트 모드) → 노트 0개 빈 차트 주입 ({lanes}키, BPM {bpm})");
                         parsed = CustomChartParsers.CreateEmptyStep(lanes, bpm, 300f);
                     }
@@ -527,17 +528,38 @@ namespace PIURiseCustom
 
                     bool handled = false;
                     _previewHandlers.Detach();
+                    var onError = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.ErrorEventHandler>(
+                        new Action<VideoPlayer, string>((s, msg) =>
+                        {
+                            if (handled) return;
+                            handled = true;
+                            Mod.Log.Warning($"[PreviewBGA] VideoPlayer 오류 → 음악만 재생 진행: {msg}");
+                            try
+                            {
+                                if (__instance != null)
+                                    __instance._isVideoLoaded = true;
+                            }
+                            catch (Exception ex) { Mod.Log.Warning($"[PreviewBGA] 오류 콜백 처리 중 예외: {ex.Message}"); }
+                        }));
                     var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
                         new Action<VideoPlayer>(s =>
                         {
                             if (handled) return;
                             handled = true;
-                            __instance._isVideoLoaded = true;
                             Mod.Log.Msg($"[PreviewBGA] 프리뷰 영상 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
-                            try { s.Play(); } catch { }
+                            try
+                            {
+                                if (__instance != null)
+                                    __instance._isVideoLoaded = true;
+                                if (s != null)
+                                    s.Play();
+                            }
+                            catch (Exception ex) { Mod.Log.Warning($"[PreviewBGA] 준비 콜백 처리 중 예외: {ex.Message}"); }
                         }));
+                    vp.add_errorReceived(onError);
                     vp.add_prepareCompleted(onPrepared);
                     _previewHandlers.Player = vp;
+                    _previewHandlers.Error = onError;
                     _previewHandlers.Prepared = onPrepared;
 
                     vp.Prepare();
@@ -574,8 +596,7 @@ namespace PIURiseCustom
                         return;
 
                     var sprite = SongTableInjectorPatches.LoadOrGetJacket(pack.JacketPath);
-                    if (sprite != null && __instance.eyeCatchImage != null)
-                        __instance.eyeCatchImage.sprite = sprite;
+                    SongTableInjectorPatches.SetSpriteIfChanged(__instance.eyeCatchImage, sprite);
                 }
                 catch { }
             }

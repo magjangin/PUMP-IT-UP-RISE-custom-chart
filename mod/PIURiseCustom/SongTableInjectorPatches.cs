@@ -43,34 +43,61 @@ namespace PIURiseCustom
             // 뒤이어 songTable을 주입할 때 songTable 곡으로 다시 정한다(아케이드 전용 곡이 템플릿으로 남지 않게).
             bool mayPickTemplateId = TemplateOfficialSongId == null || (isMainTable && !_templateFromMainTable);
             Song template = null;
+            string bestTemplateId = null;
+            int bestTemplateLevel = 1;
+            int bestScore = -1;
+
             foreach (var kv in table)
             {
-                if (!CustomPackManager.IsCatalogSongId(kv.Key))
-                {
-                    template = kv.Value;
-                    if (mayPickTemplateId)
-                    {
-                        TemplateOfficialSongId = kv.Key;
-                        _templateFromMainTable = isMainTable;
-                        TemplateOfficialLevel = 1; // 다시 정할 때 이전 템플릿의 난이도가 남지 않게
-                        TemplateOfficialPlayType = "Single";
-                        try
-                        {
-                            var levels = kv.Value.Levels;
-                            if (levels != null && levels.ContainsKey(Song.STEP.Single))
-                            {
-                                var sList = levels[Song.STEP.Single];
-                                if (sList != null && sList.Count > 0)
-                                {
-                                    TemplateOfficialLevel = sList[0];
-                                    TemplateOfficialPlayType = "Single";
-                                }
-                            }
-                        }
-                        catch { }
-                    }
+                if (CustomPackManager.IsCatalogSongId(kv.Key) || kv.Value == null)
+                    continue;
+
+                var candidate = kv.Value;
+                if (template == null)
+                    template = candidate;
+
+                if (!mayPickTemplateId)
                     break;
+
+                bool unlocked = false;
+                bool hasSingle = false;
+                int firstSingleLv = 1;
+                try
+                {
+                    unlocked = candidate.LockValue == 0;
+                    var levels = candidate.Levels;
+                    if (levels != null && levels.ContainsKey(Song.STEP.Single))
+                    {
+                        var sList = levels[Song.STEP.Single];
+                        if (sList != null && sList.Count > 0)
+                        {
+                            hasSingle = true;
+                            firstSingleLv = sList[0];
+                        }
+                    }
                 }
+                catch { }
+
+                int score = (unlocked ? 2 : 0) + (hasSingle ? 1 : 0);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestTemplateId = kv.Key;
+                    bestTemplateLevel = firstSingleLv;
+                    if (score == 3)
+                    {
+                        template = candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (mayPickTemplateId && bestTemplateId != null)
+            {
+                TemplateOfficialSongId = bestTemplateId;
+                _templateFromMainTable = isMainTable;
+                TemplateOfficialLevel = bestTemplateLevel;
+                TemplateOfficialPlayType = "Single";
             }
 
             int defaultChannel = template != null ? template.Channel : 1;
@@ -262,6 +289,8 @@ namespace PIURiseCustom
                 long bytes = (long)w * h * 4;
                 lock (_decodeLock)
                 {
+                    if (_decodePending.ContainsKey(path) || _jacketFailed.Contains(path) || _jacketCache.ContainsKey(path))
+                        return false;
                     if (_decodePendingBytes + bytes > JacketPrefetchBudgetBytes)
                         return false; // 상한을 넘는 것은 쓸 때 예전 방식으로 푼다
 
@@ -384,12 +413,16 @@ namespace PIURiseCustom
 
                 sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                _jacketCache[jacketPath] = sprite;
                 Mod.Log.Msg($"[CustomJacket] 자켓 로드 성공: {Path.GetFileName(jacketPath)} ({tex.width}x{tex.height}) — {how}");
+                _jacketCache[jacketPath] = sprite;
                 return sprite;
             }
             catch (Exception ex)
             {
+                if (tex != null)
+                {
+                    try { UnityEngine.Object.Destroy(tex); } catch { }
+                }
                 _jacketFailed.Add(jacketPath);
                 Mod.Log.Warning($"[CustomJacket] 로드 실패 ({jacketPath}): {ex.Message}");
                 return null;
@@ -402,9 +435,9 @@ namespace PIURiseCustom
         /// </summary>
         internal static void SetSpriteIfChanged(UnityEngine.UI.Image img, Sprite sprite)
         {
-            if (img is null || sprite is null) return;
+            if (img == null || sprite == null) return;
             var cur = img.sprite;
-            if (cur is null || cur.Pointer == IntPtr.Zero || cur.Pointer != sprite.Pointer)
+            if (cur == null || cur.Pointer != sprite.Pointer)
             {
                 img.sprite = sprite;
                 img.color = Color.white;
@@ -599,30 +632,33 @@ namespace PIURiseCustom
 
             private static void Postfix(IngameSongInfoUI __instance)
             {
+                if (!ModConfig.CustomEnabled.Value || __instance == null)
+                    return;
+
+                var pack = CustomPackManager.ResolveBySongId(Util.CurrentSongId());
+                if (pack == null)
+                    return;
+
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value)
-                        return;
-                    var pack = CustomPackManager.ResolveBySongId(Util.CurrentSongId());
-                    string loadingImg = pack?.LoadingThumbnailPath ?? pack?.JacketPath;
-                    if (string.IsNullOrEmpty(loadingImg) || __instance == null || __instance._bgImage == null)
-                        return;
-
-                    var pd = PlayerData.Instance;
-                    if (pd == null)
-                        return;
-
-                    var sprite = LoadOrGetJacket(loadingImg);
-                    if (sprite != null)
+                    string loadingImg = pack.LoadingThumbnailPath ?? pack.JacketPath;
+                    if (!string.IsNullOrEmpty(loadingImg) && __instance._bgImage != null)
                     {
-                        SetSpriteIfChanged(__instance._bgImage, sprite);
-                        pd.Curtain = sprite;
+                        var pd = PlayerData.Instance;
+                        if (pd != null)
+                        {
+                            var sprite = LoadOrGetJacket(loadingImg);
+                            if (sprite != null)
+                            {
+                                SetSpriteIfChanged(__instance._bgImage, sprite);
+                                pd.Curtain = sprite;
+                            }
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     Mod.Log.Warning($"[IngameSongInfoUI] 로딩 커튼 이미지 교체 실패(원본 이미지 유지): {ex.Message}");
-                    return;
                 }
 
                 // 긴 커스텀 곡 제목이 로딩 커튼에서 배지 위로 삐져나오며 스크롤되지 않도록 고정 + 자동 축소
