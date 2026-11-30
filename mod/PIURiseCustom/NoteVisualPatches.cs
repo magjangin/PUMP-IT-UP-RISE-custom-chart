@@ -49,6 +49,7 @@ namespace PIURiseCustom
             _noteBase.TrimExcess();
             _noteChaosMult.TrimExcess();
             _laneChaosInitialized = false;
+            _frameCacheIndex = -1;
             LastJudgeScreenY = -1f;
 
             if (SaveCustomConfig.CustomNotes)
@@ -212,8 +213,6 @@ namespace PIURiseCustom
             private static bool _resolveFailed;
             private static MethodInfo _shortTarget, _longTarget, _shortPatch, _longPatch;
 
-            internal static bool Attached => _attached;
-
             internal static bool AnyFeatureEnabled()
             {
                 return SaveCustomConfig.NoteSway
@@ -285,10 +284,11 @@ namespace PIURiseCustom
             }
         }
 
-        // 매 프레임 한 번만 읽으면 되는 Unity 값(Time.time, Camera.main, Screen.height) + 판정선 화면 Y 캐시.
+        // 매 프레임 한 번만 읽으면 되는 Unity 값(Time.time, Camera.main, Screen.height) + 판정선 화면·월드 Y 캐시.
         // 노트마다 다시 읽으면 노트 수만큼 IL2CPP 호출이 난다.
         private static int _frameCacheIndex = -1;
         private static float _frameTime;
+        private static bool _frameScreenRead;
         private static Camera _frameCam;
         private static int _frameScreenH;
         private static bool _frameJudgeValid;
@@ -296,6 +296,8 @@ namespace PIURiseCustom
         private static float _frameJudgeGuiY;
         private static bool _frameScrollUp;
         private static float _frameLaneH;
+        private static readonly bool[] _frameLaneJudgeValid = new bool[16];
+        private static readonly float[] _frameLaneJudgeY = new float[16];
 
         private static void RefreshFrameCache()
         {
@@ -304,9 +306,10 @@ namespace PIURiseCustom
                 return;
             _frameCacheIndex = frame;
             _frameTime = Time.time;
-            _frameCam = Camera.main;
-            _frameScreenH = Screen.height;
+            _frameScreenRead = false;
+            _frameCam = null;
             _frameJudgeValid = false;
+            Array.Clear(_frameLaneJudgeValid, 0, _frameLaneJudgeValid.Length);
         }
 
         // 노트마다·프레임마다 2~N번 불린다. 렌더러는 살아 있는 노트의 자식이라 파괴 감지(Unity == null, IL2CPP 호출) 대신
@@ -365,10 +368,31 @@ namespace PIURiseCustom
                 float origX = nb.X;
                 float origY = nb.Y;
 
-                // 판정선 월드 Y 추정 (ArrowMaker 또는 PlayBase.ARROW_Y)
-                float judgeWorldY = hasPlayBase ? playBase.ARROW_Y : 0f;
-                if (hasParent && parentLine.TargetArrow != null)
-                    judgeWorldY = parentLine.TargetArrow.transform.position.y;
+                // 판정선 월드 Y 추정 (레인별 프레임당 1회 캐시: ArrowMaker 또는 PlayBase.ARROW_Y)
+                float judgeWorldY = 0f;
+                if (needChaos || needCover || needFade || SaveCustomConfig.LaneCoverDebug)
+                {
+                    int laneIdx = note.Split;
+                    if ((uint)laneIdx < (uint)_frameLaneJudgeValid.Length && _frameLaneJudgeValid[laneIdx])
+                    {
+                        judgeWorldY = _frameLaneJudgeY[laneIdx];
+                    }
+                    else
+                    {
+                        judgeWorldY = hasPlayBase ? playBase.ARROW_Y : 0f;
+                        if (hasParent)
+                        {
+                            var targetArrow = parentLine.TargetArrow;
+                            if (targetArrow != null)
+                                judgeWorldY = targetArrow.transform.position.y;
+                        }
+                        if ((uint)laneIdx < (uint)_frameLaneJudgeValid.Length)
+                        {
+                            _frameLaneJudgeValid[laneIdx] = true;
+                            _frameLaneJudgeY[laneIdx] = judgeWorldY;
+                        }
+                    }
+                }
 
                 // 1. NoteSway (좌우 흔들림, 판정 무관)
                 if (needSway)
@@ -409,6 +433,12 @@ namespace PIURiseCustom
                 // 3. Sudden / Hidden / FadeIn / FadeOut 알파 계산
                 if (needCover || needFade || SaveCustomConfig.LaneCoverDebug)
                 {
+                    if (!_frameScreenRead)
+                    {
+                        _frameScreenRead = true;
+                        _frameCam = Camera.main;
+                        _frameScreenH = Screen.height;
+                    }
                     var cam = _frameCam;
                     if (cam is not null)
                     {
