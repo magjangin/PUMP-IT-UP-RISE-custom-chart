@@ -30,6 +30,9 @@ Thumbs.db
 *.log
 *.jsonl
 *.tmp
+*.bak
+TestResults/
+.claude/
 
 # 릴리즈 산출물 (tools/release.ps1)
 dist/

@@ -44,6 +44,7 @@ namespace PIURiseCustom
 
             var failedByGroup = new SortedDictionary<string, int>(StringComparer.Ordinal);
             int offlineFailed = 0;
+            int onlineGuardFailed = 0;
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
             int preparedMethods = 0;
@@ -65,7 +66,13 @@ namespace PIURiseCustom
                     // 패치 클래스는 기능별 정적 클래스(OfflineStubPatches 등) 안에 중첩돼 있다 → 바깥 클래스 이름이 곧 기능 그룹
                     string group = type.DeclaringType?.Name ?? "Mod";
                     failedByGroup[group] = failedByGroup.TryGetValue(group, out int n) ? n + 1 : 1;
-                    if (type.DeclaringType == typeof(OfflineStubPatches)) offlineFailed++;
+                    if (type.DeclaringType == typeof(OfflineStubPatches))
+                    {
+                        offlineFailed++;
+                        if (type == typeof(OfflineStubPatches.NetworkManager_Send_Patch) ||
+                            type == typeof(OfflineStubPatches.CommonUtil_SetPlayLogAtServer_Patch))
+                            onlineGuardFailed++;
+                    }
 
                     Mod.Log.Warning($"[Patch] 적용 실패(해당 기능만 비활성): {type.FullName} — {DescribeRoot(ex)}");
                 }
@@ -82,9 +89,12 @@ namespace PIURiseCustom
                                 "— 게임 업데이트로 대상 메서드가 바뀌었을 수 있습니다. docs/hooks.md 업데이트 점검 절차를 따르세요.");
             }
 
-            // 오프라인 관문이 하나라도 빠지면 그 경로는 실제 서버로 나간다(로그인·기록 전송 등). 다른 기능 실패와 달리 조용히 넘기면 안 된다.
+            // 오프라인 관문 또는 OnlineGuard가 하나라도 빠지면 실제 서버로 기록이 나갈 수 있다. 다른 기능 실패와 달리 조용히 넘기면 안 된다.
             if (offlineFailed > 0 && SaveCustomConfig.OfflineMode)
                 Mod.Log.Error($"[Patch] 오프라인 스텁 패치 {offlineFailed}개 적용 실패 — OfflineMode=1이어도 일부 통신이 실제 서버로 나갈 수 있습니다. " +
+                              "고치기 전에는 온라인 계정으로 플레이하지 마세요 (docs/hooks.md §5-6).");
+            else if (onlineGuardFailed > 0)
+                Mod.Log.Error($"[OnlineGuard] 온라인 결과 보호 패치 {onlineGuardFailed}개 적용 실패 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다. " +
                               "고치기 전에는 온라인 계정으로 플레이하지 마세요 (docs/hooks.md §5-6).");
 
             // 패치가 부르는 도우미(파서·오버레이·스텁 응답 등)도 같은 방식으로 미리 JIT한다.
@@ -114,8 +124,13 @@ namespace PIURiseCustom
             else
                 Mod.Log.Warning($"[Patch] 사전 JIT 점검에서 도우미 {helperFailures.Count}곳이 게임 interop과 맞지 않습니다(해당 기능 오동작 가능): " +
                                 string.Join(" | ", helperFailures));
-            if (offlineHelperFailed && SaveCustomConfig.OfflineMode)
-                Mod.Log.Error("[Patch] 오프라인 스텁 도우미가 게임 interop과 맞지 않습니다 — 고치기 전에는 온라인 계정으로 플레이하지 마세요.");
+            if (offlineHelperFailed)
+            {
+                if (SaveCustomConfig.OfflineMode)
+                    Mod.Log.Error("[Patch] 오프라인 스텁 도우미가 게임 interop과 맞지 않습니다 — 고치기 전에는 온라인 계정으로 플레이하지 마세요.");
+                else
+                    Mod.Log.Error("[OnlineGuard] 온라인 결과 보호 도우미가 게임 interop과 맞지 않습니다 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다.");
+            }
         }
 
         /// <summary>
@@ -178,8 +193,8 @@ namespace PIURiseCustom
 
             bool buildMismatch = buildId != null && buildId != VerifiedSteamBuildId;
             bool versionMismatch = appVersion != null && appVersion != VerifiedGameVersion;
-            // 크기를 못 읽은 경우(-1)는 판정에 쓰지 않는다
-            bool fileMismatch = (asmSize >= 0 && asmSize != VerifiedGameAssemblySize) || (metaSize >= 0 && metaSize != VerifiedMetadataSize);
+            // GameAssembly.dll·global-metadata.dat 둘 중 하나라도 없거나(-1) 크기가 다르면 불일치로 판정한다(경로·구조 변경 감지)
+            bool fileMismatch = asmSize != VerifiedGameAssemblySize || metaSize != VerifiedMetadataSize;
 
             string fingerprint = asmSize < 0 && metaSize < 0
                 ? "파일 지문 읽기 실패"
