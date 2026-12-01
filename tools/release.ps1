@@ -5,7 +5,7 @@
 .DESCRIPTION
   1) 버전 일치 확인: mod\PIURiseCustom\Mod.cs 의 Version == CHANGELOG.md 최상단 "## [버전]"
   2) Release 빌드 (경고를 오류로 취급, 게임 폴더 배포 안 함)
-  3) dist\PIURiseCustom-v<버전>.zip (DLL·CHANGELOG·README) + SHA256 + 릴리즈 노트 초안(dist\release-notes-v<버전>.md)
+  3) dist\PIURiseCustom.dll (릴리즈 에셋은 zip이 아니라 DLL 자체, 2026-12-01 규칙) + SHA256 + 릴리즈 노트 초안(dist\release-notes-v<버전>.md)
   -Publish: 위 + main 브랜치·깨끗한 작업 트리·origin/main과 같은지 확인 → 태그 v<버전> 푸시 → gh release create
 
 .EXAMPLE
@@ -58,12 +58,11 @@ if ($LASTEXITCODE -ne 0) { Fail "빌드 실패 (경고도 오류로 취급합니
 $dll = "mod\PIURiseCustom\bin\Release\PIURiseCustom.dll"
 if (-not (Test-Path $dll)) { Fail "빌드 산출물이 없습니다: $dll" }
 
-# 3. 패키지
+# 3. 패키지 — GitHub 릴리즈 에셋은 zip으로 묶지 않고 DLL 파일 자체를 올린다 (2026-12-01 규칙, AGENTS.md 참고)
 New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-$zip = "dist\PIURiseCustom-$tag.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path $dll, "CHANGELOG.md", "README.md" -DestinationPath $zip
-$sha = (Get-FileHash $zip -Algorithm SHA256).Hash
+$asset = "dist\PIURiseCustom.dll"
+Copy-Item $dll $asset -Force
+$sha = (Get-FileHash $asset -Algorithm SHA256).Hash
 
 # 검증 빌드는 SafePatcher.cs 상수에서 읽는다 (문서와 어긋나지 않게)
 $sp = Get-Content "mod\PIURiseCustom\SafePatcher.cs" -Raw -Encoding UTF8
@@ -79,12 +78,12 @@ $section
 ### 설치
 PIURiseCustom.dll을 ``<게임>\Mods\``에 복사 (MelonLoader 0.7.3, 검증 빌드 Steam $buildId / 게임 $gameVer)
 
-SHA256 (zip): $sha
+SHA256 (PIURiseCustom.dll): $sha
 "@
 $notesPath = "dist\release-notes-$tag.md"
 # PS 5.1의 Set-Content -Encoding UTF8은 BOM을 붙여 릴리즈 노트 첫 줄 앞에 보이지 않는 문자가 생긴다 → BOM 없는 UTF-8로 쓴다
 [System.IO.File]::WriteAllText((Join-Path $root $notesPath), $notes, (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "[release] $zip"
+Write-Host "[release] $asset"
 Write-Host "[release] SHA256 $sha"
 Write-Host "[release] 노트 초안 $notesPath"
 
@@ -101,7 +100,7 @@ git tag -a $tag -m "PIURiseCustom $tag"
 if ($LASTEXITCODE -ne 0) { Fail "태그 생성 실패" }
 git push --quiet origin $tag 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Fail "태그 푸시 실패" }
-gh release create $tag $zip --title "PIURiseCustom $tag" --notes-file $notesPath 2>&1 | Out-Host
+gh release create $tag $asset --title "PIURiseCustom $tag" --notes-file $notesPath 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Fail "gh release create 실패 (태그 $tag 는 이미 푸시됨)" }
 # 로컬 백업 원격(local)이 있으면 main과 태그도 같이 올린다
 if ((git remote) -contains "local") {
