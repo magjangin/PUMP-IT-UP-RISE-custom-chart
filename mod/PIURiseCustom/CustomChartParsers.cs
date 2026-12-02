@@ -42,6 +42,38 @@ namespace PIURiseCustom
         private const int MaxCachedCharts = 8;
         private static readonly object _cacheLock = new();
         private static readonly Dictionary<string, Task<ParsedChart>> _cache = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly List<string> _cacheOrder = new(MaxCachedCharts + 1);
+
+        private static void EvictOldestIfFull()
+        {
+            if (_cache.Count < MaxCachedCharts)
+                return;
+
+            // 진행 중인 프리페치·현재 곡을 살리기 위해 완료된 가장 오래된 항목 1건을 우선 제거한다
+            int evictIdx = -1;
+            for (int i = 0; i < _cacheOrder.Count; i++)
+            {
+                if (_cache.TryGetValue(_cacheOrder[i], out var t) && t.IsCompleted)
+                {
+                    evictIdx = i;
+                    break;
+                }
+            }
+            if (evictIdx < 0 && _cacheOrder.Count > 0)
+                evictIdx = 0;
+
+            if (evictIdx >= 0)
+            {
+                string oldKey = _cacheOrder[evictIdx];
+                _cacheOrder.RemoveAt(evictIdx);
+                _cache.Remove(oldKey);
+            }
+            else
+            {
+                _cache.Clear();
+                _cacheOrder.Clear();
+            }
+        }
 
         private static string CacheKey(string path, float extraOffsetMs)
         {
@@ -70,9 +102,9 @@ namespace PIURiseCustom
                         return task;
                     }
                     _cache.Remove(key); // 실패한 파싱 작업은 즉시 캐시에서 비워 재시도 허용(v0.3.17)
+                    _cacheOrder.Remove(key);
                 }
-                if (_cache.Count >= MaxCachedCharts)
-                    _cache.Clear();
+                EvictOldestIfFull();
 
                 if (background)
                 {
@@ -84,6 +116,7 @@ namespace PIURiseCustom
                     task = syncTcs.Task;
                 }
                 _cache[key] = task;
+                _cacheOrder.Add(key);
             }
 
             reused = false;
@@ -95,6 +128,14 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
+                    lock (_cacheLock)
+                    {
+                        if (_cache.TryGetValue(key, out var cur) && ReferenceEquals(cur, task))
+                        {
+                            _cache.Remove(key);
+                            _cacheOrder.Remove(key);
+                        }
+                    }
                     syncTcs.SetException(ex);
                 }
             }
@@ -193,8 +234,8 @@ namespace PIURiseCustom
                     BeatPerLine = 1f / b.Split,
                     _msGap = b.DelayMs / (b.Split * msPerLine),
                     Speed = 1f,
-                    nBeatSplit = (byte)b.Split,
-                    nBeatPerMeasure = (byte)b.Beat,
+                    nBeatSplit = (byte)Math.Clamp(b.Split, 1, 255),
+                    nBeatPerMeasure = (byte)Math.Clamp(b.Beat, 1, 255),
                     bmFlags = 0,
                     nLine = b.Rows.Count
                 };
