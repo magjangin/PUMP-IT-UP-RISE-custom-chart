@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.25] - 2026-12-02
+
+### 최종 교차 감사 및 문서 체계 정합
+- **전 파일 불변 규칙 교차 검증**: 속성 기반 `[HarmonyPatch]` 66개(동적 `LateUpdate` 2개 별도)가 `docs/hooks.md` §4 표와 1:1 일치함, 값 형식(`struct`/`Nullable<T>`/`ValueTuple`) 훅 0건, `.Pointer == IntPtr.Zero` 파괴 검사 0건, `SaveCustomConfig` 속성 기본값과 `DefaultTemplate` 일치(`UnlockAllDlc=0`), `SafePatcher` 검증 빌드 상수 4개(`26399668` / `1.6.0` / `76827648` / `17858588`) 무결성을 전수 확인했습니다.
+- **문서·주석 링크 전면 정합**: `docs/handover/*.md`, `docs/hooks.md`, `docs/offline_feasibility.md` 및 소스 코드 주석에 남아 있던 구형 `AGENTS.md §` 참조를 현재 허브-스포크 상대 마크다운 링크로 교체했습니다.
+- **인수인계 및 사용자 문서 정돈 (`docs/handover/verification-history.md`, `README.md`)**: `verification-history.md`의 중복 제목을 제거하고 단일 줄 버전 요약 문단을 버전별 목록(`v0.3.4`~`v0.3.25`)으로 가독성 있게 정돈했습니다(내용 손실 없음). `README.md`에는 `[OnlineGuard]`/`[SaveGuard]` 오류 해결 행과 `docs/handover/`·`tools/release.ps1` 트리를 반영하고 중복 구분선을 정리했습니다.
+
+### 저장소 및 배포 산출물 청소
+- `dist/` 내 구형 `release-notes-v0.3.7.md`~`v0.3.24.md` 파일을 정리해 최신 `PIURiseCustom.dll`과 `release-notes-v0.3.25.md`만 유지합니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.24] - 2026-12-02
 
 ### 성능 및 핫패스 최적화
