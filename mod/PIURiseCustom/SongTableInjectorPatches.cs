@@ -318,6 +318,7 @@ namespace PIURiseCustom
                     return null;
                 _decodePending.Remove(path);
                 _decodePendingBytes -= e.Bytes;
+                if (_decodePendingBytes < 0) _decodePendingBytes = 0;
                 if (string.Equals(_hoverPrefetchPath, path, StringComparison.OrdinalIgnoreCase))
                     _hoverPrefetchPath = null;
                 return e.Task;
@@ -352,10 +353,15 @@ namespace PIURiseCustom
                 return null;
 
             // 캐시를 디스크 확인(File.Exists)보다 먼저 본다 — 이 함수는 리스트 셀 갱신마다 불린다
-            if (_jacketCache.TryGetValue(jacketPath, out var cached) && cached != null)
-                return cached;
+            lock (_decodeLock)
+            {
+                if (_jacketCache.TryGetValue(jacketPath, out var cached) && cached != null)
+                    return cached;
+                if (_jacketFailed.Contains(jacketPath))
+                    return null;
+            }
 
-            if (_jacketFailed.Contains(jacketPath) || !File.Exists(jacketPath))
+            if (!File.Exists(jacketPath))
                 return null;
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -398,7 +404,7 @@ namespace PIURiseCustom
                     if (!ok)
                     {
                         UnityEngine.Object.Destroy(tex);
-                        _jacketFailed.Add(jacketPath);
+                        lock (_decodeLock) _jacketFailed.Add(jacketPath);
                         Mod.Log.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
                         return null;
                     }
@@ -414,7 +420,7 @@ namespace PIURiseCustom
                 sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 Mod.Log.Msg($"[CustomJacket] 자켓 로드 성공: {Path.GetFileName(jacketPath)} ({tex.width}x{tex.height}) — {how}");
-                _jacketCache[jacketPath] = sprite;
+                lock (_decodeLock) _jacketCache[jacketPath] = sprite;
                 return sprite;
             }
             catch (Exception ex)
@@ -423,7 +429,7 @@ namespace PIURiseCustom
                 {
                     try { UnityEngine.Object.Destroy(tex); } catch { }
                 }
-                _jacketFailed.Add(jacketPath);
+                lock (_decodeLock) _jacketFailed.Add(jacketPath);
                 Mod.Log.Warning($"[CustomJacket] 로드 실패 ({jacketPath}): {ex.Message}");
                 return null;
             }
@@ -559,10 +565,13 @@ namespace PIURiseCustom
             {
                 Mod.Log.Msg($"[MainStation.GAMESTART] songID={songID}, playType={playType}, lv={playLevel}, step={currentStep}");
 
-                if (ModConfig.CustomEnabled.Value &&
-                    CustomPackManager.IsCatalogSongId(songID) &&
-                    !string.IsNullOrEmpty(TemplateOfficialSongId))
+                if (ModConfig.CustomEnabled.Value && CustomPackManager.IsCatalogSongId(songID))
                 {
+                    if (string.IsNullOrEmpty(TemplateOfficialSongId))
+                    {
+                        Mod.Log.Warning($"[MainStation.GAMESTART] 템플릿 공식 곡을 찾지 못해 커스텀 곡({songID}) 우회를 적용할 수 없습니다");
+                        return;
+                    }
                     __state = new GameStartState
                     {
                         OrigSongId = songID,
@@ -614,6 +623,9 @@ namespace PIURiseCustom
         [HarmonyPatch(typeof(IngameSongInfoUI), nameof(IngameSongInfoUI.OnShow), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
         internal static class IngameSongInfoUI_OnShow_Patch
         {
+            private static readonly Dictionary<IntPtr, float> _origTitleFontSize = new();
+            private static readonly HashSet<IntPtr> _marqueeDisabledTmps = new();
+
             private static void Prefix()
             {
                 // 관문 Prefix: 예외가 새면 원본 OnShow(로딩 커튼)까지 건너뛰므로 격리
@@ -667,20 +679,30 @@ namespace PIURiseCustom
                     var titleTmp = __instance._titleText;
                     if (titleTmp != null)
                     {
-                        var behaviours = titleTmp.gameObject.GetComponents<MonoBehaviour>();
-                        if (behaviours != null)
+                        IntPtr tmpPtr = titleTmp.Pointer;
+                        if (!_origTitleFontSize.TryGetValue(tmpPtr, out float origSize))
                         {
-                            for (int i = 0; i < behaviours.Length; i++)
+                            origSize = titleTmp.fontSize > 24f ? titleTmp.fontSize : 60f;
+                            _origTitleFontSize[tmpPtr] = origSize;
+                        }
+
+                        if (_marqueeDisabledTmps.Add(tmpPtr))
+                        {
+                            var behaviours = titleTmp.gameObject.GetComponents<MonoBehaviour>();
+                            if (behaviours != null)
                             {
-                                var b = behaviours[i];
-                                if (b == null) continue;
-                                string tn = b.GetIl2CppType()?.Name ?? "";
-                                if (tn.IndexOf("Scroll", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    tn.IndexOf("Marquee", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    tn.IndexOf("Flow", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    tn.IndexOf("Slide", StringComparison.OrdinalIgnoreCase) >= 0)
+                                for (int i = 0; i < behaviours.Length; i++)
                                 {
-                                    b.enabled = false;
+                                    var b = behaviours[i];
+                                    if (b == null) continue;
+                                    string tn = b.GetIl2CppType()?.Name ?? "";
+                                    if (tn.IndexOf("Scroll", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        tn.IndexOf("Marquee", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        tn.IndexOf("Flow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        tn.IndexOf("Slide", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        b.enabled = false;
+                                    }
                                 }
                             }
                         }
@@ -688,7 +710,7 @@ namespace PIURiseCustom
                         titleTmp.enableWordWrapping = false;
                         titleTmp.enableAutoSizing = true;
                         titleTmp.fontSizeMin = 24f;
-                        titleTmp.fontSizeMax = titleTmp.fontSize > 24f ? titleTmp.fontSize : 60f;
+                        titleTmp.fontSizeMax = origSize;
                         titleTmp.overflowMode = Il2CppTMPro.TextOverflowModes.Ellipsis;
                     }
                 }
@@ -732,11 +754,14 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance == null || __instance._cover == null)
+                    if (!ModConfig.CustomEnabled.Value || __instance is null || song is null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(song));
                     if (pack == null || string.IsNullOrEmpty(pack.JacketPath))
+                        return;
+
+                    if (__instance == null || __instance._cover == null)
                         return;
 
                     var sprite = LoadOrGetJacket(pack.JacketPath);
@@ -753,12 +778,15 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance == null || __instance._bgImage == null)
+                    if (!ModConfig.CustomEnabled.Value || __instance is null || currentSong is null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(currentSong));
                     string loadingImg = pack?.LoadingThumbnailPath ?? pack?.JacketPath;
                     if (string.IsNullOrEmpty(loadingImg))
+                        return;
+
+                    if (__instance == null || __instance._bgImage == null)
                         return;
 
                     var sprite = LoadOrGetJacket(loadingImg);

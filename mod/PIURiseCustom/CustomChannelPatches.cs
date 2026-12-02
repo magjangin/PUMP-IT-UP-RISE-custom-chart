@@ -87,7 +87,16 @@ namespace PIURiseCustom
             tex.Apply(false, false);
             tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
 
-            var spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            Sprite spr;
+            try
+            {
+                spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(tex);
+                throw;
+            }
             spr.hideFlags = HideFlags.DontUnloadUnusedAsset;
 
             if (selected) _customLabelSelected = spr;
@@ -165,7 +174,7 @@ namespace PIURiseCustom
 
                 try
                 {
-                    if (__instance._channelCache != null && __instance._channelCache.ContainsKey(CUSTOM_CHANNEL))
+                    if (__instance != null && __instance._channelCache != null && __instance._channelCache.ContainsKey(CUSTOM_CHANNEL))
                         __result = __instance._channelCache[CUSTOM_CHANNEL];
                     else
                         __result = BuildCustomContentList(__instance);
@@ -221,26 +230,36 @@ namespace PIURiseCustom
         [HarmonyPatch(typeof(NewChannelListBox), nameof(NewChannelListBox.UpdateChannelSprite))]
         internal static class NewChannelListBox_UpdateChannelSprite_Patch
         {
+            private static void SetSpriteOnlyIfChanged(UnityEngine.UI.Image img, Sprite sprite)
+            {
+                if (img == null || sprite == null) return;
+                var cur = img.sprite;
+                if (cur == null || cur.Pointer != sprite.Pointer)
+                    img.sprite = sprite;
+            }
+
             private static bool Prefix(NewChannelListBox __instance, CommonEnums.Channel channel)
             {
                 if (channel != CUSTOM_CHANNEL)
                     return true;
+                if (__instance == null)
+                    return false;
 
                 try
                 {
                     if (__instance.textImage != null)
                     {
-                        __instance.textImage.sprite = GetCustomChannelSprite(true);
+                        SetSpriteOnlyIfChanged(__instance.textImage, GetCustomChannelSprite(true));
                         __instance.textImage.preserveAspect = true;
                     }
                     if (__instance.unTextImage != null)
                     {
-                        __instance.unTextImage.sprite = GetCustomChannelSprite(false);
+                        SetSpriteOnlyIfChanged(__instance.unTextImage, GetCustomChannelSprite(false));
                         __instance.unTextImage.preserveAspect = true;
                     }
                     if (__instance.bgImage != null && __instance._normalSpr != null)
                     {
-                        __instance.bgImage.sprite = __instance._normalSpr;
+                        SetSpriteOnlyIfChanged(__instance.bgImage, __instance._normalSpr);
                     }
                 }
                 catch (Exception ex)
@@ -258,7 +277,7 @@ namespace PIURiseCustom
         {
             private static void Postfix(NewChannelListUI __instance, CommonEnums.Channel channel)
             {
-                if (channel != CUSTOM_CHANNEL)
+                if (channel != CUSTOM_CHANNEL || __instance == null)
                     return;
 
                 try
@@ -266,12 +285,16 @@ namespace PIURiseCustom
                     var spr = GetCustomChannelSprite(true);
                     if (__instance._channelTextImageB != null)
                     {
-                        __instance._channelTextImageB.sprite = spr;
+                        var curB = __instance._channelTextImageB.sprite;
+                        if (curB == null || curB.Pointer != spr.Pointer)
+                            __instance._channelTextImageB.sprite = spr;
                         __instance._channelTextImageB.preserveAspect = true;
                     }
                     if (__instance._channelTextImageC != null)
                     {
-                        __instance._channelTextImageC.sprite = spr;
+                        var curC = __instance._channelTextImageC.sprite;
+                        if (curC == null || curC.Pointer != spr.Pointer)
+                            __instance._channelTextImageC.sprite = spr;
                         __instance._channelTextImageC.preserveAspect = true;
                     }
                 }
