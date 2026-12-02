@@ -70,6 +70,7 @@ namespace PIURiseCustom
             _frameCam = null;
             _frameScreenRead = false;
             _frameJudgeValid = false;
+            _frameCurTimeValid = false;
             Array.Clear(_frameLaneJudgeValid, 0, _frameLaneJudgeValid.Length);
             LastJudgeScreenY = -1f;
         }
@@ -84,25 +85,24 @@ namespace PIURiseCustom
             _laneChaosInitialized = true;
         }
 
-        private static float GetChaosMultiplier(SpliteScript note)
+        private static float GetChaosMultiplier(int noteSplit, int instanceId)
         {
             if (!_laneChaosInitialized)
                 InitLaneChaosMultipliers();
 
             if (SaveCustomConfig.NoteSpeedChaosPerLane)
             {
-                int lane = Math.Clamp(note.Split, 0, _laneChaosMult.Length - 1);
+                int lane = Math.Clamp(noteSplit, 0, _laneChaosMult.Length - 1);
                 return _laneChaosMult[lane];
             }
 
-            int id = note.GetInstanceID();
-            if (!_noteChaosMult.TryGetValue(id, out float mult))
+            if (!_noteChaosMult.TryGetValue(instanceId, out float mult))
             {
                 // 결정론적 해시로 노트별 배율 배정
-                uint h = (uint)(id * 2654435761u);
+                uint h = (uint)(instanceId * 2654435761u);
                 float t = (h & 0xFFFF) / 65535f;
                 mult = SaveCustomConfig.NoteSpeedChaosMin + (SaveCustomConfig.NoteSpeedChaosMax - SaveCustomConfig.NoteSpeedChaosMin) * t;
-                _noteChaosMult[id] = mult;
+                _noteChaosMult[instanceId] = mult;
             }
             return mult;
         }
@@ -163,7 +163,16 @@ namespace PIURiseCustom
                     return null;
                 }
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                Sprite sp;
+                try
+                {
+                    sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                }
+                catch
+                {
+                    UnityEngine.Object.Destroy(tex);
+                    throw;
+                }
                 sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 return sp;
             }
@@ -173,14 +182,14 @@ namespace PIURiseCustom
             }
         }
 
-        private static void ApplyCustomNoteSprite(SpliteScript note)
+        private static void ApplyCustomNoteSprite(SpliteScript note, int noteSplit)
         {
             // 호출부(Init Postfix의 __instance, ApplyVisuals)가 이미 null이 아닌 노트를 넘긴다 → 관리 비교만(v0.3.15, 노트마다·프레임마다 경로)
             if (!SaveCustomConfig.CustomNotes || note is null)
                 return;
 
             EnsureCustomNoteSpritesLoaded();
-            int lane = note.Split % 5;
+            int lane = noteSplit % 5;
             if (lane < 0) lane += 5;
             var customSp = _customLaneSprites[lane]; // 우리가 만든 캐시(DontUnloadUnusedAsset) → 관리 비교
             if (customSp is null)
@@ -209,7 +218,8 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    ApplyCustomNoteSprite(__instance);
+                    if (__instance != null)
+                        ApplyCustomNoteSprite(__instance, __instance.Split);
                 }
                 catch { }
             }
@@ -311,6 +321,8 @@ namespace PIURiseCustom
         private static float _frameJudgeGuiY;
         private static bool _frameScrollUp;
         private static float _frameLaneH;
+        private static bool _frameCurTimeValid;
+        private static float _frameCurTimeMs;
         private static readonly bool[] _frameLaneJudgeValid = new bool[16];
         private static readonly float[] _frameLaneJudgeY = new float[16];
 
@@ -324,6 +336,7 @@ namespace PIURiseCustom
             _frameScreenRead = false;
             _frameCam = null;
             _frameJudgeValid = false;
+            _frameCurTimeValid = false;
             Array.Clear(_frameLaneJudgeValid, 0, _frameLaneJudgeValid.Length);
         }
 
@@ -357,8 +370,9 @@ namespace PIURiseCustom
 
             try
             {
+                int noteSplit = note.Split;
                 if (needCustom)
-                    ApplyCustomNoteSprite(note);
+                    ApplyCustomNoteSprite(note, noteSplit);
 
                 if (!needSway && !needChaos && !needCover && !needFade && !SaveCustomConfig.LaneCoverDebug)
                     return;
@@ -375,9 +389,9 @@ namespace PIURiseCustom
                 bool hasParent = parentLine != null;
                 bool hasPlayBase = playBase != null;
                 IntPtr parentPtr = hasParent ? parentLine.Pointer : IntPtr.Zero;
-                if (!_noteBase.TryGetValue(id, out NoteBase nb) || nb.Parent != parentPtr || nb.Split != note.Split)
+                if (!_noteBase.TryGetValue(id, out NoteBase nb) || nb.Parent != parentPtr || nb.Split != noteSplit)
                 {
-                    nb = new NoteBase { X = lp.x, Y = lp.y, Parent = parentPtr, Split = note.Split };
+                    nb = new NoteBase { X = lp.x, Y = lp.y, Parent = parentPtr, Split = noteSplit };
                     _noteBase[id] = nb;
                 }
                 float origX = nb.X;
@@ -387,7 +401,7 @@ namespace PIURiseCustom
                 float judgeWorldY = 0f;
                 if (needChaos || needCover || needFade || SaveCustomConfig.LaneCoverDebug)
                 {
-                    int laneIdx = note.Split;
+                    int laneIdx = noteSplit;
                     if ((uint)laneIdx < (uint)_frameLaneJudgeValid.Length && _frameLaneJudgeValid[laneIdx])
                     {
                         judgeWorldY = _frameLaneJudgeY[laneIdx];
@@ -413,15 +427,27 @@ namespace PIURiseCustom
                 if (needSway)
                 {
                     float ampWorld = SaveCustomConfig.NoteSwayAmplitude / 100f; // PPU = 100
-                    float phase = (id * 0.37f) + (note.Split * 0.9f);
+                    float phase = (id * 0.37f) + (noteSplit * 0.9f);
                     float wave = MathF.Sin(_frameTime * SaveCustomConfig.NoteSwaySpeed * MathF.PI * 2f + phase);
 
                     float damp = 1f;
-                    if (SaveCustomConfig.NoteSwayDamping && hasParent && hasPlayBase && playBase._player != null)
+                    if (SaveCustomConfig.NoteSwayDamping && hasParent && hasPlayBase)
                     {
-                        float remainSec = (parentLine._judgeTime - playBase._player.msCurTime) / 1000f;
-                        if (remainSec < SaveCustomConfig.NoteSwayDampingTime)
-                            damp = Clamp01(remainSec / SaveCustomConfig.NoteSwayDampingTime);
+                        if (!_frameCurTimeValid)
+                        {
+                            var player = playBase._player;
+                            if (player != null)
+                            {
+                                _frameCurTimeMs = player.msCurTime;
+                                _frameCurTimeValid = true;
+                            }
+                        }
+                        if (_frameCurTimeValid)
+                        {
+                            float remainSec = (parentLine._judgeTime - _frameCurTimeMs) / 1000f;
+                            if (remainSec < SaveCustomConfig.NoteSwayDampingTime)
+                                damp = Clamp01(remainSec / SaveCustomConfig.NoteSwayDampingTime);
+                        }
                     }
 
                     lp.x = origX + wave * ampWorld * damp;
@@ -437,7 +463,7 @@ namespace PIURiseCustom
                     lp.y = origY;
                     tr.localPosition = lp;
 
-                    float mult = GetChaosMultiplier(note);
+                    float mult = GetChaosMultiplier(noteSplit, id);
                     wp = tr.position;
                     float dy = wp.y - judgeWorldY;
                     wp.y = judgeWorldY + dy * mult;

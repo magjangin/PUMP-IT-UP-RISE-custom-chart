@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq.Expressions;
 using System.Reflection;
 using HarmonyLib;
 using Il2Cpp;
@@ -193,7 +194,9 @@ namespace PIURiseCustom
                 int removed = 0;
                 for (int i = log.Count - 1; i >= 0; i--)
                 {
-                    if (CustomPackManager.IsCatalogSongId(log[i].log.SongID))
+                    var entry = log[i];
+                    string sid = entry?.log?.SongID;
+                    if (CustomPackManager.IsCatalogSongId(sid))
                     {
                         log.RemoveAt(i);
                         removed++;
@@ -268,7 +271,10 @@ namespace PIURiseCustom
                     int max = SaveCustomConfig.MaxScore;
                     int raw = value;
                     if (max != 1000000 && raw > 0)
-                        value = (int)Math.Round(raw * (max / 1000000.0));
+                    {
+                        double scaled = Math.Round(raw * (max / 1000000.0));
+                        value = (int)Math.Clamp(scaled, 0.0, int.MaxValue);
+                    }
 
                     LogScorePath($"NumberRoller.RollCombo(Score) 표시값 {raw} → {value} (MaxScore={max})");
                 }
@@ -299,6 +305,7 @@ namespace PIURiseCustom
         {
             _scorePathLogCount = 0;
             _stageNoteSfxKey = null;
+            _lastNoteSfxTime = -1f;
             PlayBase_CoShowNoMiss_MoveNext_Patch.ResetWaiting();
         }
 
@@ -325,6 +332,8 @@ namespace PIURiseCustom
             private static FieldInfo _currentField;
             private static PropertyInfo _stateProp;
             private static PropertyInfo _currentProp;
+            private static Func<object, int> _getState;
+            private static Action<object, object> _setCurrent;
 
             private static MethodBase TargetMethod()
             {
@@ -339,11 +348,43 @@ namespace PIURiseCustom
                             _currentField = nt.GetField("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                             _stateProp = nt.GetProperty("__1__state", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                             _currentProp = nt.GetProperty("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                            if (_stateProp == null && _stateField == null)
+                                return null;
+                            CompileAccessors(nt);
                             return m;
                         }
                     }
                 }
                 return null;
+            }
+
+            private static void CompileAccessors(Type nt)
+            {
+                try
+                {
+                    var objParam = Expression.Parameter(typeof(object), "inst");
+                    var typedInst = Expression.Convert(objParam, nt);
+
+                    if (_stateProp != null)
+                        _getState = Expression.Lambda<Func<object, int>>(Expression.Convert(Expression.Property(typedInst, _stateProp), typeof(int)), objParam).Compile();
+                    else if (_stateField != null)
+                        _getState = Expression.Lambda<Func<object, int>>(Expression.Convert(Expression.Field(typedInst, _stateField), typeof(int)), objParam).Compile();
+
+                    var valParam = Expression.Parameter(typeof(object), "val");
+                    if (_currentProp != null && _currentProp.CanWrite)
+                        _setCurrent = Expression.Lambda<Action<object, object>>(
+                            Expression.Assign(Expression.Property(typedInst, _currentProp), Expression.Convert(valParam, _currentProp.PropertyType)),
+                            objParam, valParam).Compile();
+                    else if (_currentField != null)
+                        _setCurrent = Expression.Lambda<Action<object, object>>(
+                            Expression.Assign(Expression.Field(typedInst, _currentField), Expression.Convert(valParam, _currentField.FieldType)),
+                            objParam, valParam).Compile();
+                }
+                catch
+                {
+                    _getState = null;
+                    _setCurrent = null;
+                }
             }
 
             private static bool _loggedWaiting = false;
@@ -354,7 +395,8 @@ namespace PIURiseCustom
                 try
                 {
                     int state = -1;
-                    if (_stateProp != null) state = (int)_stateProp.GetValue(__instance);
+                    if (_getState != null) state = _getState(__instance);
+                    else if (_stateProp != null) state = (int)_stateProp.GetValue(__instance);
                     else if (_stateField != null) state = (int)_stateField.GetValue(__instance);
 
                     // state 0은 원본이 초기 플래그/WaitForSeconds를 세팅하도록 통과
@@ -377,7 +419,8 @@ namespace PIURiseCustom
                                 _loggedWaiting = true;
                                 Mod.Log?.Msg($"[ClearMark] PERFECT GAME 연출 유예 시작 ({cur:F1}s / {len:F1}s)");
                             }
-                            if (_currentProp != null) _currentProp.SetValue(__instance, null);
+                            if (_setCurrent != null) _setCurrent(__instance, null);
+                            else if (_currentProp != null) _currentProp.SetValue(__instance, null);
                             else if (_currentField != null) _currentField.SetValue(__instance, null);
 
                             __result = true;

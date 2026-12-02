@@ -92,9 +92,17 @@ namespace PIURiseCustom
                     DestroyBanner();
                 return;
             }
-            if (_activeResultUI is null || _transitionTriggered || _activeResultUI == null)
+            if (_activeResultUI is null || _transitionTriggered)
             {
-                // 배너를 만든 적 없으면 매 프레임 Unity null 비교(IL2CPP 호출)도 하지 않는다
+                if (_bannerCanvasObj is not null)
+                    DestroyBanner();
+                return;
+            }
+            if (_activeResultUI == null)
+            {
+                // Unity 객체가 소멸됐다면 참조를 비워 다음 프레임부터 op_Equality(IL2CPP 호출)를 반복하지 않는다
+                _activeResultUI = null;
+                _resultShownTime = -1f;
                 if (_bannerCanvasObj is not null)
                     DestroyBanner();
                 return;
@@ -179,6 +187,8 @@ namespace PIURiseCustom
                 Mod.Log?.Msg("[Marathon] 모든 커스텀 곡 완주 완료!");
                 _playedIds.Clear();
                 _activeResultUI = null;
+                _resultShownTime = -1f;
+                DestroyBanner();
                 return;
             }
 
@@ -332,22 +342,22 @@ namespace PIURiseCustom
         {
             private static void Postfix(ResultUI __instance)
             {
-                InGameOverlayUI.IsInStage = false;
-                _transitionTriggered = false; // 새 결과창이 떴으면 이전 전환은 끝났다(공식 곡 결과창에서도 ESC가 막히지 않게)
-                if (!SaveCustomConfig.CustomMarathon)
+                try
                 {
-                    _playedIds.Clear();
-                    return;
-                }
+                    InGameOverlayUI.IsInStage = false;
+                    _transitionTriggered = false; // 새 결과창이 떴으면 이전 전환은 끝났다(공식 곡 결과창에서도 ESC가 막히지 않게)
+                    if (__instance == null || !SaveCustomConfig.CustomMarathon || !Util.IsCurrentSongCustom())
+                    {
+                        _playedIds.Clear();
+                        _activeResultUI = null;
+                        _resultShownTime = -1f;
+                        return;
+                    }
 
-                if (!Util.IsCurrentSongCustom())
-                {
-                    _playedIds.Clear();
-                    return;
+                    _activeResultUI = __instance;
+                    _resultShownTime = Time.unscaledTime;
                 }
-
-                _activeResultUI = __instance;
-                _resultShownTime = Time.unscaledTime;
+                catch { }
             }
         }
 
@@ -356,11 +366,15 @@ namespace PIURiseCustom
         {
             private static void Postfix()
             {
-                if (!_transitionTriggered)
-                    _playedIds.Clear();
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                DestroyBanner();
+                try
+                {
+                    if (!_transitionTriggered)
+                        _playedIds.Clear();
+                    _activeResultUI = null;
+                    _resultShownTime = -1f;
+                    DestroyBanner();
+                }
+                catch { }
             }
         }
     }
