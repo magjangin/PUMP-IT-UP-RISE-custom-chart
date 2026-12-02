@@ -25,13 +25,14 @@ namespace PIURiseCustom
             {
                 lock (_captureLock)
                 {
+                    Directory.CreateDirectory(Path.GetDirectoryName(CaptureFilePath));
                     // 예전 수동 이스케이프는 역슬래시·제어문자를 처리하지 않아 JSONL이 깨졌다 → 표준 JSON 문자열 인코딩 사용
                     string line = "{\"ts\":" + JsonString(DateTime.UtcNow.ToString("O")) +
                                   ",\"kind\":" + JsonString(kind) +
                                   ",\"cmd\":" + JsonString(cmd) +
                                   ",\"req\":" + JsonString(req) +
                                   ",\"res\":" + JsonString(res) + "}";
-                    File.AppendAllText(CaptureFilePath, line + Environment.NewLine);
+                    File.AppendAllText(CaptureFilePath, line + Environment.NewLine, Util.Utf8NoBom);
                 }
             }
             catch (Exception ex)
@@ -145,6 +146,7 @@ namespace PIURiseCustom
                 case NetCommand.setHighlightClear:
                 case NetCommand.setBossClear:
                 case NetCommand.updateDailyQuestProgress:
+                case NetCommand.claimDailyQuestReward:
                     return "{}";
 
                 // 아직 실제 응답 형식을 모르는 명령: 빈 객체로 응답하되 처음 한 번만 경고해 다음 실기에서 눈에 띄게 한다
@@ -193,10 +195,16 @@ namespace PIURiseCustom
 
         private static readonly System.Collections.Generic.HashSet<NetCommand> _unmodeledSeen = new();
         private static readonly System.Collections.Generic.HashSet<NetCommand> _sendSeen = new();
+        private static readonly System.Collections.Generic.HashSet<(NetCommand, string)> _onlineGuardSeen = new();
 
         private static bool FirstSeen(NetCommand cmd)
         {
             lock (_sendSeen) return _sendSeen.Add(cmd);
+        }
+
+        private static bool FirstOnlineGuardSeen(NetCommand cmd, string why)
+        {
+            lock (_onlineGuardSeen) return _onlineGuardSeen.Add((cmd, why ?? ""));
         }
 
         private static void NoteUnmodeled(NetCommand cmd)
@@ -435,7 +443,7 @@ namespace PIURiseCustom
                 // (커스텀 곡은 템플릿 공식 곡을 거쳐 시작하므로 결과가 공식 곡 기록이나 랭킹에 섞일 수 있다)
                 if (IsResultSubmission(command) && ShouldWithholdResult(out string why))
                 {
-                    if (FirstSeen(command))
+                    if (FirstOnlineGuardSeen(command, why))
                         Mod.Log.Warning($"[OnlineGuard] Send({command}) 서버 전송 보류({why}) → 로컬 {{}} 응답");
                     try { callback?.Invoke("{}"); }
                     catch (Exception ex) { Mod.Log.Warning($"[OnlineGuard] Send({command}) 콜백 처리 중 예외(무시): {ex.Message}"); }
@@ -518,7 +526,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(NetworkManager __instance, ref Il2CppSystem.Threading.Tasks.Task __result)
             {
-                if (!IsOffline)
+                if (!IsOffline || __instance == null)
                     return true;
 
                 try
