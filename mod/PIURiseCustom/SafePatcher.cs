@@ -20,12 +20,12 @@ namespace PIURiseCustom
     /// </summary>
     internal static class SafePatcher
     {
-        // 실기 검증을 마친 빌드 (AGENTS.md §1). 다르면 경고만 하고 계속 진행한다.
+        // 실기 검증을 마친 빌드 (AGENTS.md 및 docs/handover/environment-and-offline.md). 다르면 경고만 하고 계속 진행한다.
         internal const string VerifiedSteamBuildId = "26399668";
         internal const string VerifiedGameVersion = "1.6.0";
         // 게임 파일 지문(바이트 크기). Steam이 관리하지 않는 독립 사본(H:\pump it up hwa)은 appmanifest가 없어 buildid를 못 읽고,
         // Application.version은 패치 업데이트에도 그대로일 수 있다 → 코드·메타데이터 파일 크기로 "같은 빌드인가"를 한 번 더 본다(v0.3.11).
-        // 새 빌드를 실기 검증하면 VerifiedSteamBuildId와 함께 갱신할 것(AGENTS.md §1).
+        // 새 빌드를 실기 검증하면 VerifiedSteamBuildId와 함께 갱신할 것(AGENTS.md 참고).
         internal const long VerifiedGameAssemblySize = 76827648;
         internal const long VerifiedMetadataSize = 17858588;
 
