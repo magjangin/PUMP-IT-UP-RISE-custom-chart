@@ -293,7 +293,7 @@ namespace PIURiseCustom
         }
 
         // PlayBase.GetScoreAndAccuracy 로그 훅은 v0.3.4에서 제거했다: 실기에서 한 번도 불리지 않았고,
-        // 반환형이 값 형식(ValueTuple<int,float>)이라 ConnectAsync(CancellationToken) 크래시와 같은 박싱 위험이 있다(AGENTS.md §5).
+        // 반환형이 값 형식(ValueTuple<int,float>)이라 ConnectAsync(CancellationToken) 크래시와 같은 박싱 위험이 있다(docs/handover/dead-ends.md).
 
         // 점수 경로 로그는 스테이지당 처음 12줄만 남긴다(프레임마다 불리는 경로여도 로그가 넘치지 않게).
         private static int _scorePathLogCount;

@@ -2,7 +2,7 @@
 
 **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP)용 MelonLoader 기반 **커스텀 차트 · 미디어 주입 · 오프라인 모드** 통합 프로젝트입니다.
 
-- **현재 버전:** `v0.3.24`
+- **현재 버전:** `v0.3.25`
 - **제작자:** 화영왕 (`magjangin`)
 - **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `26399668` 기준 실기 검증)
 - **로더:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
@@ -121,8 +121,6 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:\Program Files (x86)\Steam\steamapps\common\PUMP IT UP RISE" -p:Deploy=true
 ```
 
----
-
 `Il2CppAssemblies`가 없으면 빌드가 원인 메시지와 함께 바로 멈춥니다. 게임을 MelonLoader로 한 번 실행한 뒤 다시 빌드하세요.
 
 ---
@@ -146,6 +144,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 | `[Build] … 검증되지 않은 빌드입니다` | 게임이 업데이트됨 | 아래 줄들을 확인. 문제없으면 그대로 사용 가능 |
 | `[Patch] … 적용 실패` / `JIT 실패` | 그 기능만 꺼짐(나머지는 동작) | [docs/hooks.md](docs/hooks.md) §4 표에서 영향 기능 확인 |
 | `[Patch] 오프라인 스텁 패치 … 적용 실패` (오류) | 일부 통신이 실제 서버로 나갈 수 있음 | 고치기 전에는 온라인 계정으로 플레이하지 말 것 |
+| `[OnlineGuard]` / `[SaveGuard] … 적용 실패` (오류) | `OfflineMode=0` 또는 `BlockSave=0` 상태에서 커스텀/오토/올퍼펙트 보호 패치가 빠짐 | 고치기 전에는 온라인 플레이·기록 저장 주의 |
 | `[Config] 이 모드가 쓰지 않는 키 … 무시합니다` | `config.txt`에 오타 또는 다른 게임 전용 키 | 오타면 고치기. Sixtar Gate 공용 설정이면 무시해도 됨 |
 | `[Config] OfflineMode=…` / `CustomEnabled=…` / `UnlockAllDlc=… 변경은 게임을 다시 시작해야` | 실행 중에 바꾼 부팅 전용 값은 다음 실행부터 적용 | 게임 재시작 |
 | `[hwa] 곡 폴더 건너뜀` | 그 폴더를 읽지 못함(권한·잠금 등) | 폴더·파일 확인 |
@@ -163,15 +162,18 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 ```text
 .
 ├─ mod/
-│  ├─ PIURiseCustom/      # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.24)
-│  └─ PIURiseSkeleton/    # 읽기 전용 판정 관찰용 최소 스켈레톤 모드 (PIURiseCustom과 함께 설치하지 말 것)
+│  ├─ PIURiseCustom/         # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.25)
+│  └─ PIURiseSkeleton/       # 읽기 전용 판정 관찰용 최소 스켈레톤 모드 (PIURiseCustom과 함께 설치하지 말 것)
 ├─ docs/
-│  ├─ hooks.md            # 후킹 타깃, 전체 패치 목록, 업데이트 점검 절차
-│  └─ offline_feasibility.md # 오프라인 스텁 설계 분석
-├─ CHANGELOG.md           # 버전별 변경 사항
-├─ AGENTS.md              # 에이전트/개발 인수인계 문서
-├─ CLAUDE.md              # @AGENTS.md 연결 파일
-└─ PROGRESS.md            # 개발 진행 기록
+│  ├─ hooks.md               # 후킹 타깃, 전체 패치 목록, 업데이트 점검 절차
+│  ├─ offline_feasibility.md # 오프라인 스텁 설계 분석
+│  └─ handover/              # 환경·파이프라인·설계 의도·실패 사례·검증 이력 상세 문서
+├─ tools/
+│  └─ release.ps1            # 빌드·SHA256·릴리즈 노트·GitHub 단일 DLL 릴리즈 게시 스크립트
+├─ CHANGELOG.md              # 버전별 변경 사항
+├─ AGENTS.md                 # 에이전트/개발 인수인계 허브 문서
+├─ CLAUDE.md                 # @AGENTS.md 연결 파일
+└─ PROGRESS.md               # 개발 진행 기록
 ```
 
 ---

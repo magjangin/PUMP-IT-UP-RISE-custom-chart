@@ -1,11 +1,11 @@
 # PUMP IT UP RISE — 시도했다가 실패한 것들 (Dead Ends)
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 이 문서는 `AGENTS.md` 분량 경량화를 위해 원문을 손실 없이 분리한 상세 문서입니다.
+> 이 문서는 개발·실기 과정에서 시도했다가 실패해 우회한 사례(Dead Ends)와 진단 도구를 기록합니다.
 
 ---
 
-## 5. 시도했다가 실패한 것들 (Dead Ends)
+## 시도했다가 실패한 것들 (Dead Ends)
 - Git Bash에서 `cmd //c "ilspycmd.CMD ... \"경로 공백\""` → 경로가 공백에서 잘려 EXIT 64. **PowerShell `& "…ilspycmd.CMD" 인자`로 실행할 것**
 - pe_slice `--method "PUMPPlayer::JudgeNote"` → "메서드를 찾지 못함". **네임스페이스 포함** `"PIUMobileStepDLL.PUMPPlayer::JudgeNote"` 필요
 - REA `open_binary` provider 자동 선택 실패(ghidra/ida 모호) → `provider_id: "ghidra"` 지정
