@@ -36,8 +36,8 @@
   - 폴더 변경은 게임 재시작 시 반영, 선곡 화면 `CUSTOM` 채널 탭 자동 추가.
 - **설정 파일 (`H:\pump it up hwa\SaveCustomKey\config.txt`)**:
   - Sixtar Gate `SaveCustomKey/config.txt` 전 항목 호환, `MainStage.Start` 시 자동 핫리로드:
-    - `AutoPlay`, `AllPerfect`, `BlockSave`, `MaxScore`, 판정바, 키뷰어, 노트 흔들림, 속도 카오스, `CustomNotes/`, 서든/히든, 페이드 인/아웃, 커스텀 마라톤, `LaneCoverDebug`
-    - (부팅 전용 항목: `OfflineMode`, `CustomEnabled`, `UnlockAllDlc`, `CustomChartOffsetMs` 등 — 핫리로드 시 변경하면 경고 로그만 남김)
+    - `AutoPlay`, `AllPerfect`, `BlockSave`, `MaxScore`, `CustomChartOffsetMs`, 판정바, 키뷰어, 노트 흔들림, 속도 카오스, `CustomNotes/`, 서든/히든, 페이드 인/아웃, 커스텀 마라톤, `LaneCoverDebug`
+    - (부팅 전용 항목: `OfflineMode`, `CustomEnabled`, `UnlockAllDlc` 3종만 — 핫리로드 시 변경하면 경고 로그만 남김)
 - **읽기 전용 스켈레톤 (`PIURiseSkeleton`)**:
   ```powershell
   dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\PIURiseSkeleton.csproj" -c Release
@@ -70,7 +70,7 @@
   - `[Build] …` 및 `[Build] … 파일 지문 일치` (v0.3.11~)
   - `[Patch] Harmony 패치 66/66개 적용 완료` (v0.3.20~; v0.3.9~v0.3.19는 65, v0.3.5~v0.3.8은 60, v0.3.3~v0.3.4는 61)
   - `[Patch] 사전 JIT 점검 통과 — 메서드 N개` (v0.3.6~)
-  - `PIURiseCustom v0.3.20 loaded`
+  - `PIURiseCustom v0.3.21 loaded`
   - `[hwa] 파일 캐시 예열 완료` (v0.3.11~, 부팅 직후 첫 프레임들)
   - `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` (v0.3.12~)
   - `[OfflineStub] SteamManager.CheckTicket 가로챔`

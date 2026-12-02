@@ -33,7 +33,9 @@ namespace PIURiseCustom
         // ===== 텍스트 인코딩 자동 판별 =====
         // UTF-8(BOM 유무) → 실패 시 CP949(EUC-KR) → Shift-JIS → Latin1 순으로 시도.
         // 한국어 info.txt·BMS 헤더가 EUC-KR로 저장돼도 제목/아티스트가 깨지지 않게 한다.
-        private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+        internal static readonly UTF8Encoding StrictUtf8 = new(false, true);
+        internal static readonly UTF8Encoding Utf8NoBom = new(false, false);
+        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
         // 차트는 스레드 풀(CustomChartParsers.Prefetch)에서도 디코딩한다. 예전 "bool 플래그 → 등록" 방식은 한 스레드가 플래그만 세우고
         // 등록하기 전에 다른 스레드가 CP949를 찾으면 실패해 Latin1로 떨어져(제목·키음 이름 깨짐) 경쟁이 있었다 → 한 번만, 잠금으로 등록(v0.3.14).
         private static readonly Lazy<bool> _codePagesRegistered = new(() =>
@@ -54,10 +56,32 @@ namespace PIURiseCustom
             return Encoding.GetEncoding(932, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
         }, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
 
+        internal static byte[] ReadAllBytesShared(string path)
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            long lenLong = fs.Length;
+            if (lenLong == 0)
+                return Array.Empty<byte>();
+            if (lenLong > int.MaxValue)
+                throw new IOException($"파일이 너무 큽니다 ({lenLong} bytes): {path}");
+
+            int len = (int)lenLong;
+            byte[] buf = new byte[len];
+            int read = 0;
+            while (read < len)
+            {
+                int n = fs.Read(buf, read, len - read);
+                if (n <= 0) break;
+                read += n;
+            }
+            if (read != buf.Length)
+                Array.Resize(ref buf, read);
+            return buf;
+        }
+
         public static string[] ReadAllLinesSmart(string path)
         {
-            byte[] bytes = File.ReadAllBytes(path);
-            return SplitLines(DecodeSmart(bytes));
+            return SplitLines(DecodeSmart(ReadAllBytesShared(path)));
         }
 
         /// <summary>
@@ -66,7 +90,7 @@ namespace PIURiseCustom
         /// </summary>
         public static string[] ReadFirstLinesSmart(string path, int maxLines = 200, int maxBytes = 32768)
         {
-            using var fs = File.OpenRead(path);
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             int toRead = (int)Math.Min(fs.Length, maxBytes);
             byte[] buf = new byte[toRead];
             int read = 0;
@@ -79,12 +103,30 @@ namespace PIURiseCustom
             if (read != buf.Length)
                 Array.Resize(ref buf, read);
 
-            // 파일 끝이 아닌 중간에서 잘렸다면 마지막 개행 직전까지만 취해 멀티바이트 문자 절단을 막는다
+            // 파일 끝이 아닌 중간에서 잘렸다면 UTF-16은 짝수 바이트 경계로, 그 외는 마지막 개행(없으면 UTF-8 경계)까지만 취해 문자 절단을 막는다
             if (fs.Length > read && read > 0)
             {
-                int lastNl = Array.LastIndexOf(buf, (byte)'\n');
-                if (lastNl > 0)
-                    Array.Resize(ref buf, lastNl);
+                bool isUtf16 = read >= 2 && ((buf[0] == 0xFF && buf[1] == 0xFE) || (buf[0] == 0xFE && buf[1] == 0xFF));
+                if (isUtf16)
+                {
+                    if ((read & 1) != 0)
+                        Array.Resize(ref buf, read - 1);
+                }
+                else
+                {
+                    int cut = Array.LastIndexOf(buf, (byte)'\n');
+                    if (cut <= 0) cut = Array.LastIndexOf(buf, (byte)'\r');
+                    if (cut > 0)
+                    {
+                        Array.Resize(ref buf, cut);
+                    }
+                    else
+                    {
+                        int safeLen = TrimIncompleteUtf8Tail(buf, read);
+                        if (safeLen != read)
+                            Array.Resize(ref buf, safeLen);
+                    }
+                }
             }
 
             string[] lines = SplitLines(DecodeSmart(buf));
@@ -93,6 +135,24 @@ namespace PIURiseCustom
             var trimmed = new string[maxLines];
             Array.Copy(lines, trimmed, maxLines);
             return trimmed;
+        }
+
+        private static int TrimIncompleteUtf8Tail(byte[] buf, int len)
+        {
+            // 끝에서 최대 3바이트 이내에 UTF-8 연속 바이트(10xxxxxx)와 선두 바이트가 잘려 있으면 선두 바이트 앞에서 자른다
+            int cont = 0;
+            while (cont < 3 && cont < len && (buf[len - 1 - cont] & 0xC0) == 0x80)
+                cont++;
+            int leadIdx = len - 1 - cont;
+            if (leadIdx < 0)
+                return len;
+            byte lead = buf[leadIdx];
+            int expected = (lead & 0x80) == 0 ? 1
+                : (lead & 0xE0) == 0xC0 ? 2
+                : (lead & 0xF0) == 0xE0 ? 3
+                : (lead & 0xF8) == 0xF0 ? 4 : 1;
+            int have = len - leadIdx;
+            return have < expected ? leadIdx : len;
         }
 
         public static string DecodeSmart(byte[] bytes)
@@ -107,32 +167,31 @@ namespace PIURiseCustom
             try { return StrictUtf8.GetString(bytes); }
             catch (DecoderFallbackException) { }
 
-            foreach (int codePage in new[] { 949, 932 })
-            {
-                try
-                {
-                    var enc = GetCodePage(codePage);
-                    if (enc != null)
-                        return enc.GetString(bytes);
-                }
-                catch { }
-            }
+            if (TryDecodeCodePage(bytes, _cp949, out string s949)) return s949;
+            if (TryDecodeCodePage(bytes, _cp932, out string s932)) return s932;
 
             return Encoding.Latin1.GetString(bytes);
         }
 
-        private static Encoding GetCodePage(int codePage)
+        private static bool TryDecodeCodePage(byte[] bytes, Lazy<Encoding> lazyEnc, out string result)
         {
-            if (codePage == 949) return _cp949.Value;
-            if (codePage == 932) return _cp932.Value;
-            _ = _codePagesRegistered.Value;
-            // 엄격 디코더: CP949로 해석 불가능한 바이트가 있으면 다음 후보(Shift-JIS)로 넘어간다
-            return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            try
+            {
+                var enc = lazyEnc.Value;
+                if (enc != null)
+                {
+                    result = enc.GetString(bytes);
+                    return true;
+                }
+            }
+            catch { }
+            result = null;
+            return false;
         }
 
-        private static string[] SplitLines(string text)
+        internal static string[] SplitLines(string text)
         {
-            return text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
+            return text.Split(LineSeparators, StringSplitOptions.None);
         }
     }
 }

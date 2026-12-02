@@ -45,6 +45,7 @@ namespace PIURiseCustom
             var failedByGroup = new SortedDictionary<string, int>(StringComparer.Ordinal);
             int offlineFailed = 0;
             int onlineGuardFailed = 0;
+            int saveGuardFailed = 0;
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
             int preparedMethods = 0;
@@ -73,6 +74,11 @@ namespace PIURiseCustom
                             type == typeof(OfflineStubPatches.CommonUtil_SetPlayLogAtServer_Patch))
                             onlineGuardFailed++;
                     }
+                    else if (type == typeof(GameplayOptionPatches.PlayerData_SaveUserPlayResult_BlockSave_Patch) ||
+                             type == typeof(GameplayOptionPatches.PlayerData_TrimMainLog_Guard_Patch))
+                    {
+                        saveGuardFailed++;
+                    }
 
                     Mod.Log.Warning($"[Patch] 적용 실패(해당 기능만 비활성): {type.FullName} — {DescribeRoot(ex)}");
                 }
@@ -96,10 +102,11 @@ namespace PIURiseCustom
             else if (onlineGuardFailed > 0)
                 Mod.Log.Error($"[OnlineGuard] 온라인 결과 보호 패치 {onlineGuardFailed}개 적용 실패 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다. " +
                               "고치기 전에는 온라인 계정으로 플레이하지 마세요 (docs/hooks.md §5-6).");
+            if (saveGuardFailed > 0)
+                Mod.Log.Error($"[SaveGuard] 로컬 세이브 보호 패치 {saveGuardFailed}개 적용 실패 — 커스텀 곡·AutoPlay·AllPerfect 기록이 로컬 세이브/mainLog에 저장될 수 있습니다.");
 
             // 패치가 부르는 도우미(파서·오버레이·스텁 응답 등)도 같은 방식으로 미리 JIT한다.
-            // 실패해도 이미 건 패치는 그대로 두되(도우미 호출부는 대부분 try로 감싸 있음) 어떤 기능이 깨질지 부팅 로그에 남긴다.
-            // 덤으로 첫 판정·첫 곡 진입 때 몰리던 JIT 지연도 부팅 시간으로 옮겨진다.
+            // 한 도우미 타입 안의 모든 깨진 메서드를 한 번에 모아 보고하고, 정상 메서드는 계속 JIT한다(v0.3.21).
             var helperFailures = new List<string>();
             bool offlineHelperFailed = false;
             var patchTypeSet = new HashSet<Type>(patchTypes);
@@ -107,15 +114,10 @@ namespace PIURiseCustom
             {
                 if (type.IsNested || patchTypeSet.Contains(type))
                     continue; // 중첩 타입은 바깥 타입에서 함께 처리, 패치 클래스는 위에서 처리
-                try
-                {
-                    preparedMethods += PrecompileType(type, patchTypeSet);
-                }
-                catch (Exception ex)
-                {
-                    helperFailures.Add($"{type.Name}: {DescribeRoot(ex)}");
-                    if (type == typeof(OfflineStubPatches)) offlineHelperFailed = true;
-                }
+                int before = helperFailures.Count;
+                PrecompileHelperType(type, patchTypeSet, helperFailures, ref preparedMethods);
+                if (helperFailures.Count > before && type == typeof(OfflineStubPatches))
+                    offlineHelperFailed = true;
             }
             sw.Stop();
 
@@ -133,6 +135,16 @@ namespace PIURiseCustom
             }
         }
 
+        private const BindingFlags AllDeclared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+        private static bool IsJittable(MethodBase m)
+        {
+            if (m.IsAbstract || m.ContainsGenericParameters)
+                return false;
+            var impl = m.GetMethodImplementationFlags();
+            return (impl & (MethodImplAttributes.InternalCall | MethodImplAttributes.Runtime)) == 0;
+        }
+
         /// <summary>
         /// 타입(과 그 안의 람다·중첩 타입)의 메서드를 전부 JIT해, 게임 업데이트로 사라진 interop 멤버 참조를 지금 드러낸다.
         /// 첫 실패에서 예외를 던진다. 제네릭 정의·추상·대리자 타입처럼 JIT할 본문이 없는 것은 건너뛴다.
@@ -143,22 +155,18 @@ namespace PIURiseCustom
                 return 0;
 
             int count = 0;
-            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-            foreach (var m in type.GetMethods(all).Cast<MethodBase>().Concat(type.GetConstructors(all)))
+            foreach (var m in type.GetMethods(AllDeclared))
             {
-                if (m.IsAbstract || m.ContainsGenericParameters)
-                    continue;
-                var impl = m.GetMethodImplementationFlags();
-                if ((impl & (MethodImplAttributes.InternalCall | MethodImplAttributes.Runtime)) != 0)
-                    continue;
-                try
-                {
-                    RuntimeHelpers.PrepareMethod(m.MethodHandle);
-                }
-                catch (Exception ex)
-                {
-                    throw new InvalidOperationException($"{type.Name}.{m.Name} JIT 실패 — {DescribeRoot(ex)}", ex);
-                }
+                if (!IsJittable(m)) continue;
+                try { RuntimeHelpers.PrepareMethod(m.MethodHandle); }
+                catch (Exception ex) { throw new InvalidOperationException($"{type.Name}.{m.Name} JIT 실패 — {DescribeRoot(ex)}", ex); }
+                count++;
+            }
+            foreach (var c in type.GetConstructors(AllDeclared))
+            {
+                if (!IsJittable(c)) continue;
+                try { RuntimeHelpers.PrepareMethod(c.MethodHandle); }
+                catch (Exception ex) { throw new InvalidOperationException($"{type.Name}.{c.Name} JIT 실패 — {DescribeRoot(ex)}", ex); }
                 count++;
             }
 
@@ -169,6 +177,32 @@ namespace PIURiseCustom
                 count += PrecompileType(nested, skip);
             }
             return count;
+        }
+
+        private static void PrecompileHelperType(Type type, HashSet<Type> skip, List<string> failures, ref int prepared)
+        {
+            if (type.ContainsGenericParameters || typeof(Delegate).IsAssignableFrom(type) || type.IsInterface)
+                return;
+
+            foreach (var m in type.GetMethods(AllDeclared))
+            {
+                if (!IsJittable(m)) continue;
+                try { RuntimeHelpers.PrepareMethod(m.MethodHandle); prepared++; }
+                catch (Exception ex) { failures.Add($"{type.Name}.{m.Name}: {DescribeRoot(ex)}"); }
+            }
+            foreach (var c in type.GetConstructors(AllDeclared))
+            {
+                if (!IsJittable(c)) continue;
+                try { RuntimeHelpers.PrepareMethod(c.MethodHandle); prepared++; }
+                catch (Exception ex) { failures.Add($"{type.Name}.{c.Name}: {DescribeRoot(ex)}"); }
+            }
+
+            foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                if (skip != null && skip.Contains(nested))
+                    continue;
+                PrecompileHelperType(nested, skip, failures, ref prepared);
+            }
         }
 
         private static string DescribeRoot(Exception ex)
@@ -203,7 +237,7 @@ namespace PIURiseCustom
                           $"(검증 빌드 {VerifiedSteamBuildId} / {VerifiedGameVersion})";
 
             if (buildMismatch || versionMismatch || fileMismatch)
-                Mod.Log.Warning(info + " — 검증되지 않은 빌드입니다. 패치 실패·오동작 시 AGENTS.md §1, docs/hooks.md를 참고하세요.");
+                Mod.Log.Warning(info + " — 검증되지 않은 빌드입니다. 패치 실패·오동작 시 AGENTS.md, docs/hooks.md를 참고하세요.");
             else
                 Mod.Log.Msg(info);
         }

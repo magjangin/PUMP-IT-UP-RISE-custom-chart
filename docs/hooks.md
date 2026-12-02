@@ -42,7 +42,7 @@ JUDGE 열거형: 0 Perfect, 1 Great, 2 Good, 3 Bad, 4 Miss (src_dummy\PIUMobileS
 | `SteamManager.CheckAllDLCStatus()` | 0x7DB090 | 시그니처만 | DLC 소유 확인 |
 | `SteamManager.IsDLCInstalled(uint appID)` | 0x7DBA90 | 시그니처만 | DLC 설치 확인 |
 
-## 4. PIURiseCustom v0.3.20 실제 패치 목록 (속성 기반 66개 + 동적 2개)
+## 4. PIURiseCustom v0.3.21 실제 패치 목록 (속성 기반 66개 + 동적 2개)
 
 v0.3.2는 63개(2026-11-23 실기 부팅 63/63), v0.3.3은 61개, v0.3.4도 61개, v0.3.5는 로그 전용 `PlayBase.GetScoreAndAccuracy` 훅(값 형식 반환 → 박싱 크래시 위험, 호출 0회)을 빼서 60개, v0.3.9는 Steam 초기화·DLC 소유 처리 훅 5개를 더해 65개(v0.3.19까지 같음), v0.3.20은 `PlayerData.TrimMainLog` 가드 1개를 더해 **66개**다. v0.3.3부터 노트 비주얼 `LateUpdate` 훅 2개는 `SafePatcher` 집계에서 빠지고, 비주얼 기능이 하나라도 켜졌을 때만 `MainStage.Start`에서 붙는다(`NoteVisualPatches.LateUpdateHooks.Sync`).
 
@@ -79,7 +79,7 @@ RVA 대신 **이름**으로 걸린다. 게임 업데이트 후 `[Patch] … 실�
    - `[Patch] Harmony 패치 N/66개 적용, 실패 M개 [그룹 K개, …]` — 실패 클래스 이름과 기능 그룹(바깥 클래스 이름)별 개수
    - `[Patch] 적용 실패 … JIT 실패 — MissingFieldException` 같은 줄(v0.3.6) — 대상 메서드는 그대로인데 패치 본문이 쓰는 interop 필드·메서드가 사라진 것. 그 패치는 걸리지 않고 원본이 그대로 돈다. 메시지의 `타입.메서드`를 보고 바뀐 멤버를 새 덤프에서 찾을 것
    - `[Patch] 사전 JIT 점검에서 도우미 N곳…` 경고(v0.3.6) — 패치가 부르는 도우미(파서·오버레이 등)가 interop과 맞지 않음
-   - `[Patch] 오프라인 스텁 패치 N개 적용 실패` 또는 `[OnlineGuard] 온라인 결과 보호 패치 N개 적용 실패` **오류**(v0.3.4 / v0.3.20) — 이 줄이 있으면 6번을 먼저 해결할 것
+   - `[Patch] 오프라인 스텁 패치 N개 적용 실패`, `[OnlineGuard] 온라인 결과 보호 패치 N개 적용 실패`, 또는 `[SaveGuard] 로컬 세이브 보호 패치 N개 적용 실패` **오류**(v0.3.4 / v0.3.20 / v0.3.21) — 이 줄이 있으면 6번을 먼저 해결할 것
    - `[OverlayUI]`/`[Marathon] 매 프레임 갱신 중 예외` 경고(v0.3.4) — 오버레이·마라톤이 쓰는 필드나 입력 API가 바뀐 것
    - 비주얼 기능을 켠 곡에서 `[NoteVisual] … 찾지 못해` / `… 실패` 경고 (동적 훅)
 4. 실패 클래스를 §4 표에서 찾아 대상 메서드를 새 덤프(`il2cpp_dump`, ModdingSupportTool `search_reference`)에서 다시 찾는다. 이름이 바뀌었으면 패치 속성만 고치면 된다
