@@ -1,7 +1,7 @@
 # PUMP IT UP RISE — 게임 환경, 오프라인·Steam/DLC 우회 및 디컴파일 경로
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 이 문서는 `AGENTS.md` 경량화를 위해 §1(게임 버전·고정·Steamless/오프라인 우회·지문), §2(런타임·디컴파일 경로), §6-1(`OfflineStubPatches`)의 상세 내역을 손실 없이 분리한 문서입니다.
+> 이 문서는 게임 버전·고정·Steamless/오프라인 우회·빌드 지문, 런타임·디컴파일 경로, `OfflineStubPatches` 15훅 및 응답 캡처의 상세 내역을 담고 있습니다.
 
 ---
 
