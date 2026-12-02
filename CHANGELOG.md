@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.24] - 2026-12-02
+
+### 성능 및 핫패스 최적화
+- **노트 비주얼 핫패스 IL2CPP 호출 추가 절감 (`NoteVisualPatches.cs`)**: `ApplyVisuals` 진입 시 `note.Split`과 `note.GetInstanceID()`를 1회만 읽어 `ApplyCustomNoteSprite`·`GetChaosMultiplier` 등에 전달하고, `NoteSwayDamping`의 `playBase._player.msCurTime`도 프레임당 1회 캐시(`_frameCurTimeMs`)로 전환했습니다.
+- **오버레이 소멸 틱 차단 및 진단선 변경 감지 (`InGameOverlayUI.cs`)**: 판정바 틱이 소멸(`img == null`)된 경우 즉시 `_ticks[i].Active = false`로 꺼 매 프레임 Unity `== null` 비교를 막았습니다. `LaneCoverDebug`는 `Camera.main`·`Screen.height` 지역 캐시와 상태/Y좌표 변경 감지 후에만 `SetActive`·`anchoredPosition`을 갱신하며, `DestroyCanvas()` 시 진단선 참조·상태 캐시를 함께 초기화하고 `ResetForNewStage()`에서 `_loggedError`를 리셋합니다.
+- **클리어 연출 코루틴 상태 접근 컴파일 (`GameplayOptionPatches.cs`)**: `PlayBase_CoShowNoMiss_MoveNext_Patch`가 `Expression` 델리게이트(`_getState`, `_setCurrent`)를 초기화 시 1회 컴파일해 BGM 대기 중 매 프레임 리플렉션·박싱을 제거했습니다(실패 시 기존 리플렉션 폴백, `__1__state` 부재 시 `TargetMethod`가 `null`을 반환해 `SafePatcher`가 즉시 감지).
+
+### 안정성 및 온라인/세이브 가드 강화
+- **마라톤 소멸 객체 및 예외 격리 (`CustomMarathonPatches.cs`)**: 결과창이 외부에서 파괴(`_activeResultUI == null`)되면 참조를 즉시 `null`로 비워 매 프레임 Unity 비교 누수를 막고, `ResultUI.OnShow`/`OnHide` Postfix를 `try/catch`로 격리하며 완주 종료 시 즉시 배너를 정리합니다.
+- **점수 클램프·로그 널 안전·텍스처 정리 (`GameplayOptionPatches.cs`, `NoteVisualPatches.cs`, `InGameOverlayUI.cs`)**: `MaxScore` 스케일 결과를 `[0, int.MaxValue]`로 클램프하고, `RemoveCustomSongsFromMainLog`의 `log[i]?.log?.SongID`를 널 안전화했으며, `ResetForNewStage`에서 `_lastNoteSfxTime`을 리셋했습니다. `LoadSpriteFromPng`, `EnsureSprites`, `CreateMaskSprite`는 `Sprite.Create` 예외 시 생성한 `Texture2D`를 즉시 `Destroy`합니다.
+- **오프라인 스텁·캡처·온라인 가드 정교화 (`OfflineStubPatches.cs`)**: `BuildStubResponse`의 no-op 그룹에 `claimDailyQuestReward`를 추가해 `IsResultSubmission`(14종)과 일치시켰고, `InitMultiCon`에 `__instance == null` 가드를, `AppendCapture`에 디렉터리 보장 및 UTF-8 인코딩을 추가했습니다. `[OnlineGuard]` 로그는 `(NetCommand, 사유)` 단위로 1회씩 출력해 사유 전환 시에도 명확히 기록됩니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.23] - 2026-12-02
 
 ### 성능 및 메모리 안전성
