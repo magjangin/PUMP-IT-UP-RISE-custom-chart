@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.22] - 2026-12-02
+
+### 성능 및 메모리 최적화
+- **BMS 데이터 파싱 무할당 전환 (`ChartModel.cs`)**: `BmsNote`의 `string Id`를 `byte Kind` (`Tap`/`HoldStart`/`HoldEnd`)로 바꾸고, `ParseBmsDataLine`에서 `ReadOnlySpan<char>` 비교(`ContainsSpan` / `TryGetSpan`)로 홀드 키음·확장 BPM을 판별해 노트당 `Substring` 문자열 할당을 제거했습니다. `ChooseBeatSplit`도 노트 전체 `double[]` 복사를 없애고 `BmsNote.Beat`를 직접 순회합니다.
+- **차트 파싱 캐시 FIFO 축출 및 스캔 LOH 회피 (`CustomChartParsers.cs`, `CustomPackManager.cs`)**: 캐시 상한(8개) 도달 시 전체 `_cache.Clear()` 대신 완료된 가장 오래된 항목 1건만 제거해 진행 중인 프리페치를 보호하며, `WarmFiles` 버퍼를 1MB(LOH) → 64KB(일반 힙)로 축소하고 `ReadInfoTxt`/`ParseLevelList`의 구분자 배열 할당을 정적 필드로 옮겼습니다.
+
+### 정확성 및 견고성
+- **파서·캐시·빌드 안전장치 보강 (`ChartModel.cs`, `CustomChartParsers.cs`)**: `#WAVxx` 재정의 시 이전 홀드 분류를 지워 마지막 정의만 반영하고, `CreateEmpty`에 `float.IsFinite`·레인 수 방어를 추가했습니다. 동기 파싱 예외 시 실패 키를 캐시에서 즉시 제거하며, `BuildStep`의 `nBeatSplit`/`nBeatPerMeasure`에 `[1, 255]` 클램프를 적용했습니다.
+- **이미지 헤더·메타데이터·ID 표 안정화 (`CustomPackManager.cs`)**: `TryReadImageDimensions`에 공유 파일 열기, `ReadExact`, PNG `IHDR` 청크 확인, JPEG 무길이 마커 건너뛰기 및 `segLen` 경계 검사를 추가했습니다. `ScanHeaderLines`는 UCS `:BPM=`의 첫 유효 값만 채택하고 `CultureInfo.InvariantCulture`를 일관 적용하며, `SongIdRegistry`는 스마트 인코딩 읽기 및 이동 실패 시 `.tmp` 정리를 수행합니다.
+
+### 검증
+- 오프라인 BMS/UCS 회귀 비교(2/3자리 `#WAV`, 홀드/고아 홀드/꼬리 보존, `#BPM03`/`#BPM08`, 셋잇단, 뒤쪽 헤더, 무작위 50건 등 총 58건) 100% 일치 확인.
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.21] - 2026-12-02
 
 ### 업데이트 내성 및 코어 안정성
