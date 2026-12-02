@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.3.20";
+        public const string Version = "0.3.21";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -40,10 +40,22 @@ namespace PIURiseCustom
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
-            InGameOverlayUI.ClearStage();
-            GameplayOptionPatches.ClearStage();
-            CustomMediaPatches.ClearStage();
+            ClearAllStageSubsystems();
             Log.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
+        }
+
+        internal static void ClearAllStageSubsystems()
+        {
+            ClearSubsystem("OverlayUI", InGameOverlayUI.ClearStage);
+            ClearSubsystem("GameplayOption", GameplayOptionPatches.ClearStage);
+            ClearSubsystem("CustomMedia", CustomMediaPatches.ClearStage);
+            ClearSubsystem("NoteVisual", NoteVisualPatches.ClearStage);
+        }
+
+        private static void ClearSubsystem(string tag, System.Action action)
+        {
+            try { action(); }
+            catch (System.Exception ex) { Log?.Warning($"[{tag}] 스테이지 정리 중 예외(무시): {ex.Message}"); }
         }
 
         public override void OnUpdate()
@@ -119,9 +131,7 @@ namespace PIURiseCustom
     {
         private static void Postfix()
         {
-            InGameOverlayUI.ClearStage();
-            GameplayOptionPatches.ClearStage();
-            CustomMediaPatches.ClearStage();
+            Mod.ClearAllStageSubsystems();
             var c = Mod.JudgeCounts;
             Mod.Log.Msg($"MainStage.SaveResult — Perfect {c[0]} / Great {c[1]} / Good {c[2]} / Bad {c[3]} / Miss {c[4]}");
         }
@@ -130,22 +140,12 @@ namespace PIURiseCustom
     [HarmonyPatch(typeof(MainStage), "OnDisable")]
     internal static class MainStage_OnDisable_Patch
     {
-        private static void Postfix()
-        {
-            InGameOverlayUI.ClearStage();
-            GameplayOptionPatches.ClearStage();
-            CustomMediaPatches.ClearStage();
-        }
+        private static void Postfix() => Mod.ClearAllStageSubsystems();
     }
 
     [HarmonyPatch(typeof(MainStage), "OnDestroy")]
     internal static class MainStage_OnDestroy_Patch
     {
-        private static void Postfix()
-        {
-            InGameOverlayUI.ClearStage();
-            GameplayOptionPatches.ClearStage();
-            CustomMediaPatches.ClearStage();
-        }
+        private static void Postfix() => Mod.ClearAllStageSubsystems();
     }
 }

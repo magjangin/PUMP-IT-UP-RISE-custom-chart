@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.21] - 2026-12-02
+
+### 업데이트 내성 및 코어 안정성
+- **스테이지 정리 일원화 및 `NoteVisualPatches` 참조 해제 (`Mod.cs`, `NoteVisualPatches.cs`)**: `NoteVisualPatches.ClearStage()`를 추가해 스테이지 종료·씬 전환 시 `_noteBase`/`_noteChaosMult`와 캐시된 `Camera` 참조를 즉시 비우고, `Mod.ClearAllStageSubsystems()`가 4개 서브시스템(`InGameOverlayUI`, `GameplayOptionPatches`, `CustomMediaPatches`, `NoteVisualPatches`)을 각각 `try/catch`로 격리 정리하도록 통합했습니다.
+- **`[SaveGuard]` 실패 오류 승격 및 도우미 사전 JIT 다중 수집 (`SafePatcher.cs`)**: `PlayerData_SaveUserPlayResult_BlockSave_Patch` 또는 `PlayerData_TrimMainLog_Guard_Patch` 패치 실패 시 `[SaveGuard]` `Error` 로그를 남기도록 강화했습니다. 도우미 타입 사전 JIT 점검(`PrecompileHelperType`)은 첫 실패에서 중단하지 않고 한 도우미 클래스 내 모든 깨진 메서드를 한 번의 부팅 로그에 전부 보고하며, LINQ 할당 없이 메서드·생성자를 직접 순회합니다.
+- **릴리스 스크립트 `git fetch` 안정화 (`tools/release.ps1`)**: Windows PowerShell 5.1의 `$ErrorActionPreference = "Stop"` 상태에서 `git fetch`의 stderr 진행 출력으로 스크립트가 중단되지 않도록 종료 코드 기반 판정으로 보강했습니다.
+
+### 파일 I/O · 설정 견고성
+- **공유 파일 읽기 및 헤더 절단 보정 (`Util.cs`)**: `ReadAllBytesShared` / `ReadFirstLinesSmart`가 `FileShare.ReadWrite | FileShare.Delete`로 열어 에디터가 열어 둔 `config.txt`·차트 읽기 충돌을 막습니다. `ReadFirstLinesSmart`에서 `maxBytes` 절단 시 UTF-16 BOM은 짝수 바이트 경계로 정렬하고, UTF-8은 `\n`·`\r`이 없더라도 불완전한 끝 멀티바이트 시퀀스를 잘라내 잘못된 인코딩 폴백을 방지합니다.
+- **설정 감지·검증·클램프 강화 (`SaveCustomConfig.cs`)**: `ReloadIfChanged`가 수정 시각과 함께 파일 크기도 비교해 같은 시각 틱 내 변경을 감지하며, `DefaultTemplateLines`와 `Util.StrictUtf8`/`Util.Utf8NoBom`을 재사용합니다. `JudgmentBarSide`는 `Left`/`Right`/`Center` 외 입력 시 경고 후 `Center`로 정규화하고, `ParseColor`의 R,G,B,A 파싱에 `float.IsFinite`·`[0, 1]` 클램프를 적용했습니다. 또한 `CustomChartOffsetMs`, `NoteSwayAmplitude`/`Speed`, `NoteSpeedChaosMax`, `LaneCoverSoftness`, `CustomMarathonAutoNext`에 극단적 오타 방어 상한을 추가했습니다.
+
+### 문서 및 저장소 정리
+- `docs/handover/pipeline-and-release.md`의 `CustomChartOffsetMs` 부팅 전용 오기를 핫리로드 지원으로 정정하고, `dist/`에 남아 있던 구형 `PIURiseCustom-v*.zip` 아카이브를 정리했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.20] - 2026-11-30
 
 ### 버그 수정 및 안정성

@@ -20,6 +20,7 @@ namespace PIURiseCustom
         public static string ConfigPath => Path.Combine(ConfigDir, "config.txt");
 
         private static DateTime _lastWriteUtc = DateTime.MinValue;
+        private static long _lastLength = -1;
         private static bool _loadedOnce;
 
         // ===== [기본 / 오프라인] =====
@@ -153,6 +154,8 @@ CustomMarathonAutoNext=0
 LaneCoverDebug=0
 ";
 
+        private static readonly string[] DefaultTemplateLines = Util.SplitLines(DefaultTemplate);
+
         public static void InitAndLoad()
         {
             try
@@ -160,7 +163,7 @@ LaneCoverDebug=0
                 Directory.CreateDirectory(ConfigDir);
                 if (!File.Exists(ConfigPath))
                 {
-                    File.WriteAllText(ConfigPath, DefaultTemplate, new UTF8Encoding(false));
+                    File.WriteAllText(ConfigPath, DefaultTemplate, Util.Utf8NoBom);
                     Mod.Log?.Msg($"[Config] 기본 설정 파일 생성: {ConfigPath}");
                 }
                 else
@@ -186,26 +189,26 @@ LaneCoverDebug=0
         {
             try
             {
-                byte[] bytes = File.ReadAllBytes(ConfigPath);
+                byte[] bytes = Util.ReadAllBytesShared(ConfigPath);
                 if (bytes.Length >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF)))
                     return;
 
                 bool utf8 = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
                 if (!utf8)
                 {
-                    try { new UTF8Encoding(false, true).GetString(bytes); utf8 = true; }
+                    try { Util.StrictUtf8.GetString(bytes); utf8 = true; }
                     catch (DecoderFallbackException) { }
                 }
 
                 string text = Util.DecodeSmart(bytes);
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                ParseLines(text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None), fileMap);
+                ParseLines(Util.SplitLines(text), fileMap);
 
                 // 템플릿에서 키마다 바로 위의 설명 주석(섹션 머리 "# =====" 제외)을 같이 가져온다
                 var missing = new List<string>();
                 var block = new List<string>();
                 var pendingComments = new List<string>();
-                foreach (string raw in SplitTemplate())
+                foreach (string raw in DefaultTemplateLines)
                 {
                     string line = raw.Trim();
                     if (line.Length == 0 || line.StartsWith("# =====", StringComparison.Ordinal))
@@ -246,7 +249,7 @@ LaneCoverDebug=0
 
                 using (var fs = new FileStream(ConfigPath, FileMode.Append, FileAccess.Write, FileShare.Read))
                 {
-                    byte[] add = new UTF8Encoding(false).GetBytes(sb.ToString());
+                    byte[] add = Util.Utf8NoBom.GetBytes(sb.ToString());
                     fs.Write(add, 0, add.Length);
                 }
                 Mod.Log?.Msg($"[Config] config.txt에 없던 새 설정 항목 {missing.Count}개를 파일 끝에 기본값으로 추가: {string.Join(", ", missing)}");
@@ -264,14 +267,16 @@ LaneCoverDebug=0
 
             try
             {
-                DateTime writeUtc = File.GetLastWriteTimeUtc(ConfigPath);
-                if (!force && writeUtc == _lastWriteUtc)
+                var fi = new FileInfo(ConfigPath);
+                DateTime writeUtc = fi.LastWriteTimeUtc;
+                long length = fi.Length;
+                if (!force && writeUtc == _lastWriteUtc && length == _lastLength)
                     return;
 
                 // 기본 템플릿 값을 먼저 깔고 파일 값으로 덮는다(v0.3.6). 예전엔 "파일에 있는 키만" 덮어써서,
                 // 줄을 지운 항목은 기본값으로 돌아가지 않고 게임을 다시 켤 때까지 마지막 값이 남았다.
                 var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                ParseLines(SplitTemplate(), map);
+                ParseLines(DefaultTemplateLines, map);
                 var known = new HashSet<string>(map.Keys, StringComparer.OrdinalIgnoreCase);
 
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -291,7 +296,7 @@ LaneCoverDebug=0
                 // 실행 중에 바꾸면 커스텀 곡이 목록에 남은 채 템플릿 우회가 꺼지거나, 오프라인 토큰으로 실제 서버에 접속하게 된다.
                 if (map.TryGetValue("OfflineMode", out string v)) OfflineMode = BootOnly("OfflineMode", ParseBool(v, OfflineMode), OfflineMode);
                 if (map.TryGetValue("CustomEnabled", out v)) CustomEnabled = BootOnly("CustomEnabled", ParseBool(v, CustomEnabled), CustomEnabled);
-                if (map.TryGetValue("CustomChartOffsetMs", out v)) CustomChartOffsetMs = ParseFloat(v, CustomChartOffsetMs);
+                if (map.TryGetValue("CustomChartOffsetMs", out v)) CustomChartOffsetMs = Math.Clamp(ParseFloat(v, CustomChartOffsetMs), -10000f, 10000f);
                 // DLC 소유 목록은 부팅 때(SteamManager.CheckAllDLCStatus) 정해지므로 실행 중 변경은 다음 실행부터
                 if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool(v, UnlockAllDlc), UnlockAllDlc);
 
@@ -306,7 +311,7 @@ LaneCoverDebug=0
                 if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool(v, JudgmentBarVertical);
                 if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt(v, JudgmentBarShape), 0, 2);
                 if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt(v, JudgmentBarRangeShape), -1, 2);
-                if (map.TryGetValue("JudgmentBarSide", out v) && !string.IsNullOrWhiteSpace(v)) JudgmentBarSide = v.Trim();
+                if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide(v);
 
                 // [키뷰어]
                 if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool(v, EnableKeyViewer);
@@ -316,15 +321,15 @@ LaneCoverDebug=0
 
                 // [노트 흔들림]
                 if (map.TryGetValue("NoteSway", out v)) NoteSway = ParseBool(v, NoteSway);
-                if (map.TryGetValue("NoteSwayAmplitude", out v)) NoteSwayAmplitude = ParseFloat(v, NoteSwayAmplitude);
-                if (map.TryGetValue("NoteSwaySpeed", out v)) NoteSwaySpeed = ParseFloat(v, NoteSwaySpeed);
+                if (map.TryGetValue("NoteSwayAmplitude", out v)) NoteSwayAmplitude = Math.Clamp(ParseFloat(v, NoteSwayAmplitude), 0f, 500f);
+                if (map.TryGetValue("NoteSwaySpeed", out v)) NoteSwaySpeed = Math.Clamp(ParseFloat(v, NoteSwaySpeed), 0f, 50f);
                 if (map.TryGetValue("NoteSwayDamping", out v)) NoteSwayDamping = ParseBool(v, NoteSwayDamping);
                 if (map.TryGetValue("NoteSwayDampingTime", out v)) NoteSwayDampingTime = MathF.Max(0.001f, ParseFloat(v, NoteSwayDampingTime));
 
                 // [노트 속도 카오스]
                 if (map.TryGetValue("NoteSpeedChaos", out v)) NoteSpeedChaos = ParseBool(v, NoteSpeedChaos);
-                if (map.TryGetValue("NoteSpeedChaosMin", out v)) NoteSpeedChaosMin = MathF.Max(0.1f, ParseFloat(v, NoteSpeedChaosMin));
-                if (map.TryGetValue("NoteSpeedChaosMax", out v)) NoteSpeedChaosMax = MathF.Max(NoteSpeedChaosMin, ParseFloat(v, NoteSpeedChaosMax));
+                if (map.TryGetValue("NoteSpeedChaosMin", out v)) NoteSpeedChaosMin = Math.Clamp(ParseFloat(v, NoteSpeedChaosMin), 0.1f, 20f);
+                if (map.TryGetValue("NoteSpeedChaosMax", out v)) NoteSpeedChaosMax = Math.Clamp(ParseFloat(v, NoteSpeedChaosMax), NoteSpeedChaosMin, 20f);
                 if (map.TryGetValue("NoteSpeedChaosPerLane", out v)) NoteSpeedChaosPerLane = ParseBool(v, NoteSpeedChaosPerLane);
 
                 // [커스텀 노트 스킨]
@@ -335,7 +340,7 @@ LaneCoverDebug=0
                 if (map.TryGetValue("Hidden", out v)) Hidden = Math.Clamp(ParseFloat(v, Hidden), 0f, 90f);
                 if (Sudden + Hidden > 90f)
                     Hidden = MathF.Max(0f, 90f - Sudden);
-                if (map.TryGetValue("LaneCoverSoftness", out v)) LaneCoverSoftness = MathF.Max(0f, ParseFloat(v, LaneCoverSoftness));
+                if (map.TryGetValue("LaneCoverSoftness", out v)) LaneCoverSoftness = Math.Clamp(ParseFloat(v, LaneCoverSoftness), 0f, 500f);
 
                 // [페이드 인 / 페이드 아웃]
                 if (map.TryGetValue("FadeIn", out v)) FadeIn = ParseBool(v, FadeIn);
@@ -347,13 +352,14 @@ LaneCoverDebug=0
 
                 // [커스텀 곡 마라톤]
                 if (map.TryGetValue("CustomMarathon", out v)) CustomMarathon = ParseBool(v, CustomMarathon);
-                if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = MathF.Max(0f, ParseFloat(v, CustomMarathonAutoNext));
+                if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = Math.Clamp(ParseFloat(v, CustomMarathonAutoNext), 0f, 3600f);
 
                 // [진단]
                 if (map.TryGetValue("LaneCoverDebug", out v)) LaneCoverDebug = ParseBool(v, LaneCoverDebug);
 
-                // 읽기에 성공한 뒤에만 수정 시각을 기록한다(저장 중 잠긴 파일을 읽다 실패하면 다음 곡에서 다시 읽음)
+                // 읽기에 성공한 뒤에만 수정 시각과 파일 크기를 기록한다(저장 중 잠긴 파일을 읽다 실패하면 다음 곡에서 다시 읽음)
                 _lastWriteUtc = writeUtc;
+                _lastLength = length;
                 _loadedOnce = true;
 
                 // 기존 ModConfig와 동기화
@@ -372,8 +378,15 @@ LaneCoverDebug=0
             }
         }
 
-        private static string[] SplitTemplate() =>
-            DefaultTemplate.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+        private static string NormalizeSide(string raw)
+        {
+            string s = (raw ?? "").Trim();
+            if (s.Equals("Left", StringComparison.OrdinalIgnoreCase)) return "Left";
+            if (s.Equals("Right", StringComparison.OrdinalIgnoreCase)) return "Right";
+            if (s.Equals("Center", StringComparison.OrdinalIgnoreCase)) return "Center";
+            Mod.Log?.Warning($"[Config] 알 수 없는 JudgmentBarSide 값 '{raw}' → Center로 대체합니다 (Left/Right/Center 지원)");
+            return "Center";
+        }
 
         private static void ParseLines(IEnumerable<string> lines, Dictionary<string, string> map)
         {
@@ -496,17 +509,29 @@ LaneCoverDebug=0
             string[] parts = s.Split(',');
             if (parts.Length == 3 || parts.Length == 4)
             {
-                if (float.TryParse(parts[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) &&
-                    float.TryParse(parts[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) &&
-                    float.TryParse(parts[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cb))
+                if (float.TryParse(parts[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) && float.IsFinite(cr) &&
+                    float.TryParse(parts[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) && float.IsFinite(cg) &&
+                    float.TryParse(parts[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) && float.IsFinite(cb))
                 {
-                    float ca = parts.Length == 4 && float.TryParse(parts[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedA)
-                        ? parsedA
-                        : (cr > 1f || cg > 1f || cb > 1f ? 255f : 1f);
+                    bool scale255 = cr > 1f || cg > 1f || cb > 1f;
+                    float ca;
+                    if (parts.Length == 4)
+                    {
+                        if (!float.TryParse(parts[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
+                            return fallback;
+                        if (ca > 1f) scale255 = true;
+                    }
+                    else
+                    {
+                        ca = scale255 ? 255f : 1f;
+                    }
 
-                    if (cr > 1f || cg > 1f || cb > 1f || ca > 1f)
-                        return new Color(cr / 255f, cg / 255f, cb / 255f, ca / 255f);
-                    return new Color(cr, cg, cb, ca);
+                    float div = scale255 ? 255f : 1f;
+                    return new Color(
+                        Math.Clamp(cr / div, 0f, 1f),
+                        Math.Clamp(cg / div, 0f, 1f),
+                        Math.Clamp(cb / div, 0f, 1f),
+                        Math.Clamp(ca / div, 0f, 1f));
                 }
             }
 

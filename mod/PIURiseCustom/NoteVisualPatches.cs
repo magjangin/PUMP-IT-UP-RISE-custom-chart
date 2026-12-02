@@ -59,6 +59,21 @@ namespace PIURiseCustom
                 InitLaneChaosMultipliers();
         }
 
+        internal static void ClearStage()
+        {
+            _noteBase.Clear();
+            _noteChaosMult.Clear();
+            _noteBase.TrimExcess();
+            _noteChaosMult.TrimExcess();
+            _laneChaosInitialized = false;
+            _frameCacheIndex = -1;
+            _frameCam = null;
+            _frameScreenRead = false;
+            _frameJudgeValid = false;
+            Array.Clear(_frameLaneJudgeValid, 0, _frameLaneJudgeValid.Length);
+            LastJudgeScreenY = -1f;
+        }
+
         private static void InitLaneChaosMultipliers()
         {
             var rng = new System.Random(Environment.TickCount);

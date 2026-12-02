@@ -37,14 +37,23 @@ $tag = "v$version"
 Write-Host "[release] 버전 $version"
 
 # 같은 태그가 이미 있으면 중단 (버전을 먼저 올릴 것)
-git fetch origin --tags --quiet
+# Windows PowerShell 5.1 Stop 모드에서 git stderr 출력이 NativeCommandError로 중단되지 않게 Continue로 확인한다
+$ErrorActionPreference = "Continue"
+git fetch origin --tags --quiet 2>&1 | Out-Host
+$fetchTagsExit = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($fetchTagsExit -ne 0) { Fail "origin 태그 조회 실패" }
 if (git tag --list $tag) { Fail "태그 $tag 가 이미 있습니다. Mod.cs와 CHANGELOG.md의 버전을 먼저 올리세요." }
 
 if ($Publish) {
     $branch = (git rev-parse --abbrev-ref HEAD).Trim()
     if ($branch -ne "main") { Fail "-Publish는 main 브랜치에서만 실행합니다(현재 $branch)." }
     if (git status --porcelain) { Fail "작업 트리가 깨끗하지 않습니다. 커밋하거나 되돌린 뒤 다시 실행하세요." }
-    git fetch origin main --quiet
+    $ErrorActionPreference = "Continue"
+    git fetch origin main --quiet 2>&1 | Out-Host
+    $fetchMainExit = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    if ($fetchMainExit -ne 0) { Fail "origin/main 조회 실패" }
     $local = (git rev-parse HEAD).Trim(); $remote = (git rev-parse origin/main).Trim()
     if ($local -ne $remote) { Fail "main이 origin/main과 다릅니다(pull 또는 push 먼저)." }
 }
