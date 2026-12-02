@@ -56,6 +56,12 @@ namespace PIURiseCustom
         private static RectTransform _dbgJudge;
         private static RectTransform _dbgSudden;
         private static RectTransform _dbgHidden;
+        private static bool _dbgJudgeActive;
+        private static bool _dbgSuddenActive;
+        private static bool _dbgHiddenActive;
+        private static float _dbgLastJudgeY = float.NaN;
+        private static float _dbgLastSuddenY = float.NaN;
+        private static float _dbgLastHiddenY = float.NaN;
 
         internal static bool IsInStage = false;
         private static bool _loggedError = false;
@@ -63,6 +69,7 @@ namespace PIURiseCustom
         public static void ResetForNewStage()
         {
             _tickHead = 0;
+            _loggedError = false;
             IsInStage = true;
             DestroyCanvas();
         }
@@ -85,6 +92,15 @@ namespace PIURiseCustom
             _judgeRoot = null;
             _kvRoot = null;
             _dbgRoot = null;
+            _dbgJudge = null;
+            _dbgSudden = null;
+            _dbgHidden = null;
+            _dbgJudgeActive = false;
+            _dbgSuddenActive = false;
+            _dbgHiddenActive = false;
+            _dbgLastJudgeY = float.NaN;
+            _dbgLastSuddenY = float.NaN;
+            _dbgLastHiddenY = float.NaN;
             for (int i = 0; i < MaxTicks; i++) _ticks[i] = default;
             for (int i = 0; i < _kvBoxes.Length; i++) _kvBoxes[i] = null;
             for (int i = 0; i < _kvLastState.Length; i++) _kvLastState[i] = -1;
@@ -146,7 +162,15 @@ namespace PIURiseCustom
                 tex.SetPixels32(cols);
                 tex.Apply();
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                _sprWhite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f);
+                try
+                {
+                    _sprWhite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f);
+                }
+                catch
+                {
+                    UnityEngine.Object.Destroy(tex);
+                    throw;
+                }
                 _sprWhite.hideFlags = HideFlags.DontUnloadUnusedAsset;
             }
             if (_sprCapsule == null)
@@ -182,7 +206,16 @@ namespace PIURiseCustom
             tex.SetPixels32(pixels);
             tex.Apply();
             tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            var sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            Sprite sp;
+            try
+            {
+                sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(tex);
+                throw;
+            }
             sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
             return sp;
         }
@@ -356,7 +389,12 @@ namespace PIURiseCustom
                     {
                         if (!_ticks[i].Active) continue;
                         var img = _ticks[i].Img;
-                        if (img == null) continue;
+                        if (img == null)
+                        {
+                            _ticks[i].Active = false;
+                            _ticks[i].Img = null;
+                            continue;
+                        }
                         float age = now - _ticks[i].Time;
                         if (age > 2.5f)
                         {
@@ -407,55 +445,76 @@ namespace PIURiseCustom
                     float judgeGuiY = NoteVisualPatches.LastJudgeScreenY;
                     float laneH = NoteVisualPatches.LastLaneScreenHeight;
                     bool scrollUp = NoteVisualPatches.LastScrollUp;
+                    int screenH = Screen.height;
 
-                    if (judgeGuiY < 0f && Camera.main != null && GameplayOptionPatches.ActivePlayBase != null)
+                    if (judgeGuiY < 0f && screenH > 0)
                     {
-                        float judgeWorldY = GameplayOptionPatches.ActivePlayBase.ARROW_Y;
-                        Vector3 js = Camera.main.WorldToScreenPoint(new Vector3(0f, judgeWorldY, 0f));
-                        judgeGuiY = Screen.height - js.y;
-                        scrollUp = judgeGuiY < Screen.height * 0.5f;
-                        laneH = scrollUp
-                            ? MathF.Max(200f, Screen.height - judgeGuiY)
-                            : MathF.Max(200f, judgeGuiY);
+                        var cam = Camera.main;
+                        var pb = GameplayOptionPatches.ActivePlayBase;
+                        if (cam != null && pb != null)
+                        {
+                            float judgeWorldY = pb.ARROW_Y;
+                            Vector3 js = cam.WorldToScreenPoint(new Vector3(0f, judgeWorldY, 0f));
+                            judgeGuiY = screenH - js.y;
+                            scrollUp = judgeGuiY < screenH * 0.5f;
+                            laneH = scrollUp
+                                ? MathF.Max(200f, screenH - judgeGuiY)
+                                : MathF.Max(200f, judgeGuiY);
+                        }
                     }
 
-                    if (judgeGuiY >= 0f && Screen.height > 0)
+                    if (judgeGuiY >= 0f && screenH > 0)
                     {
                         float UToCanvasY(float u)
                         {
                             float guiY = scrollUp ? (judgeGuiY + u * laneH) : (judgeGuiY - u * laneH);
-                            return 540f - (guiY / Screen.height) * 1080f;
+                            return 540f - (guiY / screenH) * 1080f;
                         }
 
-                        if (_dbgJudge != null)
+                        if (_dbgJudge is not null)
                         {
-                            _dbgJudge.gameObject.SetActive(true);
-                            _dbgJudge.anchoredPosition = new Vector2(0f, UToCanvasY(0f));
+                            if (!_dbgJudgeActive) { _dbgJudge.gameObject.SetActive(true); _dbgJudgeActive = true; }
+                            float jy = UToCanvasY(0f);
+                            if (float.IsNaN(_dbgLastJudgeY) || MathF.Abs(jy - _dbgLastJudgeY) > 0.25f)
+                            {
+                                _dbgJudge.anchoredPosition = new Vector2(0f, jy);
+                                _dbgLastJudgeY = jy;
+                            }
                         }
 
-                        if (_dbgSudden != null)
+                        if (_dbgSudden is not null)
                         {
                             bool showSudden = SaveCustomConfig.Sudden > 0.01f || SaveCustomConfig.FadeIn;
-                            _dbgSudden.gameObject.SetActive(showSudden);
+                            if (showSudden != _dbgSuddenActive) { _dbgSudden.gameObject.SetActive(showSudden); _dbgSuddenActive = showSudden; }
                             if (showSudden)
                             {
                                 float u = SaveCustomConfig.Sudden > 0.01f
                                     ? 1f - (SaveCustomConfig.Sudden / 100f)
                                     : (SaveCustomConfig.FadeInStart - SaveCustomConfig.FadeInLength) / 100f;
-                                _dbgSudden.anchoredPosition = new Vector2(0f, UToCanvasY(u));
+                                float sy = UToCanvasY(u);
+                                if (float.IsNaN(_dbgLastSuddenY) || MathF.Abs(sy - _dbgLastSuddenY) > 0.25f)
+                                {
+                                    _dbgSudden.anchoredPosition = new Vector2(0f, sy);
+                                    _dbgLastSuddenY = sy;
+                                }
                             }
                         }
 
-                        if (_dbgHidden != null)
+                        if (_dbgHidden is not null)
                         {
                             bool showHidden = SaveCustomConfig.Hidden > 0.01f || SaveCustomConfig.FadeOut;
-                            _dbgHidden.gameObject.SetActive(showHidden);
+                            if (showHidden != _dbgHiddenActive) { _dbgHidden.gameObject.SetActive(showHidden); _dbgHiddenActive = showHidden; }
                             if (showHidden)
                             {
                                 float u = SaveCustomConfig.Hidden > 0.01f
                                     ? SaveCustomConfig.Hidden / 100f
                                     : (SaveCustomConfig.FadeOutStart - SaveCustomConfig.FadeOutLength) / 100f;
-                                _dbgHidden.anchoredPosition = new Vector2(0f, UToCanvasY(u));
+                                float hy = UToCanvasY(u);
+                                if (float.IsNaN(_dbgLastHiddenY) || MathF.Abs(hy - _dbgLastHiddenY) > 0.25f)
+                                {
+                                    _dbgHidden.anchoredPosition = new Vector2(0f, hy);
+                                    _dbgLastHiddenY = hy;
+                                }
                             }
                         }
                     }
