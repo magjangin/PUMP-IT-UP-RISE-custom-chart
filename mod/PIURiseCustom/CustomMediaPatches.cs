@@ -250,12 +250,14 @@ namespace PIURiseCustom
         {
             private static void Postfix(Step __instance, ref bool __result)
             {
+                // 한 번 쓴 슬롯은 성공/실패와 무관하게 비운다. 남겨 두면 LoadStep을 거치지 않는 다음 Step.Load(다른 모드·화면)에 지난 커스텀 차트가 들어갈 수 있다.
+                var pending = _pendingCustomPack;
+                _pendingCustomPack = null;
+
                 if (!ModConfig.CustomEnabled.Value || !__result || __instance == null || __instance.mStep == null)
                     return;
 
-                var pack = _pendingCustomPack ?? CustomPackManager.Resolve(GetCurrentSongId(), GetCurrentPlayType(), GetCurrentLevel());
-                // 한 번 쓴 슬롯은 비운다. 남겨 두면 LoadStep을 거치지 않는 다음 Step.Load(다른 모드·화면)에 지난 커스텀 차트가 들어갈 수 있다.
-                _pendingCustomPack = null;
+                var pack = pending ?? CustomPackManager.Resolve(GetCurrentSongId(), GetCurrentPlayType(), GetCurrentLevel());
                 if (pack == null)
                     return;
 
@@ -298,7 +300,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(AudioManager __instance, string name, GlobalFunc.HashPrefix prefix, Il2CppSystem.Action callback)
             {
-                if (!ModConfig.CustomEnabled.Value)
+                if (!ModConfig.CustomEnabled.Value || __instance == null)
                     return true;
 
                 try
@@ -357,7 +359,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(BGAPlayer __instance, string name)
             {
-                if (!ModConfig.CustomEnabled.Value)
+                if (!ModConfig.CustomEnabled.Value || __instance == null)
                     return true;
 
                 try
@@ -383,7 +385,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(BGAPlayer __instance, string name)
             {
-                if (!ModConfig.CustomEnabled.Value)
+                if (!ModConfig.CustomEnabled.Value || __instance == null)
                     return true;
 
                 try
@@ -417,7 +419,11 @@ namespace PIURiseCustom
                             handled = true;
                             Mod.Log.Warning($"[CustomBGA] VideoPlayer 오류: {msg}");
                             // 네이티브 이벤트에서 불리는 관리 델리게이트라 예외가 새면 Il2CppInterop이 삼키거나 스택만 찍는다 → 직접 남긴다
-                            try { __instance.OnVideoError(s, msg); }
+                            try
+                            {
+                                if (__instance != null)
+                                    __instance.OnVideoError(s, msg);
+                            }
                             catch (Exception ex) { Mod.Log.Warning($"[CustomBGA] OnVideoError 처리 중 예외: {ex.Message}"); }
                         }));
                     var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
@@ -426,7 +432,11 @@ namespace PIURiseCustom
                             if (handled) return;
                             handled = true;
                             Mod.Log.Msg($"[CustomBGA] VideoPlayer 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
-                            try { __instance.OnBGAPrepared(s); }
+                            try
+                            {
+                                if (__instance != null)
+                                    __instance.OnBGAPrepared(s);
+                            }
                             catch (Exception ex) { Mod.Log.Warning($"[CustomBGA] OnBGAPrepared 처리 중 예외: {ex.Message}"); }
                         }));
                     vp.add_errorReceived(onError);
@@ -439,6 +449,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
+                    _bgaHandlers.Detach();
                     Mod.Log.Error($"[CustomBGA] 로드 실패 → 원본 BGA로 폴백: {ex}");
                     return true;
                 }
@@ -487,10 +498,18 @@ namespace PIURiseCustom
                 {
                     var pack = CustomPackManager.Resolve(index);
                     if (pack == null)
+                    {
+                        _previewHandlers.Detach();
                         return true;
+                    }
 
                     if (string.IsNullOrEmpty(pack.BgaPath))
                     {
+                        _previewHandlers.Detach();
+                        if (__instance.player != null)
+                        {
+                            try { __instance.player.Stop(); } catch { }
+                        }
                         // BGA는 없고 BGM만 있는 커스텀 곡은 비디오 로드 완료 플래그만 true로 두어 WaitForMediaAndPlay가 음악을 바로 재생하게 함
                         __instance._isVideoLoaded = true;
                         return false;
@@ -568,6 +587,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
+                    _previewHandlers.Detach();
                     Mod.Log.Warning($"[PreviewBGA] 로드 실패: {ex.Message}");
                     return true;
                 }
@@ -582,11 +602,11 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance == null || content == null)
+                    if (!ModConfig.CustomEnabled.Value || content is null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(content.Song));
-                    if (pack == null)
+                    if (pack == null || __instance == null)
                         return;
 
                     // 커서가 커스텀 곡에 올라온 순간 오디오·차트를 백그라운드에서 미리 읽기 시작한다

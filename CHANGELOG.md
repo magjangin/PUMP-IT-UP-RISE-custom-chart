@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.23] - 2026-12-02
+
+### 성능 및 메모리 안전성
+- **PNG 디코더 고속 경로 및 청크 방어 (`PngDecoder.cs`)**: 24비트 불투명 RGB 전용 행 변환 경로를 추가하고 Paeth 필터의 첫 행·첫 픽셀 분기를 분리해 내부 루프를 단순화했습니다. 또한 `MemoryStream` `using` 정리, 중복 `IHDR`/`len != 13` 거부, `PLTE` 길이 검증, `IDAT` 총량 64MB 상한으로 손상·악성 파일의 OOM을 차단했습니다.
+- **공식 곡 UI 핫패스 IL2CPP 호출 축소 (`CustomMediaPatches.cs`, `SongTableInjectorPatches.cs`, `CustomChannelPatches.cs`)**: `EyeCatchUI.UpdateSong`, `ResultDefaultGameInfo.SetData`, `IngameSongInfoUI.SetInfoData`에서 커스텀 곡 여부를 Unity `== null` 비교보다 먼저 확인해 공식 곡 스크롤·화면 전환 시 불필요한 네이티브 호출을 줄였습니다. `NewChannelListBox.UpdateChannelSprite` 및 `NewChannelListUI.StartSelectedChannelAni`도 동일 포인터 스프라이트 재대입을 생략하며, `GetCustomChannelSprite`는 `Sprite.Create` 실패 시 `Texture2D`를 즉시 `Destroy`합니다.
+
+### 버그 수정 및 안정성
+- **프리뷰/인게임 BGA 수명 및 슬롯 누수 차단 (`CustomMediaPatches.cs`)**: 공식 곡이나 BGA 없는 커스텀 곡으로 이동할 때 직전 프리뷰 `VideoPlayer` 핸들러를 `Detach()`(BGM 전용 곡은 `Stop()` 포함)해 이전 곡 준비 콜백이 늦게 발화하는 현상을 막았습니다. `BGAPlayer.Load` 콜백에는 `__instance != null` 가드를, `Prepare()` 실패 `catch`에는 `Detach()`를 추가했으며, `Step.Load`가 실패(`__result == false`)해도 `_pendingCustomPack`을 비우도록 수정했습니다.
+- **로딩 커튼 제목 크기 축소 고착 수정 및 자켓 잠금 통합 (`SongTableInjectorPatches.cs`)**: 재사용되는 `IngameSongInfoUI._titleText`의 최초 `fontSize`를 포인터별로 기억해 긴 제목 뒤 다음 곡의 최대 글꼴 크기가 작아진 채 남지 않게 하고, 마퀴 컴포넌트 비활성화 스캔도 최초 1회만 수행합니다. `_jacketCache`/`_jacketFailed` 접근을 `_decodeLock`으로 통일 보호하고, `TakePending`의 `_decodePendingBytes` 음수 방지 및 템플릿 곡 미확보 시 경고 로그를 추가했습니다.
+
+### 검증
+- 오프라인 `PngDecoder` 픽셀 비교(RGBA8/16, RGB8/16+tRNS, Gray 1/2/4/8/16+tRNS, GrayAlpha 8/16, Palette 1/4/8+tRNS × 5종 필터 185건) 100% 일치 및 손상·인터레이스·비표준 감마·잘못된 PLTE·중복 IHDR 5종 폴백 확인.
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.22] - 2026-12-02
 
 ### 성능 및 메모리 최적화

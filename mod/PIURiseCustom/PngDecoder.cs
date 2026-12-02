@@ -26,6 +26,7 @@ namespace PIURiseCustom
     {
         private const int MaxDimension = 16384;          // Unity 최대 텍스처 크기
         private const long MaxPixels = 64L * 1024 * 1024; // RGBA 256MB 상한
+        private const long MaxIdatBytes = 64L * 1024 * 1024; // 압축 IDAT 총합 상한(악성/손상 OOM 방어)
 
         public static bool IsPng(byte[] data) =>
             data != null && data.Length >= 8 &&
@@ -47,7 +48,8 @@ namespace PIURiseCustom
             byte[] palette = null;   // RGB 트리플
             byte[] paletteAlpha = null;
             int keyR = -1, keyG = -1, keyB = -1; // tRNS 색 키(색 형식 0/2), 원래 비트 깊이 기준 값
-            var idat = new MemoryStream();
+            using var idat = new MemoryStream();
+            long idatBytes = 0;
 
             int pos = 8;
             bool sawIhdr = false, sawEnd = false;
@@ -61,7 +63,7 @@ namespace PIURiseCustom
                 switch (type)
                 {
                     case 0x49484452: // IHDR
-                        if (len < 13) return null;
+                        if (sawIhdr || len != 13) return null;
                         width = BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(body));
                         height = BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(body + 4));
                         bitDepth = data[body + 8];
@@ -71,6 +73,7 @@ namespace PIURiseCustom
                         sawIhdr = true;
                         break;
                     case 0x504C5445: // PLTE
+                        if (len == 0 || len > 768 || (len % 3) != 0) return null;
                         palette = data.AsSpan(body, len).ToArray();
                         break;
                     case 0x74524E53: // tRNS
@@ -93,6 +96,8 @@ namespace PIURiseCustom
                         }
                         break;
                     case 0x49444154: // IDAT
+                        idatBytes += len;
+                        if (idatBytes > MaxIdatBytes) return null;
                         idat.Write(data, body, len);
                         break;
                     case 0x49454E44: // IEND
@@ -177,15 +182,26 @@ namespace PIURiseCustom
                         }
                         break;
                     case 4: // Paeth
-                        for (int i = 0; i < stride; i++)
+                        if (y == 0)
                         {
-                            int a = i >= bpp ? raw[cur + i - bpp] : 0;
-                            int b = y > 0 ? raw[prev + i] : 0;
-                            int c = (i >= bpp && y > 0) ? raw[prev + i - bpp] : 0;
-                            int p = a + b - c;
-                            int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
-                            int pred = (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
-                            raw[cur + i] = (byte)(raw[cur + i] + pred);
+                            for (int i = bpp; i < stride; i++)
+                                raw[cur + i] = (byte)(raw[cur + i] + raw[cur + i - bpp]);
+                        }
+                        else
+                        {
+                            int headEnd = Math.Min(bpp, stride);
+                            for (int i = 0; i < headEnd; i++)
+                                raw[cur + i] = (byte)(raw[cur + i] + raw[prev + i]);
+                            for (int i = bpp; i < stride; i++)
+                            {
+                                int a = raw[cur + i - bpp];
+                                int b = raw[prev + i];
+                                int c = raw[prev + i - bpp];
+                                int p = a + b - c;
+                                int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+                                int pred = (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+                                raw[cur + i] = (byte)(raw[cur + i] + pred);
+                            }
                         }
                         break;
                     default:
@@ -195,6 +211,7 @@ namespace PIURiseCustom
 
             // RGBA32로 변환하면서 위아래를 뒤집는다(Unity 원시 텍스처는 아래 행부터)
             byte[] rgba = new byte[(long)width * height * 4];
+            bool fastRgb24 = colorType == 2 && bitDepth == 8 && keyR < 0;
             for (int y = 0; y < height; y++)
             {
                 int src = y * (stride + 1) + 1;
@@ -204,14 +221,27 @@ namespace PIURiseCustom
                     Buffer.BlockCopy(raw, src, rgba, dst, width * 4);
                     continue;
                 }
+                if (fastRgb24)
+                {
+                    for (int x = 0, o = src; x < width; x++, o += 3, dst += 4)
+                    {
+                        rgba[dst] = raw[o];
+                        rgba[dst + 1] = raw[o + 1];
+                        rgba[dst + 2] = raw[o + 2];
+                        rgba[dst + 3] = 255;
+                    }
+                    continue;
+                }
                 for (int x = 0; x < width; x++, dst += 4)
                 {
                     byte r, g, b, a = 255;
                     switch (colorType)
                     {
-                        case 6:
-                            if (bitDepth == 8) { int o = src + x * 4; r = raw[o]; g = raw[o + 1]; b = raw[o + 2]; a = raw[o + 3]; }
-                            else { int o = src + x * 8; r = raw[o]; g = raw[o + 2]; b = raw[o + 4]; a = raw[o + 6]; }
+                        case 6: // 16-bit RGBA (8-bit은 위의 BlockCopy 고속 경로로 처리됨)
+                            {
+                                int o = src + x * 8;
+                                r = raw[o]; g = raw[o + 2]; b = raw[o + 4]; a = raw[o + 6];
+                            }
                             break;
                         case 2:
                             if (bitDepth == 8)
