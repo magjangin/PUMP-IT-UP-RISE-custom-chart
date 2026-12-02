@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -198,7 +199,7 @@ namespace PIURiseCustom
         private static void WarmFiles(List<string> paths)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            byte[] buf = new byte[1 << 20];
+            byte[] buf = new byte[65536];
             long total = 0;
             int files = 0, skipped = 0;
             foreach (string path in paths)
@@ -464,20 +465,34 @@ namespace PIURiseCustom
             return null;
         }
 
+        private static bool ReadExact(Stream fs, byte[] buf, int count)
+        {
+            int read = 0;
+            while (read < count)
+            {
+                int n = fs.Read(buf, read, count - read);
+                if (n <= 0) return false;
+                read += n;
+            }
+            return true;
+        }
+
         internal static bool TryReadImageDimensions(string path, out int width, out int height)
         {
             width = 0;
             height = 0;
             try
             {
-                using var fs = File.OpenRead(path);
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 if (fs.Length < 24) return false;
 
                 byte[] header = new byte[24];
-                fs.Read(header, 0, 24);
+                if (!ReadExact(fs, header, 24)) return false;
 
-                // PNG: 89 50 4E 47 0D 0A 1A 0A, IHDR width@16..19 height@20..23 (big-endian)
-                if (header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47)
+                // PNG: 89 50 4E 47 0D 0A 1A 0A + IHDR(49 48 44 52), width@16..19 height@20..23 (big-endian)
+                if (header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47 &&
+                    header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A &&
+                    header[12] == 0x49 && header[13] == 0x48 && header[14] == 0x44 && header[15] == 0x52)
                 {
                     width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];
                     height = (header[20] << 24) | (header[21] << 16) | (header[22] << 8) | header[23];
@@ -491,18 +506,24 @@ namespace PIURiseCustom
                     while (fs.Position + 4 < fs.Length)
                     {
                         int b = fs.ReadByte();
+                        if (b < 0) break;
                         if (b != 0xFF) continue;
                         int marker = fs.ReadByte();
                         while (marker == 0xFF) marker = fs.ReadByte();
                         if (marker < 0 || marker == 0xD9 || marker == 0xDA) break;
+                        // 0x00(stuffed), 0x01(TEM), 0xD0..0xD8(RST/SOI)은 길이 필드가 없는 마커
+                        if (marker == 0x00 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8))
+                            continue;
 
                         int lenHi = fs.ReadByte();
                         int lenLo = fs.ReadByte();
                         if (lenHi < 0 || lenLo < 0) break;
                         int segLen = (lenHi << 8) | lenLo;
+                        if (segLen < 2 || fs.Position + segLen - 2 > fs.Length) break;
 
                         if (marker == 0xC0 || marker == 0xC1 || marker == 0xC2)
                         {
+                            if (segLen < 7) break;
                             fs.ReadByte(); // precision
                             int hHi = fs.ReadByte(); int hLo = fs.ReadByte();
                             int wHi = fs.ReadByte(); int wLo = fs.ReadByte();
@@ -511,7 +532,6 @@ namespace PIURiseCustom
                             width = (wHi << 8) | wLo;
                             return width > 0 && height > 0;
                         }
-                        if (segLen < 2) break;
                         fs.Position += segLen - 2;
                     }
                 }
@@ -553,13 +573,20 @@ namespace PIURiseCustom
             catch { }
         }
 
+        private static readonly char[] InfoSeparators = { ':', '=' };
+        private static readonly char[] LevelSeparators = { ',', '/', '|', ' ', '\t' };
+
         // 헤더 줄에서 제목·아티스트·BPM·레벨을 읽는다. #TITLE을 봤으면 true.
         private static bool ScanHeaderLines(string[] lines, string ext, CustomPack pack)
         {
             bool sawTitle = false;
+            bool ucsBpmSet = false;
             foreach (string raw in lines)
             {
-                string line = raw.Trim().Replace('\t', ' ');
+                string line = raw.Trim();
+                if (line.IndexOf('\t') >= 0)
+                    line = line.Replace('\t', ' ');
+
                 if (ext == ".ucs")
                 {
                     if (line.StartsWith(":Mode=", StringComparison.OrdinalIgnoreCase))
@@ -568,9 +595,14 @@ namespace PIURiseCustom
                         if (mode.IndexOf('D', StringComparison.OrdinalIgnoreCase) >= 0)
                             pack.DoubleLevel = Math.Max(pack.DoubleLevel, 10);
                     }
-                    else if (line.StartsWith(":BPM=", StringComparison.OrdinalIgnoreCase))
+                    else if (!ucsBpmSet && line.StartsWith(":BPM=", StringComparison.OrdinalIgnoreCase))
                     {
-                        pack.BpmText = line.Substring(5).Trim();
+                        string b = line.Substring(5).Trim();
+                        if (!string.IsNullOrEmpty(b))
+                        {
+                            pack.BpmText = b;
+                            ucsBpmSet = true;
+                        }
                     }
                 }
                 else
@@ -592,7 +624,7 @@ namespace PIURiseCustom
                     }
                     else if (line.StartsWith("#PLAYLEVEL ", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (int.TryParse(line.Substring(11).Trim(), out int lv) && lv > 0)
+                        if (int.TryParse(line.Substring(11).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lv) && lv > 0)
                             pack.SingleLevel = Math.Clamp(lv, 1, 28);
                     }
                 }
@@ -612,7 +644,7 @@ namespace PIURiseCustom
                     string line = raw.Trim();
                     if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
 
-                    int sep = line.IndexOfAny(new[] { ':', '=' });
+                    int sep = line.IndexOfAny(InfoSeparators);
                     if (sep < 0) continue;
 
                     string key = line.Substring(0, sep).Trim().ToLowerInvariant();
@@ -686,10 +718,10 @@ namespace PIURiseCustom
             if (string.IsNullOrWhiteSpace(raw))
                 return result;
 
-            string[] tokens = raw.Split(new[] { ',', '/', '|', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] tokens = raw.Split(LevelSeparators, StringSplitOptions.RemoveEmptyEntries);
             foreach (string tok in tokens)
             {
-                if (int.TryParse(tok.Trim(), out int lv) && lv > 0)
+                if (int.TryParse(tok.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lv) && lv > 0)
                     result.Add(Math.Clamp(lv, 1, 28));
             }
             return result;
@@ -775,13 +807,13 @@ namespace PIURiseCustom
             {
                 if (!File.Exists(FilePath))
                     return reg;
-                foreach (string raw in File.ReadAllLines(FilePath, Encoding.UTF8))
+                foreach (string raw in Util.ReadAllLinesSmart(FilePath))
                 {
                     string line = raw.Trim();
                     if (line.Length == 0 || line.StartsWith("#")) continue;
                     int eq = line.IndexOf('=');
                     if (eq <= 0) continue;
-                    if (!int.TryParse(line.Substring(0, eq).Trim(), out int id) || id <= BaseId) continue;
+                    if (!int.TryParse(line.Substring(0, eq).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= BaseId) continue;
                     string key = line.Substring(eq + 1).Trim();
                     if (key.Length == 0 || reg._byKey.ContainsKey(key)) continue;
                     reg._byKey[key] = id;
@@ -820,8 +852,16 @@ namespace PIURiseCustom
                 foreach (var kv in _byKey.OrderBy(kv => kv.Value))
                     sb.Append(kv.Value).Append('=').AppendLine(kv.Key);
                 string tmp = FilePath + ".tmp";
-                File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
-                File.Move(tmp, FilePath, overwrite: true);
+                try
+                {
+                    File.WriteAllText(tmp, sb.ToString(), Util.Utf8NoBom);
+                    File.Move(tmp, FilePath, overwrite: true);
+                }
+                catch
+                {
+                    try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                    throw;
+                }
             }
             catch (Exception ex)
             {

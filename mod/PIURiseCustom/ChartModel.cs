@@ -66,9 +66,11 @@ namespace PIURiseCustom
         public static ParsedChart CreateEmpty(int laneCount = 5, float bpm = 120f, float durationSeconds = 300f)
         {
             const int split = 2;
-            float clampedBpm = Math.Clamp(bpm, 60f, 300f);
-            int totalRows = Math.Max(16, (int)Math.Ceiling((durationSeconds / 60f) * clampedBpm * split));
-            string emptyRow = new string('.', laneCount);
+            int safeLanes = laneCount == 10 ? 10 : 5;
+            float clampedBpm = float.IsFinite(bpm) ? Math.Clamp(bpm, 60f, 300f) : 120f;
+            float safeDuration = float.IsFinite(durationSeconds) ? Math.Clamp(durationSeconds, 1f, 36000f) : 300f;
+            int totalRows = Math.Max(16, (int)Math.Ceiling((safeDuration / 60f) * clampedBpm * split));
+            string emptyRow = new string('.', safeLanes);
 
             var blk = new ChartBlock
             {
@@ -77,10 +79,11 @@ namespace PIURiseCustom
                 Beat = 4,
                 Split = split
             };
+            blk.Rows.Capacity = totalRows;
             for (int i = 0; i < totalRows; i++)
                 blk.Rows.Add(emptyRow);
 
-            return new ParsedChart { LaneCount = laneCount, Blocks = new List<ChartBlock> { blk } };
+            return new ParsedChart { LaneCount = safeLanes, Blocks = new List<ChartBlock> { blk } };
         }
 
         /// <summary>
@@ -175,16 +178,60 @@ namespace PIURiseCustom
             return chart;
         }
 
+        private const byte NoteTap = 0;
+        private const byte NoteHoldStart = 1;
+        private const byte NoteHoldEnd = 2;
+
         // BMS 노트 하나. beat는 (마디 시작 박 + 마디 안 위치 × 마디 길이)로, 정렬·분할 선택·행 계산에 같은 값을 재사용한다.
         // Order는 파일 내 출현 순서로, 같은 박에 여러 노트가 올 때 안정 정렬(Stable Sort)을 보장한다(v0.3.16).
+        // Kind만 기록해 데이터 라인에서 노트마다 Substring 문자열 할당을 하지 않는다(v0.3.22).
         private struct BmsNote
         {
             public int Measure;
             public int Lane;
             public double Frac;
-            public string Id;
+            public byte Kind;
             public double Beat;
             public int Order;
+        }
+
+        private static string[] ToKeyArray(HashSet<string> set)
+        {
+            if (set.Count == 0) return Array.Empty<string>();
+            var arr = new string[set.Count];
+            set.CopyTo(arr);
+            return arr;
+        }
+
+        private static KeyValuePair<string, double>[] ToBpmArray(Dictionary<string, double> dict)
+        {
+            if (dict.Count == 0) return Array.Empty<KeyValuePair<string, double>>();
+            var arr = new KeyValuePair<string, double>[dict.Count];
+            int i = 0;
+            foreach (var kv in dict) arr[i++] = kv;
+            return arr;
+        }
+
+        private static bool ContainsSpan(string[] keys, ReadOnlySpan<char> token)
+        {
+            for (int i = 0; i < keys.Length; i++)
+                if (token.Equals(keys[i].AsSpan(), StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        private static bool TryGetSpan(KeyValuePair<string, double>[] entries, ReadOnlySpan<char> token, out double val)
+        {
+            for (int i = 0; i < entries.Length; i++)
+            {
+                if (token.Equals(entries[i].Key.AsSpan(), StringComparison.OrdinalIgnoreCase))
+                {
+                    val = entries[i].Value;
+                    return true;
+                }
+            }
+            val = 0;
+            return false;
         }
 
         private static bool IsValidBmsSlotKey(string key)
@@ -285,6 +332,9 @@ namespace PIURiseCustom
                             key.Equals("PAN", StringComparison.OrdinalIgnoreCase))
                             continue;
                         if (key.Length == 3) wavKeyLen = 3;
+                        // 같은 #WAVxx가 재정의되면 마지막 정의만 반영한다
+                        holdStartWavIds.Remove(key);
+                        holdEndWavIds.Remove(key);
                         string wavName = line.Substring(sp + 1).Trim();
                         string norm = wavName.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "");
                         if (norm.Contains("홀드시작") || norm.Contains("holdstart") || norm.Contains("longstart") || norm.Contains("lnstart"))
@@ -296,8 +346,12 @@ namespace PIURiseCustom
                 }
             }
 
+            string[] holdStartKeys = ToKeyArray(holdStartWavIds);
+            string[] holdEndKeys = ToKeyArray(holdEndWavIds);
+            var extBpmEntries = ToBpmArray(extBpm);
+
             foreach (string dataLine in dataLines)
-                ParseBmsDataLine(dataLine, ref maxMeasure, measureLen, extBpm, wavKeyLen, extBpmKeyLen, bpmChanges, rawNotes);
+                ParseBmsDataLine(dataLine, ref maxMeasure, measureLen, extBpmEntries, holdStartKeys, holdEndKeys, wavKeyLen, extBpmKeyLen, bpmChanges, rawNotes);
 
             if (rawNotes.Count == 0)
             {
@@ -385,12 +439,12 @@ namespace PIURiseCustom
                 int row = (int)rowD;
                 int cell = row * laneCount + n.Lane;
 
-                if (holdStartWavIds.Contains(n.Id))
+                if (n.Kind == NoteHoldStart)
                 {
                     CloseOrphan(lnOpenRow, n.Lane); // 끝 없이 다시 시작하면 앞의 시작은 단타
                     lnOpenRow[n.Lane] = row;
                 }
-                else if (holdEndWavIds.Contains(n.Id))
+                else if (n.Kind == NoteHoldEnd)
                 {
                     if (lnOpenRow[n.Lane] >= 0)
                     {
@@ -468,7 +522,8 @@ namespace PIURiseCustom
         }
 
         private static void ParseBmsDataLine(
-            string line, ref int maxMeasure, Dictionary<int, double> measureLen, Dictionary<string, double> extBpm,
+            string line, ref int maxMeasure, Dictionary<int, double> measureLen,
+            KeyValuePair<string, double>[] extBpmEntries, string[] holdStartKeys, string[] holdEndKeys,
             int wavKeyLen, int extBpmKeyLen, List<(int measure, double frac, double bpm)> bpmChanges, List<BmsNote> rawNotes)
         {
             if (!int.TryParse(line.AsSpan(1, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure) || measure < 0 || measure > 999)
@@ -476,7 +531,7 @@ namespace PIURiseCustom
 
             char c0 = char.ToUpperInvariant(line[4]);
             char c1 = char.ToUpperInvariant(line[5]);
-            string data = line.Substring(7).Trim();
+            ReadOnlySpan<char> data = line.AsSpan(7).Trim();
             if (data.Length == 0)
                 return;
 
@@ -508,31 +563,35 @@ namespace PIURiseCustom
             for (int i = 0; i < count; i++)
             {
                 int at = i * tokLen;
-                if (IsZeroToken(data, at, tokLen))
-                    continue; // 빈 칸("00")은 문자열을 만들지 않고 건너뛴다
+                ReadOnlySpan<char> tok = data.Slice(at, tokLen);
+                if (IsZeroToken(tok))
+                    continue; // 빈 칸("00")은 건너뛴다
 
                 double frac = (double)i / count;
                 if (isHexBpm)
                 {
-                    if (int.TryParse(data.AsSpan(at, tokLen), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexBpm) && hexBpm > 0)
+                    if (int.TryParse(tok, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexBpm) && hexBpm > 0)
                         bpmChanges.Add((measure, frac, hexBpm));
                 }
                 else if (isExtBpm)
                 {
-                    if (extBpm.TryGetValue(data.Substring(at, tokLen), out double eb))
+                    if (TryGetSpan(extBpmEntries, tok, out double eb))
                         bpmChanges.Add((measure, frac, eb));
                 }
                 else
                 {
-                    rawNotes.Add(new BmsNote { Measure = measure, Lane = lane, Frac = frac, Id = data.Substring(at, tokLen), Order = rawNotes.Count });
+                    byte kind = NoteTap;
+                    if (ContainsSpan(holdStartKeys, tok)) kind = NoteHoldStart;
+                    else if (ContainsSpan(holdEndKeys, tok)) kind = NoteHoldEnd;
+                    rawNotes.Add(new BmsNote { Measure = measure, Lane = lane, Frac = frac, Kind = kind, Order = rawNotes.Count });
                 }
             }
         }
 
-        private static bool IsZeroToken(string s, int at, int len)
+        private static bool IsZeroToken(ReadOnlySpan<char> tok)
         {
-            for (int k = 0; k < len; k++)
-                if (s[at + k] != '0') return false;
+            for (int k = 0; k < tok.Length; k++)
+                if (tok[k] != '0') return false;
             return true;
         }
 
@@ -546,22 +605,35 @@ namespace PIURiseCustom
             List<(int measure, double frac, double bpm)> bpmChanges,
             double[] measureStartBeat)
         {
-            var beats = new double[notes.Count + bpmChanges.Count];
-            int k = 0;
-            foreach (var n in notes) beats[k++] = n.Beat;
-            foreach (var b in bpmChanges)
-                beats[k++] = measureStartBeat[b.measure] + b.frac * (measureStartBeat[b.measure + 1] - measureStartBeat[b.measure]);
+            double[] bpmBeats = bpmChanges.Count == 0 ? Array.Empty<double>() : new double[bpmChanges.Count];
+            for (int i = 0; i < bpmChanges.Count; i++)
+            {
+                var b = bpmChanges[i];
+                bpmBeats[i] = measureStartBeat[b.measure] + b.frac * (measureStartBeat[b.measure + 1] - measureStartBeat[b.measure]);
+            }
 
             foreach (int s in SplitCandidates)
             {
                 bool exact = true;
-                foreach (double beat in beats)
+                for (int i = 0; i < notes.Count; i++)
                 {
-                    double v = beat * s;
+                    double v = notes[i].Beat * s;
                     if (Math.Abs(v - Math.Round(v)) > 1e-4)
                     {
                         exact = false;
                         break;
+                    }
+                }
+                if (exact)
+                {
+                    for (int i = 0; i < bpmBeats.Length; i++)
+                    {
+                        double v = bpmBeats[i] * s;
+                        if (Math.Abs(v - Math.Round(v)) > 1e-4)
+                        {
+                            exact = false;
+                            break;
+                        }
                     }
                 }
                 if (exact)
