@@ -1,0 +1,81 @@
+# PUMP IT UP RISE — 주입 파이프라인, 빌드·실행·릴리스 및 로그 기준
+
+> 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
+> 이 문서는 `AGENTS.md` 경량화를 위해 §4(핵심 훅 시그니처와 주입 파이프라인), §6(빌드·배포·실행·부팅/성능 로그), GitHub 릴리스 규칙의 상세 내역을 손실 없이 분리한 문서입니다.
+
+---
+
+## 1. 핵심 훅 시그니처와 주입 파이프라인
+- **주입 흐름**: `version.dll` (MelonLoader) → `Mods\PIURiseCustom.dll` → `OnInitializeMelon`에서 `SafePatcher.ApplyAll(HarmonyInstance)`
+  - 패치 클래스 수 이력: v0.3.20 기준 **66개 패치 클래스** (v0.3.9~v0.3.19는 65개, v0.3.5~v0.3.8은 60개, v0.3.3~v0.3.4는 61개) + 노트 비주얼 `LateUpdate` 훅 2개는 기능이 켜졌을 때만 `MainStage.Start`에서 동적 부착. (v0.3.2 63/63 실기 부팅 확인 `2026-11-23 17:13`)
+- **interop 네임스페이스 규칙**: 전역 타입 `Il2Cpp.MainStage`, 네임스페이스 타입 `Il2CppPIUMobileStepDLL.PUMPPlayer` (**확인**).
+- **커스텀 곡 주입 파이프라인 요약** (전체 표는 [docs/hooks.md](../hooks.md) §4):
+  1. `Mk2SongLoader.CacheSongTable` / `CacheArcadeSongTable` Prefix → `PIUDataBase.songTable`에 `Song` 주입
+  2. `Mk2SongLoader.CacheAllChannels` / `IsEmpty` / `GetChannelSongList`, `NewChannelListUI.InitializeListForBoxes` → `CUSTOM` 채널(enum `99`)
+  3. `MainStation.GAMESTART` Prefix에서 템플릿 공식 곡으로 바꿔 통과 → Postfix에서 `PlayerData.Song` / `SelectedLevel` / `Curtain` 복원
+  4. `PlayBase.LoadStep` Prefix(템플릿 경유) → `Step.Load(byte[])` Postfix에서 `nNote` / `nBlock` / `pBlock`만 자체 파서 결과로 교체 후 `InitData()`
+  5. `AudioManager.LoadMusicSound` → `LoadMusic(byte[])`, `BGAPlayer.Load` → `VideoPlayer.url = file://…`
+- **스켈레톤 훅 및 `PUMPPlayer` 핵심 필드**:
+  - `Il2Cpp.MainStage.Start()` RVA `0x67F5C0` — 스테이지 시작, 카운터 초기화
+  - `Il2CppPIUMobileStepDLL.PUMPPlayer.JudgeStep_PostProcess(int bank, JUDGE judgement, int noteCount, bool bJudgeLong, float factor)` RVA `0x79A7B0` — 판정 집계
+  - `Il2Cpp.MainStage.SaveResult()` RVA `0x680FB0` — 곡 종료·결과 진입, 판정 카운트 로그
+  - 필드 오프셋: `PUMPPlayer._stat` `int[,]` `@0xD8`, `_scoreJudge` `float` `@0x164`, `_playBase` `@0x180`, `_mod` `GameModifier` `@0x198`
+
+---
+
+## 2. 빌드 명령 및 `Mods/` 배포 경로
+- **통합 커스텀·오프라인 모드 (`PIURiseCustom`, 주력)**:
+  ```powershell
+  dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseCustom\PIURiseCustom.csproj" -c Release -p:Deploy=true
+  ```
+  - 산출물: `mod\PIURiseCustom\bin\Release\PIURiseCustom.dll` → 배포: `H:\pump it up hwa\Mods\` (독립 사본)
+  - interop가 없으면(게임 업데이트 직후 등) 빌드가 `CheckGameReferences` 타깃에서 원인 메시지와 함께 즉시 실패한다 → 게임을 1회 실행해 `Il2CppAssemblies`를 재생성한 뒤 재빌드할 것.
+- **커스텀 곡 폴더 (`H:\pump it up hwa\hwa\`)**:
+  - DEFLATE / STARGAZER 표준 `hwa/<곡>/` 또는 `hwa/<앨범>/<곡>/` 규격
+  - 구성 파일: `info.txt`, `*.ucs`/`*.bms`, `music.ogg`/`*.mp3`, `video.mp4`/`*.webm`, `Thumbnail.png`/`cover.png`
+  - 폴더 변경은 게임 재시작 시 반영, 선곡 화면 `CUSTOM` 채널 탭 자동 추가.
+- **설정 파일 (`H:\pump it up hwa\SaveCustomKey\config.txt`)**:
+  - Sixtar Gate `SaveCustomKey/config.txt` 전 항목 호환, `MainStage.Start` 시 자동 핫리로드:
+    - `AutoPlay`, `AllPerfect`, `BlockSave`, `MaxScore`, 판정바, 키뷰어, 노트 흔들림, 속도 카오스, `CustomNotes/`, 서든/히든, 페이드 인/아웃, 커스텀 마라톤, `LaneCoverDebug`
+    - (부팅 전용 항목: `OfflineMode`, `CustomEnabled`, `UnlockAllDlc`, `CustomChartOffsetMs` 등 — 핫리로드 시 변경하면 경고 로그만 남김)
+- **읽기 전용 스켈레톤 (`PIURiseSkeleton`)**:
+  ```powershell
+  dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\PIURiseSkeleton.csproj" -c Release
+  ```
+  - `PIURiseCustom`과 같은 훅을 중복으로 걸므로 `Mods\`에 함께 두지 않는다.
+
+---
+
+## 3. 릴리스 절차 및 GitHub 배포 규칙
+- **GitHub 릴리스 배포 규칙 (2026-12-01 사용자 지시)**:
+  - **빌드된 `.dll` 파일 자체를 릴리스 에셋으로 올린다.** zip으로 묶어 올리지 않는다.
+  - 여러 DLL이 필요하면 각 `.dll`을 개별 에셋으로 첨부한다.
+  - (참고: 2026-12-01부터 적용; v0.3.3~ 이전 릴리즈는 DLL·`CHANGELOG.md`·`README.md` zip이었음)
+- **릴리스 스크립트 (`tools/release.ps1`, 게임 설치 PC에서 실행, v0.3.5~)**:
+  1. `Mod.cs`의 `Version`과 `CHANGELOG.md` 최상단 `## [버전]`을 같이 올려 `main`에 머지.
+  2. `.\tools\release.ps1` 실행 (버전 일치 확인 → Release 빌드 `-warnaserror` → `dist\PIURiseCustom.dll` + SHA256 + 노트 초안 생성).
+  3. `.\tools\release.ps1 -Publish` 실행 (`main`·깨끗한 트리·`origin/main` 일치 확인 → 태그 푸시 → `gh release create`).
+  - 같은 태그가 이미 있으면 중단한다.
+  - `local` 원격이 있으면 `-Publish`가 `main`·태그도 함께 푸시한다.
+  - 빌드에 게임 interop DLL이 필요하므로 클라우드·CI 환경에서는 빌드할 수 없다.
+
+---
+
+## 4. 게임 실행 방법 및 정상 부팅·성능 로그 기준
+- **실행**:
+  - **독립 사본**: `H:\pump it up hwa\PUMP IT UP RISE.exe` 직접 실행 (`steam_appid.txt` 덕분에 Steam 설치본으로 되돌아가지 않음. `OfflineMode=1`이면 Steam 클라이언트 없이도 부팅(v0.3.9~, 사용자 확인), `OfflineMode=0`이면 Steam을 켜 둘 것).
+  - **Steam 설치본**: `steam://rungameid/2756930` (`steam_appid.txt` 없이 exe 직접 실행 시 `SteamAPI_RestartAppIfNecessary`로 종료됨).
+  - **로그 경로**: `<게임>\MelonLoader\Latest.log`
+- **부팅 정상 판정 로그**:
+  - `[Build] …` 및 `[Build] … 파일 지문 일치` (v0.3.11~)
+  - `[Patch] Harmony 패치 66/66개 적용 완료` (v0.3.20~; v0.3.9~v0.3.19는 65, v0.3.5~v0.3.8은 60, v0.3.3~v0.3.4는 61)
+  - `[Patch] 사전 JIT 점검 통과 — 메서드 N개` (v0.3.6~)
+  - `PIURiseCustom v0.3.20 loaded`
+  - `[hwa] 파일 캐시 예열 완료` (v0.3.11~, 부팅 직후 첫 프레임들)
+  - `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` (v0.3.12~)
+  - `[OfflineStub] SteamManager.CheckTicket 가로챔`
+  - 예전 `config.txt`면 첫 부팅에 `[Config] config.txt에 없던 새 설정 항목 N개를 파일 끝에 기본값으로 추가: …` (v0.3.14~, 다음 부팅부터는 안 뜸)
+  - 비주얼 기능을 켠 상태로 곡에 들어가면 `[NoteVisual] … LateUpdate 훅을 붙였습니다`
+- **로딩 성능 로그 (v0.3.10~)**:
+  - 선곡 미리듣기: `[CustomBGM] … (prefix=PREVIEWAUDIO) — …, FMOD 열기(스트림) ~1ms`
+  - 본게임: `[ChartPerf] … Il2Cpp 구성 Nms`, `[CustomBGM] … (prefix=AUDIO) — … FMOD 열기(전체 디코딩) ~305ms`, `[CustomBGA] VideoPlayer 준비 완료 (Nms)`
