@@ -2,7 +2,7 @@
 
 **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP)용 MelonLoader 기반 **커스텀 차트 · 미디어 주입 · 오프라인 모드** 통합 프로젝트입니다.
 
-- **현재 버전:** `v0.3.27`
+- **현재 버전:** `v0.3.28`
 - **제작자:** 화영왕 (`magjangin`)
 - **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `26399668` 기준 실기 검증)
 - **로더:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
@@ -147,6 +147,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 | `[OnlineGuard]` / `[SaveGuard] … 적용 실패` (오류) | `OfflineMode=0` 또는 `BlockSave=0` 상태에서 커스텀/오토/올퍼펙트 보호 패치가 빠짐 | 고치기 전에는 온라인 플레이·기록 저장 주의 |
 | `[Config] 이 모드가 쓰지 않는 키 … 무시합니다` | `config.txt`에 오타 또는 다른 게임 전용 키 | 오타면 고치기. Sixtar Gate 공용 설정이면 무시해도 됨 |
 | `[Config] 해석할 수 없는 값 N개는 직전 값을 유지합니다: …` | 값 형식 오류(`AutoPlay=O`, `Sudden=30%`, 쉼표 소수점 등) | 켜기/끄기는 `1`/`0`, 숫자는 `.` 소수점, 색은 `#RRGGBB[AA]` 또는 `R,G,B[,A]`로 고치기 |
+| `[BMS Parser] … 지원하지 않는 채널을 무시했습니다: …` | BMS에 `STOP`(09)·2P(2x)·표준 롱노트(5x/6x)·5키 밖 레인 채널이 있음 | 5키 채널(16·11~14)과 `#WAVxx` 키음 이름 롱노트로 다시 저장. STOP은 BPM 변속으로 대체 |
 | `[Config] OfflineMode=…` / `CustomEnabled=…` / `UnlockAllDlc=… 변경은 게임을 다시 시작해야` | 실행 중에 바꾼 부팅 전용 값은 다음 실행부터 적용 | 게임 재시작 |
 | `[hwa] 곡 폴더 건너뜀` | 그 폴더를 읽지 못함(권한·잠금 등) | 폴더·파일 확인 |
 | `[BMS Parser] … 단타로 배치` | 홀드 끝 키음이 없는 롱노트 시작 | 차트의 홀드 시작/끝 키음 짝 확인 |
@@ -164,7 +165,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 ```text
 .
 ├─ mod/
-│  ├─ PIURiseCustom/         # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.27)
+│  ├─ PIURiseCustom/         # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.28)
 │  └─ PIURiseSkeleton/       # 읽기 전용 판정 관찰용 최소 스켈레톤 모드 (PIURiseCustom과 함께 설치하지 말 것)
 ├─ docs/
 │  ├─ hooks.md               # 후킹 타깃, 전체 패치 목록, 업데이트 점검 절차
