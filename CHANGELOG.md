@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.33] - 2026-12-06
+
+### 인게임 핫패스 최적화
+- **판정바 수집 조건 순서 (`GameplayOptionPatches.cs`)**: 판정마다 불리는 `PUMPPlayer.JudgeLine` Prefix가 판정바 설정을 보기 전에 Unity 객체 비교 2회(IL2CPP 호출)부터 하던 것을, 관리 값(`EnableJudgmentBar`·등급 범위)을 먼저 보도록 바꿨습니다. 판정바를 끈 사용자는 판정당 IL2CPP 호출이 0이 됩니다.
+- **노트 생성 훅 조기 반환 (`NoteVisualPatches.cs`)**: 노트가 생길 때마다 불리는 상시 훅 `SpliteScript.Init` Postfix가 `CustomNotes=0`이어도 Unity 비교와 `Split` 읽기를 하던 것을 설정 확인 뒤로 옮겼습니다.
+
+### 기능 개선 (`NoteVisualPatches.cs`)
+- **커스텀 노트 스킨 다시 읽기**: `CustomNotes/` 폴더를 한 번 읽으면(빈 폴더였어도) 게임을 다시 켤 때까지 그대로였던 것을, 폴더 수정 시각이 바뀌면(PNG 추가·삭제·이름 변경) 다음 곡 시작 때 이전 스프라이트·텍스처를 `Destroy`하고 다시 읽도록 했습니다. 스킨 PNG도 공유 읽기(`ReadAllBytesShared`)로 엽니다.
+
+### 문서
+- `README.md` 비주얼 모디파이어 항목에 `CustomNotes/` 파일 이름 규칙과 다시 읽기 동작을 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.32] - 2026-12-06
 
 ### 업데이트 내성 강화 (`CustomChannelPatches.cs`)
