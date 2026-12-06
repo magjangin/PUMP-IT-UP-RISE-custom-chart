@@ -53,7 +53,10 @@ namespace PIURiseCustom
             LastJudgeScreenY = -1f;
 
             if (SaveCustomConfig.CustomNotes)
+            {
+                ReloadCustomNotesIfFolderChanged();
                 EnsureCustomNoteSpritesLoaded();
+            }
 
             if (SaveCustomConfig.NoteSpeedChaos)
                 InitLaneChaosMultipliers();
@@ -107,18 +110,52 @@ namespace PIURiseCustom
             return mult;
         }
 
+        private static string CustomNotesDir => Path.Combine(MelonEnvironment.GameRootDirectory, "CustomNotes");
+        private static DateTime _customNotesDirStamp = DateTime.MinValue;
+
+        // CustomNotes/ 폴더에 PNG를 넣거나 빼면(폴더 수정 시각이 바뀜) 다음 곡 시작 때 다시 읽는다(v0.3.33).
+        // 예전엔 한 번 읽으면(빈 폴더였어도) 게임을 다시 켤 때까지 그대로였다. 같은 이름 파일을 덮어쓰는 것은 폴더 시각이 안 바뀔 수 있다.
+        private static void ReloadCustomNotesIfFolderChanged()
+        {
+            if (!_customSpritesLoaded)
+                return;
+            DateTime stamp;
+            try { stamp = Directory.Exists(CustomNotesDir) ? Directory.GetLastWriteTimeUtc(CustomNotesDir) : DateTime.MinValue; }
+            catch { return; }
+            if (stamp == _customNotesDirStamp)
+                return;
+
+            for (int i = 0; i < _customLaneSprites.Length; i++)
+            {
+                var old = _customLaneSprites[i];
+                _customLaneSprites[i] = null;
+                if (old is null) continue;
+                try
+                {
+                    var tex = old.texture;
+                    UnityEngine.Object.Destroy(old);
+                    if (tex != null) UnityEngine.Object.Destroy(tex);
+                }
+                catch { }
+            }
+            _customSpritesLoaded = false;
+            Mod.Log?.Msg("[CustomNotes] CustomNotes 폴더가 바뀌어 노트 스킨을 다시 읽습니다");
+        }
+
         private static void EnsureCustomNoteSpritesLoaded()
         {
             if (_customSpritesLoaded)
                 return;
             _customSpritesLoaded = true;
 
-            string dir = Path.Combine(MelonEnvironment.GameRootDirectory, "CustomNotes");
+            string dir = CustomNotesDir;
             if (!Directory.Exists(dir))
             {
                 try { Directory.CreateDirectory(dir); } catch { }
+                try { _customNotesDirStamp = Directory.GetLastWriteTimeUtc(dir); } catch { }
                 return;
             }
+            try { _customNotesDirStamp = Directory.GetLastWriteTimeUtc(dir); } catch { }
 
             // 5키 레인별 파일명 후보 (PIU 명칭 + Sixtar Gate Blue/Red/Yellow 호환)
             string[][] candidates =
@@ -155,7 +192,7 @@ namespace PIURiseCustom
         {
             try
             {
-                byte[] bytes = File.ReadAllBytes(path);
+                byte[] bytes = Util.ReadAllBytesShared(path);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!ImageConversion.LoadImage(tex, bytes, false))
                 {
@@ -216,6 +253,9 @@ namespace PIURiseCustom
         {
             private static void Postfix(SpliteScript __instance)
             {
+                // 노트가 생길 때마다 불리는 상시 훅이다. CustomNotes가 꺼져 있으면 Unity 비교·Split 읽기(IL2CPP 호출)도 하지 않는다(v0.3.33)
+                if (!SaveCustomConfig.CustomNotes)
+                    return;
                 try
                 {
                     if (__instance != null)
