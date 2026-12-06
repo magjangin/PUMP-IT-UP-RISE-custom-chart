@@ -101,7 +101,7 @@ namespace PIURiseCustom
                 if (FindAudioEntry(path, fi.Length, fi.LastWriteTimeUtc) != null)
                     return;
                 var e = AddAudioEntry(path, fi.Length, fi.LastWriteTimeUtc);
-                e.Read = Task.Run(() => File.ReadAllBytes(path));
+                e.Read = Task.Run(() => Util.ReadAllBytesShared(path)); // 다른 프로그램이 열어 둔 음원도 읽는다(v0.3.31)
             }
             catch { }
         }
@@ -133,8 +133,8 @@ namespace PIURiseCustom
                 }
                 catch { bytes = null; } // 미리 읽기가 실패했으면 아래에서 직접 읽는다
             }
-            if (bytes == null)
-                bytes = File.ReadAllBytes(path);
+            if (bytes == null || bytes.LongLength != len)
+                bytes = Util.ReadAllBytesShared(path); // 미리 읽기 실패, 또는 읽는 도중 파일이 바뀌어 길이가 다르면 다시 읽는다(v0.3.31)
             double readMs = sw.Elapsed.TotalMilliseconds;
 
             sw.Restart();

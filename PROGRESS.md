@@ -59,6 +59,7 @@
 - [수정·빌드] 34. v0.3.28 8차 감사(차트 파서 진단) (2026-12-06) — 8차 감사(차트 파서) — `ChartModel` BMS 미지원 채널(STOP 09·2P 2x·LN 5x/6x·5키 밖 레인) 파일당 1줄 경고, 행 상한 밖 생략 노트 수 경고, UCS 레인 수와 다른 행 너비 경고(변환 결과 불변), `README.md` 문제 해결 표 갱신. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 35. v0.3.29 9차 감사(부팅 스캔 병목) (2026-12-06) — 9차 감사(팩 스캐너) — `CustomPackManager` 폴더별 파일 이름 색인 `BuildStemIndex`로 우선 이름 62조합 전체 순회·문자열 할당 제거(선택 결과 동일), 16:9 로딩 썸네일 헤더 탐색 앞 32장 상한. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 36. v0.3.30 10차 감사(곡 표·자켓 주입) (2026-12-06) — 10차 감사(곡 표·자켓) — `SongTableInjectorPatches` 로딩 커튼 제목 글꼴 크기·마퀴 기록 키를 포인터 → `GetInstanceID()`(주소 재사용 버그 방지, 256개 상한), 자켓 PNG 백그라운드/폴백 읽기 `ReadAllBytesShared` 전환. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드] 37. v0.3.31 11차 감사(미디어 I/O) (2026-12-06) — 11차 감사(미디어) — `CustomMediaPatches` 음원 미리 읽기·폴백 `ReadAllBytesShared` 및 길이 불일치 시 재읽기, `PngDecoder` IDAT `MemoryStream` 파일 크기 선할당, BGA `file://` URL 특수문자(`#`/`%`/공백/한글) 이스케이프 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
