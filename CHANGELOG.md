@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.34] - 2026-12-06
+
+### 업데이트 내성 강화 (`OfflineStubPatches.cs`)
+- **미등록 쓰기 명령도 `[OnlineGuard]` 대상**: `OfflineMode=0`에서 커스텀 곡·AutoPlay·AllPerfect 결과를 서버로 보내지 않는 보호가 고정 목록 14종에만 걸려, 게임 업데이트로 새 기록 전송 명령(예: `setXxxResult`)이 생기면 그대로 서버로 나갈 수 있었습니다. 이제 목록에 없는 `NetCommand`도 이름이 쓰기 동사(`set`/`add`/`update`/`claim`/`submit`/`save`/`post`)로 시작하면 결과 전송으로 간주해 보류하고, 처음 만난 명령은 `[OnlineGuard] 목록에 없는 쓰기 명령 …` 경고로 목록 점검을 알립니다. 장비 저장(`setPlayerEquip`)은 명시적으로 제외했고, 공식 곡 일반 플레이에는 영향이 없습니다.
+- 현재 빌드(1.6.0) interop `NetCommand` 43종을 대조해, 새 규칙으로 추가 보류되는 기존 명령은 0개임을 확인했습니다(`buyHighlight`/`trialDlcPlay`/`trialWorldMaxPlay`/`tryampassConnect`는 쓰기 동사가 아니어서 영향 없음).
+
+### 인게임 핫패스 최적화 (`InGameOverlayUI.cs`)
+- **판정 창 값 캐시**: 판정마다 `JudgeTiming.Perfect`·`Interval`을 IL2CPP로 2~3번 읽던 것을, 래퍼의 네이티브 포인터(관리 필드)가 바뀔 때만 읽도록 바꿨습니다(스테이지마다 초기화). 판정 창 읽기도 오버레이 존재 확인 뒤로 옮기고 `try` 안으로 넣어 격리했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.33] - 2026-12-06
 
 ### 인게임 핫패스 최적화

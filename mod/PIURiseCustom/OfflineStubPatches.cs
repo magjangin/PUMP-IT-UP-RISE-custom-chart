@@ -175,8 +175,40 @@ namespace PIURiseCustom
                 case NetCommand.claimDailyQuestReward:
                 case NetCommand.setUseSeasonPoint:
                     return true;
-                default:
+                // 결과·기록이 아닌 것으로 확인된 쓰기 명령(장비·스킨 설정 저장)은 그대로 보낸다
+                case NetCommand.setPlayerEquip:
                     return false;
+                default:
+                    return IsUnknownWriteCommand(cmd);
+            }
+        }
+
+        // 업데이트 내성(v0.3.34): 게임 업데이트로 새 기록 전송 명령(예: setXxxResult)이 생기면 위 14종 목록에 없어 [OnlineGuard]를 지나쳤다.
+        // 목록에 없는 명령도 이름이 쓰기 동사(set/add/update/claim/submit/save/post)로 시작하면 결과 전송으로 보고, 커스텀 곡·AutoPlay·AllPerfect일 때만 보류한다.
+        // 공식 곡 일반 플레이에는 영향이 없다(ShouldWithholdResult가 false). 처음 만난 명령은 한 번 경고해 목록 갱신이 필요함을 알린다.
+        private static readonly string[] WriteVerbPrefixes = { "set", "add", "update", "claim", "submit", "save", "post" };
+        private static readonly System.Collections.Generic.Dictionary<NetCommand, bool> _unknownWriteCache = new();
+
+        private static bool IsUnknownWriteCommand(NetCommand cmd)
+        {
+            lock (_unknownWriteCache)
+            {
+                if (_unknownWriteCache.TryGetValue(cmd, out bool cached))
+                    return cached;
+                string name = cmd.ToString();
+                bool write = false;
+                foreach (string verb in WriteVerbPrefixes)
+                {
+                    if (name.StartsWith(verb, StringComparison.OrdinalIgnoreCase))
+                    {
+                        write = true;
+                        break;
+                    }
+                }
+                _unknownWriteCache[cmd] = write;
+                if (write)
+                    Mod.Log?.Warning($"[OnlineGuard] 목록에 없는 쓰기 명령 {name}을(를) 결과 전송으로 간주합니다(커스텀 곡·AutoPlay·AllPerfect일 때만 보류) — 게임 업데이트로 생긴 명령이면 docs/hooks.md §5-6 목록 점검");
+                return write;
             }
         }
 
