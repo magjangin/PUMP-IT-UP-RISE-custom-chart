@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.30] - 2026-12-06
+
+### 버그 수정 및 안정성 (`SongTableInjectorPatches.cs`)
+- **로딩 커튼 제목 상태 키를 포인터 → 인스턴스 ID로 교체**: `IngameSongInfoUI` 제목 TMP의 원래 글꼴 크기·마퀴 비활성화 기록을 IL2CPP 포인터로 기억하던 것을 `GetInstanceID()`로 바꿨습니다. 씬 전환으로 파괴된 TMP의 주소를 새 TMP가 재사용하면 마퀴(스크롤) 컴포넌트 비활성화 스캔을 건너뛰어 긴 제목이 다시 흐르거나, 이전 객체의 글꼴 크기를 물려받을 수 있던 잠재 버그를 막습니다. 기록은 256개 상한에서 비우고 다시 채웁니다.
+- **자켓·썸네일 공유 읽기**: 백그라운드 PNG 디코딩과 메인 스레드 폴백 모두 `File.ReadAllBytes` 대신 `Util.ReadAllBytesShared`(`FileShare.ReadWrite | Delete`)로 읽어, 이미지 편집기가 파일을 열어 둔 상태에서도 자켓이 "실패"로 기록돼 재시작 전까지 안 나오는 일을 막았습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.29] - 2026-12-06
 
 ### 부팅 스캔 병목 해결 (`CustomPackManager.cs`)
