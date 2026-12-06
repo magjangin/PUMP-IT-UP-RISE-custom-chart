@@ -1,13 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-06 (`v0.3.31`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-06 (`v0.3.32`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.31`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.32`)
 
+- **v0.3.32 (2026-12-06)**: 12차 감사(채널·마라톤) — `CustomChannelPatches` CUSTOM 채널 enum 값 99 충돌 시 미정의 값 자동 선택·경고(업데이트 내성), 스프라이트 대입 도우미 `SetSpriteIfChanged(resetColor)` 통합, 마라톤 재점검(결함 없음).
 - **v0.3.31 (2026-12-06)**: 11차 감사(미디어) — `CustomMediaPatches` 음원 미리 읽기·폴백 `ReadAllBytesShared` 및 길이 불일치 시 재읽기, `PngDecoder` IDAT `MemoryStream` 파일 크기 선할당, BGA `file://` URL 특수문자(`#`/`%`/공백/한글) 이스케이프 확인.
 - **v0.3.30 (2026-12-06)**: 10차 감사(곡 표·자켓) — `SongTableInjectorPatches` 로딩 커튼 제목 글꼴 크기·마퀴 기록 키를 포인터 → `GetInstanceID()`(주소 재사용 버그 방지, 256개 상한), 자켓 PNG 백그라운드/폴백 읽기 `ReadAllBytesShared` 전환.
 - **v0.3.29 (2026-12-06)**: 9차 감사(팩 스캐너) — `CustomPackManager` 폴더별 파일 이름 색인 `BuildStemIndex`로 우선 이름 62조합 전체 순회·문자열 할당 제거(선택 결과 동일), 16:9 로딩 썸네일 헤더 탐색 앞 32장 상한.
@@ -63,7 +64,7 @@
 - **미실기 (v0.3.14 변경분)**: ① ~~앨범 폴더 하위 곡 인식~~(v0.3.15 시험 폴더 부팅으로 스캔 단계 확인) ② 선곡 리스트 자켓·키뷰어 색 변화가 v0.3.13과 같은지(Unity 비교 → 관리 비교 전환)
 - **미실기 (v0.3.13 변경분, 빌드 경고 0/오류 0 + BMS 오프라인 회귀 비교만 확인)**: ① 부팅 `[OfflineStub] SteamManager.CheckAllDLCStatus 가로챔: DLC 없음으로 처리 (UnlockAllDlc=0)` ② `UnlockAllDlc=0`에서 DLC 곡이 잠긴 채로 선곡·공식 곡 플레이가 정상인지 ③ `UnlockAllDlc=1`로 바꿔 재시작하면 예전(v0.3.12)처럼 DLC 곡이 열리는지
 - **미실기 (v0.3.12 변경분, 빌드 경고 0/오류 0만 확인)**: ① 부팅 `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` → 선곡 리스트에서 `자켓 로드 성공 … 미리 디코딩됨, 업로드 Nms` ② 곡 시작 때 로딩 썸네일 `… 미리 디코딩됨` ③ 자켓·로딩 커튼 색·방향(위아래 뒤집힘 없음)이 v0.3.11과 같은지(가장 중요 — Unity 원시 텍스처 행 순서 가정)
-- **미실기 (v0.3.20~v0.3.31 변경분)**: Release `-warnaserror` 빌드(양 프로젝트)와 오프라인 BMS 회귀 58건(`v0.3.22`), 오프라인 PNG 픽셀 185건+폴백 5건(`v0.3.23`)은 검증 완료. 실기에서는 `BlockSave=0` 세이브 차단/가드, `IngameSongInfoUI` 제목 크기 보존, `CoShowNoMiss` Expression 유예, `CustomMediaPatches` 프리뷰 전환, `InGameOverlayUI` 진단선을 확인할 것
+- **미실기 (v0.3.20~v0.3.32 변경분)**: Release `-warnaserror` 빌드(양 프로젝트)와 오프라인 BMS 회귀 58건(`v0.3.22`), 오프라인 PNG 픽셀 185건+폴백 5건(`v0.3.23`)은 검증 완료. 실기에서는 `BlockSave=0` 세이브 차단/가드, `IngameSongInfoUI` 제목 크기 보존, `CoShowNoMiss` Expression 유예, `CustomMediaPatches` 프리뷰 전환, `InGameOverlayUI` 진단선을 확인할 것
 - **알려진 한계 (v0.3.4~v0.3.5 감사)**: ① ~~커스텀 곡 자켓 PNG를 메인 스레드에서 동기 디코딩~~ → v0.3.12에서 PNG는 백그라운드 디코딩(JPEG·인터레이스 PNG·예산 초과분은 여전히 메인 스레드 `LoadImage`) ② 프리뷰에 별도 파일이 없으면 본곡 전체를 쓴다 — v0.3.10부터 스트림으로 열어 디코딩 비용은 사라졌지만, 선곡 화면에서 **처음** 커서를 올렸을 때는 미리듣기 로드(`PreparePreviewVideoAndAudio`)가 미리 읽기 시작 지점(`EyeCatchUI.UpdateSong` Postfix)보다 먼저 와서 파일을 메인 스레드에서 읽는다(실기 6.6MB 72ms, 이후 캐시·최근 2곡·64MB 이하). v0.3.11에서 부팅 파일 캐시 예열로 디스크 대기를 없애려 했으나 메인 스레드 읽기·Il2Cpp 복사 자체는 남는다(효과 실기 미측정) ③ 곡 폴더의 차트는 첫 파일 하나만 쓰므로 난이도별 차트를 나눌 수 없고, 더블(10키) BMS는 지원하지 않으며 `GAMESTART`가 템플릿을 Single로 통과시킨다(더블 선택 시 동작 미확인) ④ `AllPerfect`·클리어 연출 유예·일시정지 허용은 공식 곡에도 적용된다
 - **잠재 위험 (코드 감사, v0.3.2에서 방어 추가했으나 실측 전)**:
   - 노트 풀링: `Parent`/`Split` 검증으로 재사용을 감지해 기준 위치를 다시 잡는다. 단 게임이 재사용 시 `localPosition.x`를 초기화하지 않으면 재캡처 값에 이전 흔들림이 섞일 수 있다

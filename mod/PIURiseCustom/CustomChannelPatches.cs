@@ -13,7 +13,28 @@ namespace PIURiseCustom
     /// </summary>
     internal static class CustomChannelPatches
     {
-        public const CommonEnums.Channel CUSTOM_CHANNEL = (CommonEnums.Channel)99;
+        // CUSTOM 탭의 채널 값. 게임 enum에 없는 값을 쓴다(기본 99). 업데이트로 게임이 99번 채널을 새로 정의하면 그 채널과 섞이므로
+        // 부팅 때 interop enum(게임 메타데이터에서 생성)을 보고 정의되지 않은 값을 99부터 위로 찾는다(v0.3.32, 업데이트 내성).
+        private const int PreferredCustomChannelValue = 99;
+        public static readonly CommonEnums.Channel CUSTOM_CHANNEL = PickFreeChannelValue();
+
+        private static CommonEnums.Channel PickFreeChannelValue()
+        {
+            try
+            {
+                for (int v = PreferredCustomChannelValue; v < PreferredCustomChannelValue + 1000; v++)
+                {
+                    if (!Enum.IsDefined(typeof(CommonEnums.Channel), v))
+                    {
+                        if (v != PreferredCustomChannelValue)
+                            Mod.Log?.Warning($"[CustomChannel] 게임이 채널 값 {PreferredCustomChannelValue}을(를) 정의하고 있어 CUSTOM 탭에 {v}을(를) 씁니다(게임 업데이트 감지, docs/hooks.md 점검)");
+                        return (CommonEnums.Channel)v;
+                    }
+                }
+            }
+            catch { }
+            return (CommonEnums.Channel)PreferredCustomChannelValue;
+        }
 
         private static Sprite _customLabelSelected;
         private static Sprite _customLabelUnselected;
@@ -230,14 +251,6 @@ namespace PIURiseCustom
         [HarmonyPatch(typeof(NewChannelListBox), nameof(NewChannelListBox.UpdateChannelSprite))]
         internal static class NewChannelListBox_UpdateChannelSprite_Patch
         {
-            private static void SetSpriteOnlyIfChanged(UnityEngine.UI.Image img, Sprite sprite)
-            {
-                if (img == null || sprite == null) return;
-                var cur = img.sprite;
-                if (cur == null || cur.Pointer != sprite.Pointer)
-                    img.sprite = sprite;
-            }
-
             private static bool Prefix(NewChannelListBox __instance, CommonEnums.Channel channel)
             {
                 if (channel != CUSTOM_CHANNEL)
@@ -249,17 +262,17 @@ namespace PIURiseCustom
                 {
                     if (__instance.textImage != null)
                     {
-                        SetSpriteOnlyIfChanged(__instance.textImage, GetCustomChannelSprite(true));
+                        SongTableInjectorPatches.SetSpriteIfChanged(__instance.textImage, GetCustomChannelSprite(true), resetColor: false);
                         __instance.textImage.preserveAspect = true;
                     }
                     if (__instance.unTextImage != null)
                     {
-                        SetSpriteOnlyIfChanged(__instance.unTextImage, GetCustomChannelSprite(false));
+                        SongTableInjectorPatches.SetSpriteIfChanged(__instance.unTextImage, GetCustomChannelSprite(false), resetColor: false);
                         __instance.unTextImage.preserveAspect = true;
                     }
                     if (__instance.bgImage != null && __instance._normalSpr != null)
                     {
-                        SetSpriteOnlyIfChanged(__instance.bgImage, __instance._normalSpr);
+                        SongTableInjectorPatches.SetSpriteIfChanged(__instance.bgImage, __instance._normalSpr, resetColor: false);
                     }
                 }
                 catch (Exception ex)
@@ -283,19 +296,17 @@ namespace PIURiseCustom
                 try
                 {
                     var spr = GetCustomChannelSprite(true);
-                    if (__instance._channelTextImageB != null)
+                    var imgB = __instance._channelTextImageB;
+                    if (imgB != null)
                     {
-                        var curB = __instance._channelTextImageB.sprite;
-                        if (curB == null || curB.Pointer != spr.Pointer)
-                            __instance._channelTextImageB.sprite = spr;
-                        __instance._channelTextImageB.preserveAspect = true;
+                        SongTableInjectorPatches.SetSpriteIfChanged(imgB, spr, resetColor: false);
+                        imgB.preserveAspect = true;
                     }
-                    if (__instance._channelTextImageC != null)
+                    var imgC = __instance._channelTextImageC;
+                    if (imgC != null)
                     {
-                        var curC = __instance._channelTextImageC.sprite;
-                        if (curC == null || curC.Pointer != spr.Pointer)
-                            __instance._channelTextImageC.sprite = spr;
-                        __instance._channelTextImageC.preserveAspect = true;
+                        SongTableInjectorPatches.SetSpriteIfChanged(imgC, spr, resetColor: false);
+                        imgC.preserveAspect = true;
                     }
                 }
                 catch { }
