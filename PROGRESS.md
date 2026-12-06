@@ -57,6 +57,7 @@
 - [수정·빌드] 32. v0.3.26 6차 감사(코어 인프라·업데이트 내성) (2026-12-06) — 6차 감사(코어 인프라) — `SafePatcher` 대상 0개 패치를 실패로 집계·사전 JIT 순회 `WalkJittable` 단일화, `Mod` 매 프레임 예외 경고 씬별 재허용, `ModConfig` `CustomRootFolder` 공백·따옴표 제거 및 `GetFullPath` 정규화. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 33. v0.3.27 7차 감사(설정 파일 진단) (2026-12-06) — 7차 감사(설정 파일) — `SaveCustomConfig` 해석 불가 값 키별 경고(파싱 도우미 38곳 키 전달), 공백 뒤 `#` 인라인 주석, `NoteSwayDampingTime` `[0.001, 60]` 클램프, `README.md` 문제 해결 표 갱신. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 34. v0.3.28 8차 감사(차트 파서 진단) (2026-12-06) — 8차 감사(차트 파서) — `ChartModel` BMS 미지원 채널(STOP 09·2P 2x·LN 5x/6x·5키 밖 레인) 파일당 1줄 경고, 행 상한 밖 생략 노트 수 경고, UCS 레인 수와 다른 행 너비 경고(변환 결과 불변), `README.md` 문제 해결 표 갱신. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드] 35. v0.3.29 9차 감사(부팅 스캔 병목) (2026-12-06) — 9차 감사(팩 스캐너) — `CustomPackManager` 폴더별 파일 이름 색인 `BuildStemIndex`로 우선 이름 62조합 전체 순회·문자열 할당 제거(선택 결과 동일), 16:9 로딩 썸네일 헤더 탐색 앞 32장 상한. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
