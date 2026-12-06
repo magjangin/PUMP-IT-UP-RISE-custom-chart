@@ -2,7 +2,7 @@
 
 **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP)용 MelonLoader 기반 **커스텀 차트 · 미디어 주입 · 오프라인 모드** 통합 프로젝트입니다.
 
-- **현재 버전:** `v0.3.26`
+- **현재 버전:** `v0.3.27`
 - **제작자:** 화영왕 (`magjangin`)
 - **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `26399668` 기준 실기 검증)
 - **로더:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
@@ -146,12 +146,14 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 | `[Patch] 오프라인 스텁 패치 … 적용 실패` (오류) | 일부 통신이 실제 서버로 나갈 수 있음 | 고치기 전에는 온라인 계정으로 플레이하지 말 것 |
 | `[OnlineGuard]` / `[SaveGuard] … 적용 실패` (오류) | `OfflineMode=0` 또는 `BlockSave=0` 상태에서 커스텀/오토/올퍼펙트 보호 패치가 빠짐 | 고치기 전에는 온라인 플레이·기록 저장 주의 |
 | `[Config] 이 모드가 쓰지 않는 키 … 무시합니다` | `config.txt`에 오타 또는 다른 게임 전용 키 | 오타면 고치기. Sixtar Gate 공용 설정이면 무시해도 됨 |
+| `[Config] 해석할 수 없는 값 N개는 직전 값을 유지합니다: …` | 값 형식 오류(`AutoPlay=O`, `Sudden=30%`, 쉼표 소수점 등) | 켜기/끄기는 `1`/`0`, 숫자는 `.` 소수점, 색은 `#RRGGBB[AA]` 또는 `R,G,B[,A]`로 고치기 |
 | `[Config] OfflineMode=…` / `CustomEnabled=…` / `UnlockAllDlc=… 변경은 게임을 다시 시작해야` | 실행 중에 바꾼 부팅 전용 값은 다음 실행부터 적용 | 게임 재시작 |
 | `[hwa] 곡 폴더 건너뜀` | 그 폴더를 읽지 못함(권한·잠금 등) | 폴더·파일 확인 |
 | `[BMS Parser] … 단타로 배치` | 홀드 끝 키음이 없는 롱노트 시작 | 차트의 홀드 시작/끝 키음 짝 확인 |
 | CUSTOM 탭이 안 보임 | `hwa/`에 인식된 곡이 없거나 `CustomEnabled=0`으로 설정됨 | 곡 폴더에 차트·음원·이미지 중 하나가 있는지, `config.txt`에서 `CustomEnabled=1`인지 확인(변경 시 재시작) |
 
 - `config.txt`에서 줄을 지우면 그 항목은 다음 곡부터 기본값으로 돌아갑니다(v0.3.6).
+- 값 뒤에 `// 메모` 또는 공백 뒤 `# 메모`를 붙이면 인라인 주석으로 무시합니다(v0.3.27). 색상값 첫 글자 `#`은 그대로 읽습니다.
 - 예전 버전이 만든 `config.txt`에 새 버전의 설정 항목이 없으면 부팅 때 파일 끝에 기본값으로 덧붙입니다(v0.3.14, 로그 `[Config] … 새 설정 항목 N개 … 추가`). 기존 줄은 건드리지 않습니다.
 - 커스텀 곡 번호(990001…)는 `SaveCustomKey/song_ids.txt`에 기억돼, 폴더를 추가·삭제해도 다른 곡 번호가 밀리지 않습니다. 이 파일을 지우면 다음 실행 때 스캔 순서대로 다시 매깁니다.
 
@@ -162,7 +164,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 ```text
 .
 ├─ mod/
-│  ├─ PIURiseCustom/         # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.26)
+│  ├─ PIURiseCustom/         # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.3.27)
 │  └─ PIURiseSkeleton/       # 읽기 전용 판정 관찰용 최소 스켈레톤 모드 (PIURiseCustom과 함께 설치하지 말 것)
 ├─ docs/
 │  ├─ hooks.md               # 후킹 타깃, 전체 패치 목록, 업데이트 점검 절차
