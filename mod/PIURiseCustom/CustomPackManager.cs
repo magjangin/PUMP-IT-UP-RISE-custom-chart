@@ -314,11 +314,12 @@ namespace PIURiseCustom
         // 디렉터리 목록은 Scan에서 한 번만 읽어 넘긴다 (예전엔 IsSongFolder/BuildPack이 폴더마다 두 번 읽었음)
         private static CustomPack BuildPack(string dir, string folderName, string albumName, string[] files)
         {
+            var byStem = BuildStemIndex(files);
             string chartPath = FindFirstByExt(files, ChartExts);
-            string bgmPath = FindBgm(files);
-            string previewPath = FindPreviewBgm(files);
+            string bgmPath = FindBgm(files, byStem);
+            string previewPath = FindPreviewBgm(byStem);
             string bgaPath = FindFirstByExt(files, VideoExts);
-            string jacketPath = FindJacket(files);
+            string jacketPath = FindJacket(files, byStem);
             string loadingThumbPath = FindLoadingThumbnail(files);
             string infoPath = FindInfoTxt(files);
 
@@ -351,19 +352,42 @@ namespace PIURiseCustom
             return pack;
         }
 
-        private static string FindBgm(string[] files)
+        // 파일 이름(확장자 제외) → 파일 목록. 폴더당 한 번만 만든다(v0.3.29).
+        // 예전엔 우선 이름(음원 5×4, 미리듣기 3×4, 자켓 10×3 = 62조합)마다 폴더 전체를 훑으며 파일마다 GetFileNameWithoutExtension을
+        // 새로 할당해, 키음 .wav가 수백~수천 개인 BMS 폴더에서는 곡 하나에 수만 번의 문자열 할당·비교가 부팅 스캔에 들었다.
+        private static Dictionary<string, List<string>> BuildStemIndex(string[] files)
+        {
+            var index = new Dictionary<string, List<string>>(files.Length, StringComparer.OrdinalIgnoreCase);
+            foreach (string f in files)
+            {
+                string stem = Path.GetFileNameWithoutExtension(f);
+                if (!index.TryGetValue(stem, out var list))
+                    index[stem] = list = new List<string>(1);
+                list.Add(f); // files가 정렬돼 있으므로 목록도 정렬 순서를 유지한다
+            }
+            return index;
+        }
+
+        // 우선 이름 × 확장자 순서로 찾는다. 예전 "우선 이름 → 확장자 → 폴더 정렬 순 첫 파일" 결과와 같다.
+        private static string FindPreferred(Dictionary<string, List<string>> byStem, string[] preferredNames, string[] exts)
+        {
+            foreach (string pref in preferredNames)
+            {
+                if (!byStem.TryGetValue(pref, out var candidates))
+                    continue;
+                foreach (string ext in exts)
+                    foreach (string f in candidates)
+                        if (f.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+                            return f;
+            }
+            return null;
+        }
+
+        private static string FindBgm(string[] files, Dictionary<string, List<string>> byStem)
         {
             // 1순위: music / bgm / audio / song / track 이름 매칭 (확장자 ogg/mp3/wav/flac)
-            foreach (string pref in BgmPreferredNames)
-            {
-                foreach (string ext in AudioExts)
-                {
-                    var match = files.FirstOrDefault(f =>
-                        Path.GetFileNameWithoutExtension(f).Equals(pref, StringComparison.OrdinalIgnoreCase) &&
-                        f.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
-                    if (match != null) return match;
-                }
-            }
+            string preferred = FindPreferred(byStem, BgmPreferredNames, AudioExts);
+            if (preferred != null) return preferred;
 
             // 2순위: 프리뷰 제외하고 이름에 키워드가 들어간 파일 (ogg/mp3/flac 우선, wav 제외해 키음 오인식 방지)
             var audioNonWav = files.Where(f =>
@@ -404,33 +428,15 @@ namespace PIURiseCustom
             return bestOgg ?? bestAny;
         }
 
-        private static string FindPreviewBgm(string[] files)
+        private static string FindPreviewBgm(Dictionary<string, List<string>> byStem)
         {
-            foreach (string pref in PreviewPreferredNames)
-            {
-                foreach (string ext in AudioExts)
-                {
-                    var match = files.FirstOrDefault(f =>
-                        Path.GetFileNameWithoutExtension(f).Equals(pref, StringComparison.OrdinalIgnoreCase) &&
-                        f.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
-                    if (match != null) return match;
-                }
-            }
-            return null;
+            return FindPreferred(byStem, PreviewPreferredNames, AudioExts);
         }
 
-        private static string FindJacket(string[] files)
+        private static string FindJacket(string[] files, Dictionary<string, List<string>> byStem)
         {
-            foreach (string pref in JacketPreferredNames)
-            {
-                foreach (string ext in ImageExts)
-                {
-                    var match = files.FirstOrDefault(f =>
-                        Path.GetFileNameWithoutExtension(f).Equals(pref, StringComparison.OrdinalIgnoreCase) &&
-                        f.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
-                    if (match != null) return match;
-                }
-            }
+            string preferred = FindPreferred(byStem, JacketPreferredNames, ImageExts);
+            if (preferred != null) return preferred;
 
             // 폴백: bg.* 제외한 첫 번째 이미지
             return files.FirstOrDefault(f =>
@@ -449,11 +455,16 @@ namespace PIURiseCustom
         {
             const float target16By9 = 16f / 9f; // 1.7778
             const float tolerance = 0.15f;      // 1.63 ~ 1.93 (1920x1080, 1888x1056, 1280x720 등)
+            // BMS 이미지 BGA(프레임 PNG 수백 장) 폴더에서 부팅 스캔이 이미지마다 파일을 여는 것을 막는다(v0.3.29).
+            // 로딩 썸네일은 보통 폴더 앞쪽 몇 장 안에 있으므로 정렬 순 앞 32장까지만 헤더를 읽는다.
+            const int maxProbe = 32;
+            int probed = 0;
 
             foreach (string f in files)
             {
                 string ext = Path.GetExtension(f)?.ToLowerInvariant();
                 if (!ImageExts.Contains(ext)) continue;
+                if (++probed > maxProbe) break;
 
                 if (TryReadImageDimensions(f, out int w, out int h) && w > 0 && h > 0)
                 {
