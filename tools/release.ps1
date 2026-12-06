@@ -90,6 +90,10 @@ PIURiseCustom.dll을 ``<게임>\Mods\``에 복사 (MelonLoader 0.7.3, 검증 빌
 SHA256 (PIURiseCustom.dll): $sha
 "@
 $notesPath = "dist\release-notes-$tag.md"
+# 지난 버전 노트 초안은 지운다(dist에는 최신 DLL과 이번 노트만 남김, v0.3.35). dist는 .gitignore 대상이라 저장소에는 영향 없음
+Get-ChildItem "dist" -Filter "release-notes-v*.md" -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne "release-notes-$tag.md" } |
+    Remove-Item -Force -ErrorAction SilentlyContinue
 # PS 5.1의 Set-Content -Encoding UTF8은 BOM을 붙여 릴리즈 노트 첫 줄 앞에 보이지 않는 문자가 생긴다 → BOM 없는 UTF-8로 쓴다
 [System.IO.File]::WriteAllText((Join-Path $root $notesPath), $notes, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "[release] $asset"
@@ -111,6 +115,11 @@ git push --quiet origin $tag 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Fail "태그 푸시 실패" }
 gh release create $tag $asset --title "PIURiseCustom $tag" --notes-file $notesPath 2>&1 | Out-Host
 if ($LASTEXITCODE -ne 0) { Fail "gh release create 실패 (태그 $tag 는 이미 푸시됨)" }
+# 게시 직후 에셋이 실제로 올라갔는지 확인한다(v0.3.35). 업로드가 중간에 끊기면 릴리즈만 있고 DLL이 빠진 채 남을 수 있다
+$assetNames = gh release view $tag --json assets -q ".assets[].name" 2>$null
+if ($LASTEXITCODE -ne 0 -or -not ($assetNames -contains "PIURiseCustom.dll")) {
+    Fail "릴리즈 $tag 에 PIURiseCustom.dll 에셋이 보이지 않습니다. 'gh release upload $tag $asset'로 다시 올리세요."
+}
 # 로컬 백업 원격(local)이 있으면 main과 태그도 같이 올린다
 if ((git remote) -contains "local") {
     git push --quiet local main $tag 2>&1 | Out-Host

@@ -63,6 +63,7 @@
 - [수정·빌드] 38. v0.3.32 12차 감사(채널·마라톤) (2026-12-06) — 12차 감사(채널·마라톤) — `CustomChannelPatches` CUSTOM 채널 enum 값 99 충돌 시 미정의 값 자동 선택·경고(업데이트 내성), 스프라이트 대입 도우미 `SetSpriteIfChanged(resetColor)` 통합, 마라톤 재점검(결함 없음). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 39. v0.3.33 13차 감사(플레이 옵션·노트 비주얼) (2026-12-06) — 13차 감사(플레이 옵션·노트 비주얼) — `JudgeLine` Prefix 관리 조건 선행(판정바 꺼짐 시 IL2CPP 호출 0), `SpliteScript.Init` Postfix `CustomNotes=0` 조기 반환, `CustomNotes/` 폴더 수정 시각 변경 시 노트 스킨 재로딩(이전 스프라이트·텍스처 `Destroy`) 및 공유 읽기. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 40. v0.3.34 14차 감사(오프라인 가드·오버레이) (2026-12-06) — 14차 감사(오프라인 가드·오버레이) — `OfflineStubPatches` 미등록 쓰기 동사 `NetCommand`도 `[OnlineGuard]` 보류·1회 경고(`setPlayerEquip` 제외, 1.6.0 enum 43종 대조 추가 보류 0개), `InGameOverlayUI` `JudgeTiming` 포인터 기반 판정 창 캐시. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드·실기부팅] 41. v0.3.35 15차 감사(도구·스켈레톤·문서 최종 정합, 10회 연속 감사 완료) (2026-12-06) — 15차 감사(도구·문서) — `hooks.md` 업데이트 점검 신호 3종 추가, `release.ps1` 게시 후 DLL 에셋 검증·지난 노트 자동 정리, 스켈레톤 동시 로드 경고, `dead-ends.md` 보류 최적화 기록. 실기 부팅으로 66/66·사전 JIT 439개·v0.3.35 loaded·CheckTicket 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
