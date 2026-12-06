@@ -62,6 +62,7 @@
 - [수정·빌드] 37. v0.3.31 11차 감사(미디어 I/O) (2026-12-06) — 11차 감사(미디어) — `CustomMediaPatches` 음원 미리 읽기·폴백 `ReadAllBytesShared` 및 길이 불일치 시 재읽기, `PngDecoder` IDAT `MemoryStream` 파일 크기 선할당, BGA `file://` URL 특수문자(`#`/`%`/공백/한글) 이스케이프 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 38. v0.3.32 12차 감사(채널·마라톤) (2026-12-06) — 12차 감사(채널·마라톤) — `CustomChannelPatches` CUSTOM 채널 enum 값 99 충돌 시 미정의 값 자동 선택·경고(업데이트 내성), 스프라이트 대입 도우미 `SetSpriteIfChanged(resetColor)` 통합, 마라톤 재점검(결함 없음). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 39. v0.3.33 13차 감사(플레이 옵션·노트 비주얼) (2026-12-06) — 13차 감사(플레이 옵션·노트 비주얼) — `JudgeLine` Prefix 관리 조건 선행(판정바 꺼짐 시 IL2CPP 호출 0), `SpliteScript.Init` Postfix `CustomNotes=0` 조기 반환, `CustomNotes/` 폴더 수정 시각 변경 시 노트 스킨 재로딩(이전 스프라이트·텍스처 `Destroy`) 및 공유 읽기. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드] 40. v0.3.34 14차 감사(오프라인 가드·오버레이) (2026-12-06) — 14차 감사(오프라인 가드·오버레이) — `OfflineStubPatches` 미등록 쓰기 동사 `NetCommand`도 `[OnlineGuard]` 보류·1회 경고(`setPlayerEquip` 제외, 1.6.0 enum 43종 대조 추가 보류 0개), `InGameOverlayUI` `JudgeTiming` 포인터 기반 판정 창 캐시. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
