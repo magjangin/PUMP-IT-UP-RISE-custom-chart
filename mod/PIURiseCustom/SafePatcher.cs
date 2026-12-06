@@ -58,7 +58,11 @@ namespace PIURiseCustom
                     // 예전엔 그 패치가 처음 불릴 때 MissingFieldException 등이 나고, Il2CppInterop 트램펄린이 예외를 삼켜
                     // Prefix라면 원본 메서드까지 조용히 건너뛰었다. 여기서 실패하면 패치를 아예 걸지 않아 원본이 그대로 돈다.
                     preparedMethods += PrecompileType(type);
-                    harmony.CreateClassProcessor(type).Patch();
+                    var patched = harmony.CreateClassProcessor(type).Patch();
+                    // 업데이트로 TargetMethod(s)가 빈 목록·null을 돌려주면 Harmony는 예외 없이 "0개 패치"로 끝날 수 있다.
+                    // 그 경우를 '적용 성공'으로 세면 기능이 조용히 빠진다 → 실패로 집계해 그룹별 경고·Error 승격 경로를 그대로 탄다(v0.3.26).
+                    if (patched == null || patched.Count == 0)
+                        throw new InvalidOperationException("대상 메서드 0개 — TargetMethod가 업데이트 후 아무 메서드도 찾지 못했습니다");
                     AppliedCount++;
                 }
                 catch (Exception ex)
@@ -147,61 +151,47 @@ namespace PIURiseCustom
 
         /// <summary>
         /// 타입(과 그 안의 람다·중첩 타입)의 메서드를 전부 JIT해, 게임 업데이트로 사라진 interop 멤버 참조를 지금 드러낸다.
-        /// 첫 실패에서 예외를 던진다. 제네릭 정의·추상·대리자 타입처럼 JIT할 본문이 없는 것은 건너뛴다.
+        /// 패치 클래스용: 첫 실패에서 예외를 던진다. 제네릭 정의·추상·대리자 타입처럼 JIT할 본문이 없는 것은 건너뛴다.
         /// </summary>
         private static int PrecompileType(Type type, HashSet<Type> skip = null)
         {
-            if (type.ContainsGenericParameters || typeof(Delegate).IsAssignableFrom(type) || type.IsInterface)
-                return 0;
-
             int count = 0;
-            foreach (var m in type.GetMethods(AllDeclared))
+            WalkJittable(type, skip, (owner, m) =>
             {
-                if (!IsJittable(m)) continue;
-                try { RuntimeHelpers.PrepareMethod(m.MethodHandle); }
-                catch (Exception ex) { throw new InvalidOperationException($"{type.Name}.{m.Name} JIT 실패 — {DescribeRoot(ex)}", ex); }
-                count++;
-            }
-            foreach (var c in type.GetConstructors(AllDeclared))
-            {
-                if (!IsJittable(c)) continue;
-                try { RuntimeHelpers.PrepareMethod(c.MethodHandle); }
-                catch (Exception ex) { throw new InvalidOperationException($"{type.Name}.{c.Name} JIT 실패 — {DescribeRoot(ex)}", ex); }
-                count++;
-            }
-
-            foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
-            {
-                if (skip != null && skip.Contains(nested))
-                    continue;
-                count += PrecompileType(nested, skip);
-            }
+                try { RuntimeHelpers.PrepareMethod(m.MethodHandle); count++; }
+                catch (Exception ex) { throw new InvalidOperationException($"{owner.Name}.{m.Name} JIT 실패 — {DescribeRoot(ex)}", ex); }
+            });
             return count;
         }
 
+        // 도우미 타입용: 실패를 모두 모으고 정상 메서드는 계속 JIT한다(v0.3.21).
         private static void PrecompileHelperType(Type type, HashSet<Type> skip, List<string> failures, ref int prepared)
+        {
+            int count = 0;
+            WalkJittable(type, skip, (owner, m) =>
+            {
+                try { RuntimeHelpers.PrepareMethod(m.MethodHandle); count++; }
+                catch (Exception ex) { failures.Add($"{owner.Name}.{m.Name}: {DescribeRoot(ex)}"); }
+            });
+            prepared += count;
+        }
+
+        // 두 사전 JIT 경로가 같은 순회 규칙(메서드 → 생성자 → 중첩 타입, skip 제외)을 쓰도록 한 곳에 모은다(v0.3.26, 중복 제거).
+        private static void WalkJittable(Type type, HashSet<Type> skip, Action<Type, MethodBase> visit)
         {
             if (type.ContainsGenericParameters || typeof(Delegate).IsAssignableFrom(type) || type.IsInterface)
                 return;
 
             foreach (var m in type.GetMethods(AllDeclared))
-            {
-                if (!IsJittable(m)) continue;
-                try { RuntimeHelpers.PrepareMethod(m.MethodHandle); prepared++; }
-                catch (Exception ex) { failures.Add($"{type.Name}.{m.Name}: {DescribeRoot(ex)}"); }
-            }
+                if (IsJittable(m)) visit(type, m);
             foreach (var c in type.GetConstructors(AllDeclared))
-            {
-                if (!IsJittable(c)) continue;
-                try { RuntimeHelpers.PrepareMethod(c.MethodHandle); prepared++; }
-                catch (Exception ex) { failures.Add($"{type.Name}.{c.Name}: {DescribeRoot(ex)}"); }
-            }
+                if (IsJittable(c)) visit(type, c);
 
             foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
             {
                 if (skip != null && skip.Contains(nested))
                     continue;
-                PrecompileHelperType(nested, skip, failures, ref prepared);
+                WalkJittable(nested, skip, visit);
             }
         }
 
