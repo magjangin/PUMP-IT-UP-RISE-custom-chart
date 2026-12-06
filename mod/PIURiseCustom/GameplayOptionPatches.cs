@@ -41,7 +41,8 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (__instance != null && processingPos != null && SaveCustomConfig.EnableJudgmentBar && Grade >= 0 && Grade <= 3)
+                    // 판정마다 불리는 경로: 관리 값(설정·등급)을 먼저 보고, Unity 객체 비교(IL2CPP 호출)는 판정바가 켜졌을 때만 한다(v0.3.33)
+                    if (SaveCustomConfig.EnableJudgmentBar && Grade >= 0 && Grade <= 3 && __instance != null && processingPos != null)
                     {
                         var div = __instance.GetDiv(processingPos.Block);
                         if (div != null)
