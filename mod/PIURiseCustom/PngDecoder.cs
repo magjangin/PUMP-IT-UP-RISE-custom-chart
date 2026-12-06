@@ -48,7 +48,8 @@ namespace PIURiseCustom
             byte[] palette = null;   // RGB 트리플
             byte[] paletteAlpha = null;
             int keyR = -1, keyG = -1, keyB = -1; // tRNS 색 키(색 형식 0/2), 원래 비트 깊이 기준 값
-            using var idat = new MemoryStream();
+            // 압축 IDAT 합계는 파일 크기를 넘지 않는다 → 처음부터 그만큼 잡아 두 배씩 늘리며 복사하는 재할당(큰 PNG에서 LOH 여러 번)을 없앤다(v0.3.31)
+            using var idat = new MemoryStream((int)Math.Min(data.Length, MaxIdatBytes));
             long idatBytes = 0;
 
             int pos = 8;

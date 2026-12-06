@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.31] - 2026-12-06
+
+### 미디어 I/O 견고성 (`CustomMediaPatches.cs`)
+- **음원 공유 읽기·길이 검증**: 선곡 미리 읽기와 메인 스레드 폴백 모두 `File.ReadAllBytes` 대신 `Util.ReadAllBytesShared`(`FileShare.ReadWrite | Delete`)로 읽어, 오디오 편집기·플레이어가 음원을 열어 둔 상태에서도 커스텀 BGM이 원본으로 폴백되지 않게 했습니다. 미리 읽은 바이트 길이가 현재 파일 크기와 다르면(읽는 도중 파일이 바뀜) 다시 읽어 잘린 음원이 FMOD에 들어가지 않게 했습니다.
+
+### 성능 (`PngDecoder.cs`)
+- **IDAT 버퍼 선할당**: 압축 IDAT를 모으는 `MemoryStream`을 파일 크기(상한 64MB)로 미리 잡아, 큰 자켓·로딩 썸네일 PNG에서 두 배씩 늘리며 복사하던 재할당(LOH 할당 여러 번)을 백그라운드 디코딩 1건당 1회로 줄였습니다. 디코딩 결과는 동일합니다.
+
+### 확인
+- BGA·프리뷰 영상 `file://` URL이 `#`·`%`·공백·한글 경로를 올바르게 이스케이프하는지 .NET 런타임에서 확인했습니다(`%23`, `%25`, `%20`, UTF-8 퍼센트 인코딩).
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.30] - 2026-12-06
 
 ### 버그 수정 및 안정성 (`SongTableInjectorPatches.cs`)
