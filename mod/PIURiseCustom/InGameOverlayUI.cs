@@ -106,22 +106,38 @@ namespace PIURiseCustom
             for (int i = 0; i < _kvLastState.Length; i++) _kvLastState[i] = -1;
             _cachedKeyGimPtr = IntPtr.Zero;
             _cachedKeyTables = default;
+            _lastTimingPtr = IntPtr.Zero;
         }
+
+        // 판정 창(JudgeTiming)은 곡 동안 같은 객체다. 예전엔 판정마다 Perfect·Interval 필드를 IL2CPP로 2~3번 읽었다 →
+        // 래퍼의 네이티브 포인터(관리 필드, IL2CPP 호출 없음)가 바뀔 때만 다시 읽는다(v0.3.34). 스테이지마다 초기화.
+        private static IntPtr _lastTimingPtr;
 
         public static void RecordJudgment(float deltaMs, int grade, JudgeTiming timing)
         {
-            if (timing != null && timing.Perfect > 1f)
-            {
-                _perfectWindowMs = timing.Perfect;
-                float iv = timing.Interval > 1f ? timing.Interval : 41.6f;
-                _greatWindowMs = _perfectWindowMs + iv;
-                _goodWindowMs = _greatWindowMs + iv;
-                _maxWindowMs = _goodWindowMs + iv;
-            }
-
             try
             {
                 if (_judgeRoot is null) return; // 판정마다 불리는 경로: 관리 비교
+
+                if (timing is not null)
+                {
+                    IntPtr tp = timing.Pointer;
+                    if (tp != _lastTimingPtr)
+                    {
+                        _lastTimingPtr = tp;
+                        float perfect = timing.Perfect;
+                        if (perfect > 1f)
+                        {
+                            _perfectWindowMs = perfect;
+                            float interval = timing.Interval;
+                            float iv = interval > 1f ? interval : 41.6f;
+                            _greatWindowMs = _perfectWindowMs + iv;
+                            _goodWindowMs = _greatWindowMs + iv;
+                            _maxWindowMs = _goodWindowMs + iv;
+                        }
+                    }
+                }
+
                 float maxMs = MathF.Max(120f, _maxWindowMs);
                 float norm = Math.Clamp(deltaMs / maxMs, -1f, 1f);
 
