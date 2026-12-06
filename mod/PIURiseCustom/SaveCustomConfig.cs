@@ -282,6 +282,7 @@ LaneCoverDebug=0
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 ParseLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
                 var unknown = new List<string>();
+                _invalidEntries.Clear();
                 foreach (var kv in fileMap)
                 {
                     map[kv.Key] = kv.Value;
@@ -294,68 +295,72 @@ LaneCoverDebug=0
                 // [기본 / 오프라인]
                 // OfflineMode·CustomEnabled는 부팅 때만 적용한다. 곡 목록 주입과 서버 스텁(가짜 JWT)이 부팅 시점에 정해지므로
                 // 실행 중에 바꾸면 커스텀 곡이 목록에 남은 채 템플릿 우회가 꺼지거나, 오프라인 토큰으로 실제 서버에 접속하게 된다.
-                if (map.TryGetValue("OfflineMode", out string v)) OfflineMode = BootOnly("OfflineMode", ParseBool(v, OfflineMode), OfflineMode);
-                if (map.TryGetValue("CustomEnabled", out v)) CustomEnabled = BootOnly("CustomEnabled", ParseBool(v, CustomEnabled), CustomEnabled);
-                if (map.TryGetValue("CustomChartOffsetMs", out v)) CustomChartOffsetMs = Math.Clamp(ParseFloat(v, CustomChartOffsetMs), -10000f, 10000f);
+                if (map.TryGetValue("OfflineMode", out string v)) OfflineMode = BootOnly("OfflineMode", ParseBool("OfflineMode", v, OfflineMode), OfflineMode);
+                if (map.TryGetValue("CustomEnabled", out v)) CustomEnabled = BootOnly("CustomEnabled", ParseBool("CustomEnabled", v, CustomEnabled), CustomEnabled);
+                if (map.TryGetValue("CustomChartOffsetMs", out v)) CustomChartOffsetMs = Math.Clamp(ParseFloat("CustomChartOffsetMs", v, CustomChartOffsetMs), -10000f, 10000f);
                 // DLC 소유 목록은 부팅 때(SteamManager.CheckAllDLCStatus) 정해지므로 실행 중 변경은 다음 실행부터
-                if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool(v, UnlockAllDlc), UnlockAllDlc);
+                if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool("UnlockAllDlc", v, UnlockAllDlc), UnlockAllDlc);
 
                 // [플레이]
-                if (map.TryGetValue("AutoPlay", out v)) AutoPlay = ParseBool(v, AutoPlay);
-                if (map.TryGetValue("AllPerfect", out v)) AllPerfect = ParseBool(v, AllPerfect);
-                if (map.TryGetValue("BlockSave", out v)) BlockSave = ParseBool(v, BlockSave);
-                if (map.TryGetValue("MaxScore", out v)) MaxScore = Math.Max(1, ParseInt(v, MaxScore));
+                if (map.TryGetValue("AutoPlay", out v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
+                if (map.TryGetValue("AllPerfect", out v)) AllPerfect = ParseBool("AllPerfect", v, AllPerfect);
+                if (map.TryGetValue("BlockSave", out v)) BlockSave = ParseBool("BlockSave", v, BlockSave);
+                if (map.TryGetValue("MaxScore", out v)) MaxScore = Math.Max(1, ParseInt("MaxScore", v, MaxScore));
 
                 // [판정바]
-                if (map.TryGetValue("EnableJudgmentBar", out v)) EnableJudgmentBar = ParseBool(v, EnableJudgmentBar);
-                if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool(v, JudgmentBarVertical);
-                if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt(v, JudgmentBarShape), 0, 2);
-                if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt(v, JudgmentBarRangeShape), -1, 2);
+                if (map.TryGetValue("EnableJudgmentBar", out v)) EnableJudgmentBar = ParseBool("EnableJudgmentBar", v, EnableJudgmentBar);
+                if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool("JudgmentBarVertical", v, JudgmentBarVertical);
+                if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt("JudgmentBarShape", v, JudgmentBarShape), 0, 2);
+                if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt("JudgmentBarRangeShape", v, JudgmentBarRangeShape), -1, 2);
                 if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide(v);
 
                 // [키뷰어]
-                if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool(v, EnableKeyViewer);
-                if (map.TryGetValue("KeyViewerPressedColor", out v)) KeyViewerPressedColor = ParseColor(v, KeyViewerPressedColor);
-                if (map.TryGetValue("KeyViewerNormalColor", out v)) KeyViewerNormalColor = ParseColor(v, KeyViewerNormalColor);
-                if (map.TryGetValue("KeyViewerGatePressedColor", out v)) KeyViewerGatePressedColor = ParseColor(v, KeyViewerGatePressedColor);
+                if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
+                if (map.TryGetValue("KeyViewerPressedColor", out v)) KeyViewerPressedColor = ParseColor("KeyViewerPressedColor", v, KeyViewerPressedColor);
+                if (map.TryGetValue("KeyViewerNormalColor", out v)) KeyViewerNormalColor = ParseColor("KeyViewerNormalColor", v, KeyViewerNormalColor);
+                if (map.TryGetValue("KeyViewerGatePressedColor", out v)) KeyViewerGatePressedColor = ParseColor("KeyViewerGatePressedColor", v, KeyViewerGatePressedColor);
 
                 // [노트 흔들림]
-                if (map.TryGetValue("NoteSway", out v)) NoteSway = ParseBool(v, NoteSway);
-                if (map.TryGetValue("NoteSwayAmplitude", out v)) NoteSwayAmplitude = Math.Clamp(ParseFloat(v, NoteSwayAmplitude), 0f, 500f);
-                if (map.TryGetValue("NoteSwaySpeed", out v)) NoteSwaySpeed = Math.Clamp(ParseFloat(v, NoteSwaySpeed), 0f, 50f);
-                if (map.TryGetValue("NoteSwayDamping", out v)) NoteSwayDamping = ParseBool(v, NoteSwayDamping);
-                if (map.TryGetValue("NoteSwayDampingTime", out v)) NoteSwayDampingTime = MathF.Max(0.001f, ParseFloat(v, NoteSwayDampingTime));
+                if (map.TryGetValue("NoteSway", out v)) NoteSway = ParseBool("NoteSway", v, NoteSway);
+                if (map.TryGetValue("NoteSwayAmplitude", out v)) NoteSwayAmplitude = Math.Clamp(ParseFloat("NoteSwayAmplitude", v, NoteSwayAmplitude), 0f, 500f);
+                if (map.TryGetValue("NoteSwaySpeed", out v)) NoteSwaySpeed = Math.Clamp(ParseFloat("NoteSwaySpeed", v, NoteSwaySpeed), 0f, 50f);
+                if (map.TryGetValue("NoteSwayDamping", out v)) NoteSwayDamping = ParseBool("NoteSwayDamping", v, NoteSwayDamping);
+                if (map.TryGetValue("NoteSwayDampingTime", out v)) NoteSwayDampingTime = Math.Clamp(ParseFloat("NoteSwayDampingTime", v, NoteSwayDampingTime), 0.001f, 60f);
 
                 // [노트 속도 카오스]
-                if (map.TryGetValue("NoteSpeedChaos", out v)) NoteSpeedChaos = ParseBool(v, NoteSpeedChaos);
-                if (map.TryGetValue("NoteSpeedChaosMin", out v)) NoteSpeedChaosMin = Math.Clamp(ParseFloat(v, NoteSpeedChaosMin), 0.1f, 20f);
-                if (map.TryGetValue("NoteSpeedChaosMax", out v)) NoteSpeedChaosMax = Math.Clamp(ParseFloat(v, NoteSpeedChaosMax), NoteSpeedChaosMin, 20f);
-                if (map.TryGetValue("NoteSpeedChaosPerLane", out v)) NoteSpeedChaosPerLane = ParseBool(v, NoteSpeedChaosPerLane);
+                if (map.TryGetValue("NoteSpeedChaos", out v)) NoteSpeedChaos = ParseBool("NoteSpeedChaos", v, NoteSpeedChaos);
+                if (map.TryGetValue("NoteSpeedChaosMin", out v)) NoteSpeedChaosMin = Math.Clamp(ParseFloat("NoteSpeedChaosMin", v, NoteSpeedChaosMin), 0.1f, 20f);
+                if (map.TryGetValue("NoteSpeedChaosMax", out v)) NoteSpeedChaosMax = Math.Clamp(ParseFloat("NoteSpeedChaosMax", v, NoteSpeedChaosMax), NoteSpeedChaosMin, 20f);
+                if (map.TryGetValue("NoteSpeedChaosPerLane", out v)) NoteSpeedChaosPerLane = ParseBool("NoteSpeedChaosPerLane", v, NoteSpeedChaosPerLane);
 
                 // [커스텀 노트 스킨]
-                if (map.TryGetValue("CustomNotes", out v)) CustomNotes = ParseBool(v, CustomNotes);
+                if (map.TryGetValue("CustomNotes", out v)) CustomNotes = ParseBool("CustomNotes", v, CustomNotes);
 
                 // [서든 / 히든]
-                if (map.TryGetValue("Sudden", out v)) Sudden = Math.Clamp(ParseFloat(v, Sudden), 0f, 90f);
-                if (map.TryGetValue("Hidden", out v)) Hidden = Math.Clamp(ParseFloat(v, Hidden), 0f, 90f);
+                if (map.TryGetValue("Sudden", out v)) Sudden = Math.Clamp(ParseFloat("Sudden", v, Sudden), 0f, 90f);
+                if (map.TryGetValue("Hidden", out v)) Hidden = Math.Clamp(ParseFloat("Hidden", v, Hidden), 0f, 90f);
                 if (Sudden + Hidden > 90f)
                     Hidden = MathF.Max(0f, 90f - Sudden);
-                if (map.TryGetValue("LaneCoverSoftness", out v)) LaneCoverSoftness = Math.Clamp(ParseFloat(v, LaneCoverSoftness), 0f, 500f);
+                if (map.TryGetValue("LaneCoverSoftness", out v)) LaneCoverSoftness = Math.Clamp(ParseFloat("LaneCoverSoftness", v, LaneCoverSoftness), 0f, 500f);
 
                 // [페이드 인 / 페이드 아웃]
-                if (map.TryGetValue("FadeIn", out v)) FadeIn = ParseBool(v, FadeIn);
-                if (map.TryGetValue("FadeInStart", out v)) FadeInStart = Math.Clamp(ParseFloat(v, FadeInStart), 0f, 100f);
-                if (map.TryGetValue("FadeInLength", out v)) FadeInLength = Math.Clamp(ParseFloat(v, FadeInLength), 0.1f, 100f);
-                if (map.TryGetValue("FadeOut", out v)) FadeOut = ParseBool(v, FadeOut);
-                if (map.TryGetValue("FadeOutStart", out v)) FadeOutStart = Math.Clamp(ParseFloat(v, FadeOutStart), 0f, 100f);
-                if (map.TryGetValue("FadeOutLength", out v)) FadeOutLength = Math.Clamp(ParseFloat(v, FadeOutLength), 0.1f, 100f);
+                if (map.TryGetValue("FadeIn", out v)) FadeIn = ParseBool("FadeIn", v, FadeIn);
+                if (map.TryGetValue("FadeInStart", out v)) FadeInStart = Math.Clamp(ParseFloat("FadeInStart", v, FadeInStart), 0f, 100f);
+                if (map.TryGetValue("FadeInLength", out v)) FadeInLength = Math.Clamp(ParseFloat("FadeInLength", v, FadeInLength), 0.1f, 100f);
+                if (map.TryGetValue("FadeOut", out v)) FadeOut = ParseBool("FadeOut", v, FadeOut);
+                if (map.TryGetValue("FadeOutStart", out v)) FadeOutStart = Math.Clamp(ParseFloat("FadeOutStart", v, FadeOutStart), 0f, 100f);
+                if (map.TryGetValue("FadeOutLength", out v)) FadeOutLength = Math.Clamp(ParseFloat("FadeOutLength", v, FadeOutLength), 0.1f, 100f);
 
                 // [커스텀 곡 마라톤]
-                if (map.TryGetValue("CustomMarathon", out v)) CustomMarathon = ParseBool(v, CustomMarathon);
-                if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = Math.Clamp(ParseFloat(v, CustomMarathonAutoNext), 0f, 3600f);
+                if (map.TryGetValue("CustomMarathon", out v)) CustomMarathon = ParseBool("CustomMarathon", v, CustomMarathon);
+                if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = Math.Clamp(ParseFloat("CustomMarathonAutoNext", v, CustomMarathonAutoNext), 0f, 3600f);
 
                 // [진단]
-                if (map.TryGetValue("LaneCoverDebug", out v)) LaneCoverDebug = ParseBool(v, LaneCoverDebug);
+                if (map.TryGetValue("LaneCoverDebug", out v)) LaneCoverDebug = ParseBool("LaneCoverDebug", v, LaneCoverDebug);
+
+                if (_invalidEntries.Count > 0)
+                    Mod.Log?.Warning($"[Config] 해석할 수 없는 값 {_invalidEntries.Count}개는 직전 값을 유지합니다: {string.Join(", ", _invalidEntries)} " +
+                                     "(켜기/끄기는 1/0, 숫자는 소수점 '.', 색은 #RRGGBB[AA] 또는 R,G,B[,A])");
 
                 // 읽기에 성공한 뒤에만 수정 시각과 파일 크기를 기록한다(저장 중 잠긴 파일을 읽다 실패하면 다음 곡에서 다시 읽음)
                 _lastWriteUtc = writeUtc;
@@ -405,6 +410,10 @@ LaneCoverDebug=0
                 // 인라인 주석 제거 (#RRGGBB 색상값의 선두 #은 보호)
                 int commentIdx = val.IndexOf("//", StringComparison.Ordinal);
                 if (commentIdx >= 0) val = val.Substring(0, commentIdx).Trim();
+                // "Sudden=30 # 메모"처럼 공백 뒤 #도 인라인 주석으로 본다(v0.3.27). 값 첫 글자 #(색상)은 공백이 앞에 없어 보호된다.
+                int hashIdx = val.IndexOf(" #", StringComparison.Ordinal);
+                if (hashIdx < 0) hashIdx = val.IndexOf("	#", StringComparison.Ordinal);
+                if (hashIdx >= 0) val = val.Substring(0, hashIdx).Trim();
 
                 if (!string.IsNullOrEmpty(k))
                     map[k] = val;
@@ -419,7 +428,7 @@ LaneCoverDebug=0
             return current;
         }
 
-        private static bool ParseBool(string raw, bool fallback)
+        private static bool ParseBool(string key, string raw, bool fallback)
         {
             if (string.IsNullOrWhiteSpace(raw)) return fallback;
             switch (raw.Trim().ToLowerInvariant())
@@ -441,25 +450,37 @@ LaneCoverDebug=0
                 case "사용안함":
                     return false;
                 default:
-                    return fallback;
+                    return Invalid(key, raw, fallback);
             }
         }
 
-        private static int ParseInt(string raw, int fallback)
+        private static int ParseInt(string key, string raw, int fallback)
         {
-            return int.TryParse(raw?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int val)
+            if (string.IsNullOrWhiteSpace(raw)) return fallback;
+            return int.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int val)
                 ? val
-                : fallback;
+                : Invalid(key, raw, fallback);
         }
 
-        private static float ParseFloat(string raw, float fallback)
+        private static float ParseFloat(string key, string raw, float fallback)
         {
-            return float.TryParse(raw?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float val) && float.IsFinite(val)
+            if (string.IsNullOrWhiteSpace(raw)) return fallback;
+            return float.TryParse(raw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float val) && float.IsFinite(val)
                 ? val
-                : fallback;
+                : Invalid(key, raw, fallback);
         }
 
-        private static Color ParseColor(string raw, Color fallback)
+        // 해석할 수 없는 값은 직전 값을 유지하되 어떤 키가 무시됐는지 모아 로드 끝에 한 줄로 알린다(v0.3.27).
+        // 예전엔 "Sudden=30%"·"AutoPlay=O" 같은 오타가 조용히 무시돼 설정이 왜 안 먹는지 로그로 알 수 없었다.
+        private static readonly List<string> _invalidEntries = new();
+
+        private static T Invalid<T>(string key, string raw, T fallback)
+        {
+            _invalidEntries.Add($"{key}={raw}");
+            return fallback;
+        }
+
+        private static Color ParseColor(string key, string raw, Color fallback)
         {
             if (string.IsNullOrWhiteSpace(raw))
                 return fallback;
@@ -535,7 +556,7 @@ LaneCoverDebug=0
                 }
             }
 
-            return fallback;
+            return Invalid(key, raw, fallback);
         }
     }
 }
