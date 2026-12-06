@@ -98,6 +98,9 @@ namespace PIURiseCustom
             bool readingHeaders = true;
             int totalRows = 0;
             bool capped = false;
+            // 레인 수와 길이가 다른 행(손상·Mode 헤더 누락 등). BuildStep은 모자라면 빈 칸으로 채우고 넘치면 자르므로 동작은 같고,
+            // 원인 진단을 위해 개수만 알린다(v0.3.28). :Mode=가 행 뒤에 와도 마지막 laneCount 기준이 아니라 읽던 시점 기준으로 센다.
+            int badWidthRows = 0;
 
             foreach (string rawLine in lines)
             {
@@ -161,6 +164,8 @@ namespace PIURiseCustom
                         blocks.Add(cur);
                     }
                     readingHeaders = false;
+                    if (line.Length != laneCount)
+                        badWidthRows++;
                     cur.Rows.Add(line);
                     totalRows++;
                 }
@@ -175,6 +180,8 @@ namespace PIURiseCustom
             var chart = new ParsedChart { LaneCount = laneCount, Blocks = blocks };
             if (capped)
                 chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 행 수가 상한 {MaxChartRows}행을 초과해 이후 행을 생략했습니다");
+            if (badWidthRows > 0)
+                chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 레인 수({laneCount})와 길이가 다른 행 {badWidthRows}개 — 모자란 칸은 빈 칸, 넘치는 칸은 버립니다(:Mode= 헤더 확인)");
             return chart;
         }
 
@@ -350,13 +357,16 @@ namespace PIURiseCustom
             string[] holdEndKeys = ToKeyArray(holdEndWavIds);
             var extBpmEntries = ToBpmArray(extBpm);
 
+            int ignoredMask = 0;
             foreach (string dataLine in dataLines)
-                ParseBmsDataLine(dataLine, ref maxMeasure, measureLen, extBpmEntries, holdStartKeys, holdEndKeys, wavKeyLen, extBpmKeyLen, bpmChanges, rawNotes);
+                ParseBmsDataLine(dataLine, ref maxMeasure, ref ignoredMask, measureLen, extBpmEntries, holdStartKeys, holdEndKeys, wavKeyLen, extBpmKeyLen, bpmChanges, rawNotes);
+            ReportIgnoredChannels(fileName, ignoredMask, out string ignoredWarn);
 
             if (rawNotes.Count == 0)
             {
                 var empty = CreateEmpty(5, (float)baseBpm, 300f);
                 empty.Msg($"[BMS Parser] '{fileName}' -> 비어있는 BMS (BPM={baseBpm}), 빈 Step_t 생성");
+                if (ignoredWarn != null) empty.Warn(ignoredWarn);
                 return empty;
             }
 
@@ -382,6 +392,7 @@ namespace PIURiseCustom
             // 예전엔 16 고정이라 (1) 셋잇단(12·24분 등)이 반올림으로 어긋나고 (2) 8비트 위주 차트도 행이 2배로 늘어
             // 행×레인마다 Il2Cpp Note 객체를 만드는 BuildStep이 불필요하게 무거웠다.
             var chart = new ParsedChart { LaneCount = laneCount };
+            if (ignoredWarn != null) chart.Warn(ignoredWarn);
             int split = ChooseBeatSplit(chart, rawNotes, bpmChanges, measureStartBeat);
             double totalBeats = measureStartBeat[maxMeasure + 1];
             double totalRowsD = Math.Ceiling(totalBeats * split) + split * 4;
@@ -431,11 +442,15 @@ namespace PIURiseCustom
                 return cmp != 0 ? cmp : a.Order.CompareTo(b.Order);
             });
 
+            int droppedNotes = 0;
             foreach (var n in rawNotes)
             {
                 double rowD = Math.Round(n.Beat * split);
                 if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
+                {
+                    droppedNotes++;
                     continue;
+                }
                 int row = (int)rowD;
                 int cell = row * laneCount + n.Lane;
 
@@ -467,6 +482,8 @@ namespace PIURiseCustom
                 CloseOrphan(lnOpenRow, c);
             if (orphanHolds > 0)
                 chart.Warn($"[BMS Parser] '{fileName}' 홀드 끝 키음이 없는 롱노트 시작 {orphanHolds}개 → 단타로 배치");
+            if (droppedNotes > 0)
+                chart.Warn($"[BMS Parser] '{fileName}' 행 상한({MaxChartRows}행) 밖에 놓인 노트 {droppedNotes}개를 생략했습니다");
 
             // BPM 변경 지점을 행(row) 기준으로 정렬하여 블록 분할
             var bpmEvents = new SortedDictionary<int, double>();
@@ -522,7 +539,7 @@ namespace PIURiseCustom
         }
 
         private static void ParseBmsDataLine(
-            string line, ref int maxMeasure, Dictionary<int, double> measureLen,
+            string line, ref int maxMeasure, ref int ignoredMask, Dictionary<int, double> measureLen,
             KeyValuePair<string, double>[] extBpmEntries, string[] holdStartKeys, string[] holdEndKeys,
             int wavKeyLen, int extBpmKeyLen, List<(int measure, double frac, double bpm)> bpmChanges, List<BmsNote> rawNotes)
         {
@@ -547,7 +564,14 @@ namespace PIURiseCustom
             bool isExtBpm = c0 == '0' && c1 == '8';
             int lane = MapBmsChannelToPiuLane(c0, c1);
             if (!isHexBpm && !isExtBpm && lane < 0)
-                return; // 쓰지 않는 채널은 토큰을 자르지도, maxMeasure를 늘리지도 않는다
+            {
+                // 쓰지 않는 채널은 토큰을 자르지도, maxMeasure를 늘리지도 않는다. 단 차트 의미가 있는 채널은 진단용으로 표시한다(v0.3.28)
+                if (c0 == '0' && c1 == '9') ignoredMask |= IgnoredStop;
+                else if (c0 == '2' && c1 >= '1' && c1 <= '9') ignoredMask |= IgnoredP2;
+                else if ((c0 == '5' || c0 == '6') && c1 >= '1' && c1 <= '9') ignoredMask |= IgnoredLnChannel;
+                else if (c0 == '1' && c1 >= '5' && c1 <= '9' && c1 != '6') ignoredMask |= IgnoredExtraLane;
+                return;
+            }
 
             if (measure > maxMeasure) maxMeasure = measure;
 
@@ -586,6 +610,21 @@ namespace PIURiseCustom
                     rawNotes.Add(new BmsNote { Measure = measure, Lane = lane, Frac = frac, Kind = kind, Order = rawNotes.Count });
                 }
             }
+        }
+
+        private const int IgnoredStop = 1, IgnoredP2 = 2, IgnoredLnChannel = 4, IgnoredExtraLane = 8;
+
+        // 무시한 채널 중 플레이 결과가 달라지는 것만 한 줄로 알린다(STOP은 이후 노트 타이밍이 밀림, 2P/LN/추가 레인은 노트 누락).
+        private static void ReportIgnoredChannels(string fileName, int mask, out string warn)
+        {
+            warn = null;
+            if (mask == 0) return;
+            var parts = new List<string>(4);
+            if ((mask & IgnoredStop) != 0) parts.Add("STOP(09, 이후 노트 타이밍이 어긋날 수 있음)");
+            if ((mask & IgnoredP2) != 0) parts.Add("2P 레인(2x)");
+            if ((mask & IgnoredLnChannel) != 0) parts.Add("표준 롱노트 채널(5x/6x, 키음 이름 방식만 지원)");
+            if ((mask & IgnoredExtraLane) != 0) parts.Add("5키 밖 레인(15/17~19)");
+            warn = $"[BMS Parser] '{fileName}' 지원하지 않는 채널을 무시했습니다: {string.Join(", ", parts)}";
         }
 
         private static bool IsZeroToken(ReadOnlySpan<char> tok)
