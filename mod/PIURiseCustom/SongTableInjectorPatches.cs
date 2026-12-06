@@ -296,7 +296,7 @@ namespace PIURiseCustom
 
                     var task = System.Threading.Tasks.Task.Run(() =>
                     {
-                        try { return PngDecoder.TryDecode(File.ReadAllBytes(path)); }
+                        try { return PngDecoder.TryDecode(Util.ReadAllBytesShared(path)); } // 편집기가 열어 둔 파일도 읽는다(v0.3.30)
                         catch { return null; }
                     });
                     _decodePending[path] = (task, bytes);
@@ -398,7 +398,7 @@ namespace PIURiseCustom
                 if (tex is null)
                 {
                     sw.Restart();
-                    byte[] bytes = File.ReadAllBytes(jacketPath);
+                    byte[] bytes = Util.ReadAllBytesShared(jacketPath);
                     tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                     bool ok = ImageConversion.LoadImage(tex, new Il2CppStructArray<byte>(bytes), false);
                     if (!ok)
@@ -623,8 +623,12 @@ namespace PIURiseCustom
         [HarmonyPatch(typeof(IngameSongInfoUI), nameof(IngameSongInfoUI.OnShow), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
         internal static class IngameSongInfoUI_OnShow_Patch
         {
-            private static readonly Dictionary<IntPtr, float> _origTitleFontSize = new();
-            private static readonly HashSet<IntPtr> _marqueeDisabledTmps = new();
+            // 키는 GetInstanceID()다(v0.3.30). 예전엔 IL2CPP 포인터를 키로 써서, 씬 전환으로 파괴된 제목 TMP의 주소를 새 TMP가 재사용하면
+            // 마퀴 비활성화 스캔을 건너뛰고(새 객체의 스크롤 컴포넌트가 살아남음) 이전 객체의 글꼴 크기를 물려받을 수 있었다.
+            // 인스턴스 ID는 한 실행 동안 재사용되지 않는다. 상한을 넘으면(곡을 아주 많이 플레이) 비우고 다시 채운다.
+            private const int MaxTrackedTitles = 256;
+            private static readonly Dictionary<int, float> _origTitleFontSize = new();
+            private static readonly HashSet<int> _marqueeDisabledTmps = new();
 
             private static void Prefix()
             {
@@ -679,14 +683,19 @@ namespace PIURiseCustom
                     var titleTmp = __instance._titleText;
                     if (titleTmp != null)
                     {
-                        IntPtr tmpPtr = titleTmp.Pointer;
-                        if (!_origTitleFontSize.TryGetValue(tmpPtr, out float origSize))
+                        int tmpId = titleTmp.GetInstanceID();
+                        if (_origTitleFontSize.Count >= MaxTrackedTitles && !_origTitleFontSize.ContainsKey(tmpId))
+                        {
+                            _origTitleFontSize.Clear();
+                            _marqueeDisabledTmps.Clear();
+                        }
+                        if (!_origTitleFontSize.TryGetValue(tmpId, out float origSize))
                         {
                             origSize = titleTmp.fontSize > 24f ? titleTmp.fontSize : 60f;
-                            _origTitleFontSize[tmpPtr] = origSize;
+                            _origTitleFontSize[tmpId] = origSize;
                         }
 
-                        if (_marqueeDisabledTmps.Add(tmpPtr))
+                        if (_marqueeDisabledTmps.Add(tmpId))
                         {
                             var behaviours = titleTmp.gameObject.GetComponents<MonoBehaviour>();
                             if (behaviours != null)
