@@ -439,14 +439,16 @@ namespace PIURiseCustom
         /// Image.sprite에 새 스프라이트를 대입하되, 이미 동일한 스프라이트가 적용되어 있으면
         /// 네이티브 프로퍼티 세터 호출과 내부 UI 리빌드를 건너뛴다(v0.3.17).
         /// </summary>
-        internal static void SetSpriteIfChanged(UnityEngine.UI.Image img, Sprite sprite)
+        // resetColor=false: 채널 탭 라벨처럼 게임이 정한 색(틴트)을 유지해야 하는 이미지용(v0.3.32, CustomChannelPatches 중복 도우미 통합)
+        internal static void SetSpriteIfChanged(UnityEngine.UI.Image img, Sprite sprite, bool resetColor = true)
         {
             if (img == null || sprite == null) return;
             var cur = img.sprite;
             if (cur == null || cur.Pointer != sprite.Pointer)
             {
                 img.sprite = sprite;
-                img.color = Color.white;
+                if (resetColor)
+                    img.color = Color.white;
             }
         }
 
