@@ -11,7 +11,7 @@
 - **interop 네임스페이스 규칙**: 전역 타입 `Il2Cpp.MainStage`, 네임스페이스 타입 `Il2CppPIUMobileStepDLL.PUMPPlayer` (**확인**).
 - **커스텀 곡 주입 파이프라인 요약** (전체 표는 [docs/hooks.md](../hooks.md) §4):
   1. `Mk2SongLoader.CacheSongTable` / `CacheArcadeSongTable` Prefix → `PIUDataBase.songTable`에 `Song` 주입
-  2. `Mk2SongLoader.CacheAllChannels` / `IsEmpty` / `GetChannelSongList`, `NewChannelListUI.InitializeListForBoxes` → `CUSTOM` 채널(enum `99`)
+  2. `Mk2SongLoader.CacheAllChannels` / `IsEmpty` / `GetChannelSongList`, `NewChannelListUI.InitializeListForBoxes` → `CUSTOM` 채널(enum `99`, 게임이 99를 정의하면 부팅 때 미정의 값을 위로 찾아 쓰고 `[CustomChannel] … 채널 값` 경고, v0.3.32)
   3. `MainStation.GAMESTART` Prefix에서 템플릿 공식 곡으로 바꿔 통과 → Postfix에서 `PlayerData.Song` / `SelectedLevel` / `Curtain` 복원
   4. `PlayBase.LoadStep` Prefix(템플릿 경유) → `Step.Load(byte[])` Postfix에서 `nNote` / `nBlock` / `pBlock`만 자체 파서 결과로 교체 후 `InitData()`
   5. `AudioManager.LoadMusicSound` → `LoadMusic(byte[])`, `BGAPlayer.Load` → `VideoPlayer.url = file://…`
@@ -70,7 +70,7 @@
   - `[Build] …` 및 `[Build] … 파일 지문 일치` (v0.3.11~)
   - `[Patch] Harmony 패치 66/66개 적용 완료` (v0.3.20~; v0.3.9~v0.3.19는 65, v0.3.5~v0.3.8은 60, v0.3.3~v0.3.4는 61)
   - `[Patch] 사전 JIT 점검 통과 — 메서드 N개` (v0.3.6~)
-  - `PIURiseCustom v0.3.31 loaded`
+  - `PIURiseCustom v0.3.32 loaded`
   - `[hwa] 파일 캐시 예열 완료` (v0.3.11~, 부팅 직후 첫 프레임들)
   - `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` (v0.3.12~)
   - `[OfflineStub] SteamManager.CheckTicket 가로챔`

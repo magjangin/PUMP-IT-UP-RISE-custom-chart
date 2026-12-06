@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.32] - 2026-12-06
+
+### 업데이트 내성 강화 (`CustomChannelPatches.cs`)
+- **CUSTOM 채널 값 충돌 방지**: CUSTOM 탭은 게임 enum에 없는 `Channel` 값 99를 상수로 써 왔습니다. 게임 업데이트로 99번 채널이 새로 생기면 공식 채널과 CUSTOM 목록이 섞이므로, 부팅 후 처음 쓸 때 interop enum(게임 메타데이터에서 생성)을 확인해 정의되지 않은 값을 99부터 위로 찾아 씁니다. 99가 아니게 되면 `[CustomChannel] … 채널 값` 경고로 업데이트를 알립니다.
+
+### 코드 정리
+- **스프라이트 대입 도우미 통합**: `CustomChannelPatches`의 중복 도우미(`SetSpriteOnlyIfChanged`)와 수동 포인터 비교 2곳을 `SongTableInjectorPatches.SetSpriteIfChanged(img, sprite, resetColor: false)` 하나로 합쳤습니다(채널 라벨은 게임 틴트를 유지하도록 색 초기화 생략). 동작은 같습니다.
+
+### 감사
+- `CustomMarathonPatches`: 결과창 소멸·Esc/Enter 입력 폴백·자동 진행 실패 경로를 재점검했고 변경이 필요한 결함은 없었습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.31] - 2026-12-06
 
 ### 미디어 I/O 견고성 (`CustomMediaPatches.cs`)
