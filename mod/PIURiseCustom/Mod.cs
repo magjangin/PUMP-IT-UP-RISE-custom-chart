@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.3.25";
+        public const string Version = "0.3.26";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -41,6 +41,8 @@ namespace PIURiseCustom
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
             ClearAllStageSubsystems();
+            // 매 프레임 예외 경고는 씬마다 1회씩 다시 허용한다 — 첫 씬의 일시적 예외 하나로 이후 씬의 새 오류가 영영 묻히지 않게(v0.3.26)
+            _overlayTickFailed = _marathonTickFailed = false;
             Log.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
         }
 
