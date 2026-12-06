@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.35] - 2026-12-06
+
+### 업데이트 점검 문서화 (`docs/hooks.md`)
+- 업데이트 점검 절차(§5)의 로그 신호 목록에 이번 감사 시리즈에서 생긴 경고 3종을 추가했습니다: `[Patch] … 대상 메서드 0개`(v0.3.26), `[CustomChannel] 게임이 채널 값 99을(를) 정의…`(v0.3.32), `[OnlineGuard] 목록에 없는 쓰기 명령 …`(v0.3.34)과 각각의 대응 방법.
+
+### 릴리즈 도구 (`tools/release.ps1`)
+- **게시 후 에셋 검증**: `gh release create` 직후 `gh release view --json assets`로 `PIURiseCustom.dll`이 실제로 붙었는지 확인하고, 없으면 재업로드 명령과 함께 실패로 끝냅니다(업로드가 끊겨 DLL 없는 릴리즈가 남는 것 방지).
+- **지난 노트 초안 자동 정리**: `dist\`의 이전 버전 `release-notes-v*.md`를 지우고 최신 DLL과 이번 노트만 남깁니다.
+
+### 스켈레톤 (`PIURiseSkeleton`)
+- `PIURiseCustom`과 함께 로드되면 `OnLateInitializeMelon`에서 경고를 남깁니다(같은 메서드에 판정 집계 훅이 두 벌 걸리는 동시 배치 금지 규칙을 런타임에서도 알림, 동작 변경 없음).
+
+### 인수인계 문서
+- `dead-ends.md`에 보류한 최적화(빈 칸 `Note` 객체 공유)와 보류 사유·선행 조건을 기록했습니다.
+- `verification-history.md`에 v0.3.35 실기 부팅 확인 결과와 v0.3.26~v0.3.35 변경분의 실기 확인 항목을 추가했습니다.
+
+### 검증
+- 실기 부팅(독립 사본 1.6.0, `OfflineMode=1`): `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과 — 메서드 439개`, `PIURiseCustom v0.3.35 loaded`, `CheckTicket 가로챔` 확인.
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`), `release.ps1` PowerShell 구문 분석 통과.
+
 ## [0.3.34] - 2026-12-06
 
 ### 업데이트 내성 강화 (`OfflineStubPatches.cs`)

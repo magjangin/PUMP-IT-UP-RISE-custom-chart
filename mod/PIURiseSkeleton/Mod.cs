@@ -22,6 +22,24 @@ namespace PIURiseSkeleton
             Log.Msg("PIURiseSkeleton loaded (read-only hooks: MainStage.Start, PUMPPlayer.JudgeStep_PostProcess, MainStage.SaveResult)");
         }
 
+        // PIURiseCustom과 같은 Mods\ 폴더에 두면 같은 메서드에 판정 집계 훅이 두 벌 걸리고 로그가 섞인다(AGENTS.md 빌드 명령 주석).
+        // 모든 모드가 등록된 뒤 한 번 확인해 경고만 남긴다(v0.3.35 감사, 동작은 바꾸지 않음).
+        public override void OnLateInitializeMelon()
+        {
+            try
+            {
+                foreach (var m in RegisteredMelons)
+                {
+                    if (m != null && m.Info != null && m.Info.Name == "PIURiseCustom")
+                    {
+                        Log.Warning("PIURiseCustom이 함께 로드되었습니다 — 스켈레톤은 단독 분석용입니다. Mods 폴더에서 둘 중 하나를 빼세요.");
+                        break;
+                    }
+                }
+            }
+            catch { }
+        }
+
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
             Log.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
