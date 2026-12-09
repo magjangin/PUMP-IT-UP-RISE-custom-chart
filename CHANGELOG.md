@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.39] - 2026-12-09
+
+### 업데이트 내성 강화 (`Mod.cs`)
+- **JUDGE 열거형 순서 점검**: 모드는 판정 값을 숫자(`(JUDGE)0`=Perfect … 4=Miss)로 컴파일해 두므로, 게임 업데이트로 열거형 순서가 밀리면 패치는 모두 정상 적용되는데 판정 집계(`MainStage.SaveResult` 로그·오버레이)와 AutoPlay의 Perfect 주입만 조용히 틀어질 수 있었습니다. 이제 부팅 때 MelonLoader가 다시 만든 interop 열거형의 0~4 이름을 1.6.0 기준(`ePerfect`/`eGreat`/`eGood`/`eBad`/`eMiss`)과 대조해, 다르면 `[Build] JUDGE 열거형 순서가 검증 빌드와 다릅니다 …` 경고를 남깁니다(동작 변경 없음, 점검 실패도 격리).
+
+### 문서
+- `docs/hooks.md` §5 업데이트 점검 신호에 위 경고와 대응 위치를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.38] - 2026-12-09
 
 ### 부팅 병목 해결 (`Util.cs`)
