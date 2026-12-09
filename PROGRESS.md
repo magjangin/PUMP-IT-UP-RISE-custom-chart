@@ -67,6 +67,7 @@
 - [수정·빌드] 42. v0.3.36 16차 감사(UCS 헤더 진단·Step 구성 방어·마라톤 배너 격리) (2026-12-09) — 16차 감사(차트·마라톤) — UCS 숫자 아닌 타이밍 헤더 경고, `BuildStep` Split/BPM/Delay 방어 검사, 마라톤 배너 생성 실패 시 정리·1회 경고·배너만 비활성. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·대조] 43. v0.3.37 17차 감사(예외 없는 UTF-8 판별) (2026-12-09) — 17차 감사(인코딩) — `Util.DecodeSmart`·`config.txt` UTF-8 판별을 예외 대신 `Utf8.ToUtf16` 상태 코드로(오프라인 대조 불일치 0, 비UTF-8 판별 298ms→3.7ms). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·대조] 44. v0.3.38 18차 감사(예외 없는 CP949/CP932 판별) (2026-12-09) — 18차 감사(인코딩) — 코드 페이지 디코더를 U+FFFD 치환 판정으로 바꿔 Shift-JIS 파일의 CP949 시도 예외 제거(오프라인 대조 531,076건 불일치 0, 4,548ms→123ms). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드] 45. v0.3.39 19차 감사(JUDGE 열거형 순서 점검) (2026-12-09) — 19차 감사(업데이트 내성) — 부팅 때 interop `JUDGE` 0~4 이름을 1.6.0 기준과 대조해 순서가 밀리면 경고(판정 집계·AutoPlay 보호), `hooks.md` §5 신호 추가. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인

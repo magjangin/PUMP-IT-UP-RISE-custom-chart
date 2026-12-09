@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.3.38";
+        public const string Version = "0.3.39";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -25,6 +25,7 @@ namespace PIURiseCustom
             Log = LoggerInstance;
             PatchHarmony = HarmonyInstance;
             SafePatcher.LogGameBuildInfo();
+            VerifyJudgeEnumLayout();
 
             ModConfig.Init();
             SaveCustomConfig.InitAndLoad();
@@ -81,6 +82,34 @@ namespace PIURiseCustom
             if (flag) return;
             flag = true;
             Log?.Warning($"[{tag}] 매 프레임 갱신 중 예외(이후 같은 예외는 기록 생략): {ex.GetType().Name}: {ex.Message}");
+        }
+
+        // 판정 집계(JudgeCounts)·오버레이·AutoPlay/AllPerfect가 가정하는 JUDGE 값 0~4의 이름(1.6.0 덤프 기준).
+        private static readonly string[] ExpectedJudgeNames = { "ePerfect", "eGreat", "eGood", "eBad", "eMiss" };
+
+        /// <summary>
+        /// 게임 업데이트로 JUDGE 열거형 순서가 바뀌었는지 부팅 때 확인한다(v0.3.39). 모드는 (JUDGE)0=Perfect … 4=Miss를 숫자로 컴파일해 두므로,
+        /// 값이 밀리면 패치는 정상 적용되는데 판정 집계·AutoPlay(Perfect 주입)만 조용히 틀어진다. MelonLoader가 업데이트 후 다시 만든
+        /// interop 열거형의 이름을 읽어 대조하고, 다르면 경고만 남긴다(동작은 바꾸지 않음).
+        /// </summary>
+        private static void VerifyJudgeEnumLayout()
+        {
+            try
+            {
+                var mismatches = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < ExpectedJudgeNames.Length; i++)
+                {
+                    string actual = System.Enum.GetName(typeof(JUDGE), i);
+                    if (!string.Equals(actual, ExpectedJudgeNames[i], System.StringComparison.Ordinal))
+                        mismatches.Add($"{i}={actual ?? "(없음)"}(기대 {ExpectedJudgeNames[i]})");
+                }
+                if (mismatches.Count > 0)
+                    Log.Warning($"[Build] JUDGE 열거형 순서가 검증 빌드와 다릅니다: {string.Join(", ", mismatches)} — 판정 집계·AutoPlay가 틀어질 수 있습니다(docs/hooks.md §5)");
+            }
+            catch (System.Exception ex)
+            {
+                Log.Warning($"[Build] JUDGE 열거형 점검 실패(무시): {ex.GetType().Name}: {ex.Message}");
+            }
         }
 
         internal static void ResetCounts()
