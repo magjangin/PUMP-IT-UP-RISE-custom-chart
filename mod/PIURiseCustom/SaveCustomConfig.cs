@@ -195,10 +195,7 @@ LaneCoverDebug=0
 
                 bool utf8 = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
                 if (!utf8)
-                {
-                    try { Util.StrictUtf8.GetString(bytes); utf8 = true; }
-                    catch (DecoderFallbackException) { }
-                }
+                    utf8 = Util.TryDecodeUtf8Strict(bytes, out _);
 
                 string text = Util.DecodeSmart(bytes);
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
