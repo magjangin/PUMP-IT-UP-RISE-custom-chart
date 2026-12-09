@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.IO;
 using System.Text;
 using Il2Cpp;
@@ -164,13 +165,43 @@ namespace PIURiseCustom
             if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
                 return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
 
-            try { return StrictUtf8.GetString(bytes); }
-            catch (DecoderFallbackException) { }
+            if (TryDecodeUtf8Strict(bytes, out string utf8)) return utf8;
 
             if (TryDecodeCodePage(bytes, _cp949, out string s949)) return s949;
             if (TryDecodeCodePage(bytes, _cp932, out string s932)) return s932;
 
             return Encoding.Latin1.GetString(bytes);
+        }
+
+        /// <summary>
+        /// 엄격한 UTF-8 디코딩을 예외 없이 시도한다(v0.3.37). 예전엔 StrictUtf8.GetString이 던지는 DecoderFallbackException으로
+        /// UTF-8이 아님을 알아내, EUC-KR/Shift-JIS info.txt·BMS가 많은 팩은 부팅 스캔에서 파일마다 예외 1~2회를 치렀다.
+        /// Utf8.ToUtf16(replaceInvalidSequences: false)은 같은 규칙(잘못된 바이트·과잉 표현·서로게이트 거부)으로 상태 코드만 돌려준다.
+        /// </summary>
+        internal static bool TryDecodeUtf8Strict(byte[] bytes, out string result)
+        {
+            if (bytes.Length == 0)
+            {
+                result = string.Empty;
+                return true;
+            }
+            char[] rented = ArrayPool<char>.Shared.Rent(bytes.Length); // UTF-16 글자 수는 UTF-8 바이트 수를 넘지 않는다
+            try
+            {
+                var status = System.Text.Unicode.Utf8.ToUtf16(bytes, rented, out _, out int written,
+                    replaceInvalidSequences: false, isFinalBlock: true);
+                if (status == OperationStatus.Done)
+                {
+                    result = new string(rented, 0, written);
+                    return true;
+                }
+            }
+            finally
+            {
+                ArrayPool<char>.Shared.Return(rented);
+            }
+            result = null;
+            return false;
         }
 
         private static bool TryDecodeCodePage(byte[] bytes, Lazy<Encoding> lazyEnc, out string result)

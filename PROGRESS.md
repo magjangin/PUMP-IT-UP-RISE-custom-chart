@@ -65,6 +65,7 @@
 - [수정·빌드] 40. v0.3.34 14차 감사(오프라인 가드·오버레이) (2026-12-06) — 14차 감사(오프라인 가드·오버레이) — `OfflineStubPatches` 미등록 쓰기 동사 `NetCommand`도 `[OnlineGuard]` 보류·1회 경고(`setPlayerEquip` 제외, 1.6.0 enum 43종 대조 추가 보류 0개), `InGameOverlayUI` `JudgeTiming` 포인터 기반 판정 창 캐시. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·실기부팅] 41. v0.3.35 15차 감사(도구·스켈레톤·문서 최종 정합, 10회 연속 감사 완료) (2026-12-06) — 15차 감사(도구·문서) — `hooks.md` 업데이트 점검 신호 3종 추가, `release.ps1` 게시 후 DLL 에셋 검증·지난 노트 자동 정리, 스켈레톤 동시 로드 경고, `dead-ends.md` 보류 최적화 기록. 실기 부팅으로 66/66·사전 JIT 439개·v0.3.35 loaded·CheckTicket 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 42. v0.3.36 16차 감사(UCS 헤더 진단·Step 구성 방어·마라톤 배너 격리) (2026-12-09) — 16차 감사(차트·마라톤) — UCS 숫자 아닌 타이밍 헤더 경고, `BuildStep` Split/BPM/Delay 방어 검사, 마라톤 배너 생성 실패 시 정리·1회 경고·배너만 비활성. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드·대조] 43. v0.3.37 17차 감사(예외 없는 UTF-8 판별) (2026-12-09) — 17차 감사(인코딩) — `Util.DecodeSmart`·`config.txt` UTF-8 판별을 예외 대신 `Utf8.ToUtf16` 상태 코드로(오프라인 대조 불일치 0, 비UTF-8 판별 298ms→3.7ms). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
