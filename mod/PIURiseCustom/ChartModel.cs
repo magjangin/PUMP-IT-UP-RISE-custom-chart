@@ -101,6 +101,9 @@ namespace PIURiseCustom
             // 레인 수와 길이가 다른 행(손상·Mode 헤더 누락 등). BuildStep은 모자라면 빈 칸으로 채우고 넘치면 자르므로 동작은 같고,
             // 원인 진단을 위해 개수만 알린다(v0.3.28). :Mode=가 행 뒤에 와도 마지막 laneCount 기준이 아니라 읽던 시점 기준으로 센다.
             int badWidthRows = 0;
+            // 숫자로 읽을 수 없는 :BPM=/:Delay=/:Beat=/:Split= 값. 예전엔 조용히 무시돼 이전 블록 값으로 이어져 싱크가 어긋나도 원인을 알 수 없었다(v0.3.36).
+            int badHeaderValues = 0;
+            string firstBadHeader = null;
 
             foreach (string rawLine in lines)
             {
@@ -139,7 +142,19 @@ namespace PIURiseCustom
                         readingHeaders = true;
                     }
 
-                    if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out float fval) && float.IsFinite(fval))
+                    bool isTimingKey = key.Equals("BPM", StringComparison.OrdinalIgnoreCase)
+                        || key.Equals("Delay", StringComparison.OrdinalIgnoreCase)
+                        || key.Equals("Beat", StringComparison.OrdinalIgnoreCase)
+                        || key.Equals("Split", StringComparison.OrdinalIgnoreCase);
+                    if (!float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out float fval) || !float.IsFinite(fval))
+                    {
+                        if (isTimingKey)
+                        {
+                            badHeaderValues++;
+                            firstBadHeader ??= line;
+                        }
+                    }
+                    else
                     {
                         if (key.Equals("BPM", StringComparison.OrdinalIgnoreCase))
                             cur.Bpm = Math.Clamp(fval, 0.1f, 999f);
@@ -180,6 +195,8 @@ namespace PIURiseCustom
             var chart = new ParsedChart { LaneCount = laneCount, Blocks = blocks };
             if (capped)
                 chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 행 수가 상한 {MaxChartRows}행을 초과해 이후 행을 생략했습니다");
+            if (badHeaderValues > 0)
+                chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 숫자로 읽을 수 없는 타이밍 헤더 {badHeaderValues}개(첫 줄: '{firstBadHeader}') — 이전 블록 값을 그대로 씁니다(소수점은 '.', 예: :BPM=150.5)");
             if (badWidthRows > 0)
                 chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 레인 수({laneCount})와 길이가 다른 행 {badWidthRows}개 — 모자란 칸은 빈 칸, 넘치는 칸은 버립니다(:Mode= 헤더 확인)");
             return chart;
