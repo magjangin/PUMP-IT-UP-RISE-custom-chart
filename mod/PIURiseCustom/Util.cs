@@ -45,16 +45,21 @@ namespace PIURiseCustom
             catch { return false; }
         }, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
 
+        // 코드 페이지 디코더는 잘못된 바이트를 U+FFFD로 바꾸게 하고, 결과에 U+FFFD가 있으면 "이 인코딩이 아님"으로 본다(v0.3.38).
+        // 예전 ExceptionFallback은 Shift-JIS 파일마다 CP949 시도에서 예외를 던졌다. CP949·CP932 표에는 U+FFFD로 가는 정상 바이트열이 없어
+        // 판정이 같다(오프라인 대조: 무작위 40만 건 + 2바이트 전수 13만 건 + 실제 곡 파일, 판정·문자열 불일치 0).
+        private const char ReplacementChar = '\uFFFD';
+
         private static readonly Lazy<Encoding> _cp949 = new(() =>
         {
             _ = _codePagesRegistered.Value;
-            return Encoding.GetEncoding(949, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            return Encoding.GetEncoding(949, EncoderFallback.ReplacementFallback, new DecoderReplacementFallback(ReplacementChar.ToString()));
         }, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
 
         private static readonly Lazy<Encoding> _cp932 = new(() =>
         {
             _ = _codePagesRegistered.Value;
-            return Encoding.GetEncoding(932, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            return Encoding.GetEncoding(932, EncoderFallback.ReplacementFallback, new DecoderReplacementFallback(ReplacementChar.ToString()));
         }, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
 
         internal static byte[] ReadAllBytesShared(string path)
@@ -208,11 +213,15 @@ namespace PIURiseCustom
         {
             try
             {
-                var enc = lazyEnc.Value;
+                var enc = lazyEnc.Value; // 코드 페이지 공급자를 못 쓰면 여기서 던진다(Lazy가 예외를 캐시)
                 if (enc != null)
                 {
-                    result = enc.GetString(bytes);
-                    return true;
+                    string s = enc.GetString(bytes);
+                    if (s.IndexOf(ReplacementChar) < 0)
+                    {
+                        result = s;
+                        return true;
+                    }
                 }
             }
             catch { }
