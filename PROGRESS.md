@@ -68,6 +68,7 @@
 - [수정·빌드·대조] 43. v0.3.37 17차 감사(예외 없는 UTF-8 판별) (2026-12-09) — 17차 감사(인코딩) — `Util.DecodeSmart`·`config.txt` UTF-8 판별을 예외 대신 `Utf8.ToUtf16` 상태 코드로(오프라인 대조 불일치 0, 비UTF-8 판별 298ms→3.7ms). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·대조] 44. v0.3.38 18차 감사(예외 없는 CP949/CP932 판별) (2026-12-09) — 18차 감사(인코딩) — 코드 페이지 디코더를 U+FFFD 치환 판정으로 바꿔 Shift-JIS 파일의 CP949 시도 예외 제거(오프라인 대조 531,076건 불일치 0, 4,548ms→123ms). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 45. v0.3.39 19차 감사(JUDGE 열거형 순서 점검) (2026-12-09) — 19차 감사(업데이트 내성) — 부팅 때 interop `JUDGE` 0~4 이름을 1.6.0 기준과 대조해 순서가 밀리면 경고(판정 집계·AutoPlay 보호), `hooks.md` §5 신호 추가. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [문서·빌드·실기부팅] 46. v0.3.40 20차 감사(설계 근거·실기 부팅 기록) (2026-12-09) — 20차 감사(문서) — `rationale.md` 예외 없는 인코딩 판별·열거형 이름 대조 근거 추가. v0.3.39 실기 부팅으로 66/66·사전 JIT 441개·JUDGE 점검 통과·CheckTicket 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
