@@ -30,6 +30,8 @@ namespace PIURiseCustom
         private static int _lastBannerPlayed = -1;
         private static int _lastBannerTotal = -1;
         private static int _lastBannerTenths = -2;
+        // 배너 생성이 한 번 실패하면(UI API 변경 등) 반쯤 만든 객체를 지우고 이번 실행 동안 배너만 끈다. 키 입력·자동 진행은 계속 동작(v0.3.36)
+        private static bool _bannerDisabled;
 
         public static void OnCustomSongStarted(string songId)
         {
@@ -242,6 +244,8 @@ namespace PIURiseCustom
 
         private static void UpdateBannerUI()
         {
+            if (_bannerDisabled)
+                return;
             if (!HasRemainingCustomSongs())
             {
                 DestroyBanner();
@@ -323,18 +327,20 @@ namespace PIURiseCustom
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // 예전엔 조용히 삼켜, 생성 도중 실패하면 반쯤 만든 캔버스가 남고 매 프레임 같은 예외를 되풀이할 수 있었다
+                _bannerDisabled = true;
+                DestroyBanner();
+                Mod.Log?.Warning($"[Marathon] 진행 배너를 만들 수 없어 배너만 끕니다(Enter/Esc·자동 진행은 동작): {ex.GetType().Name}: {ex.Message}");
+            }
         }
 
         [HarmonyPatch(typeof(ResultUI), "DoEscape")]
         internal static class ResultUI_DoEscape_Marathon_Patch
         {
-            private static bool Prefix()
-            {
-                if (_transitionTriggered)
-                    return false;
-                return true;
-            }
+            // 관문 Prefix: 정적 bool만 읽어 예외가 날 수 없지만, 불변 규칙대로 결과를 명시한다(전환 중 Esc만 막음)
+            private static bool Prefix() => !_transitionTriggered;
         }
 
         [HarmonyPatch(typeof(ResultUI), nameof(ResultUI.OnShow), typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]

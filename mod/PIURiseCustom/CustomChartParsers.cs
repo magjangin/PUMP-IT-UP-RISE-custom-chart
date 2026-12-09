@@ -224,17 +224,21 @@ namespace PIURiseCustom
             for (int bi = 0; bi < blocks.Count; bi++)
             {
                 var b = blocks[bi];
-                float msPerLine = 60000f / Math.Max(0.001f, (b.Split * b.Bpm));
-                float startMs = curTimeMs + b.DelayMs;
+                // ChartModel이 Split≥1·BPM 유한값으로 고정하지만, 파서가 바뀌어도 0 나누기·NaN 시각이 게임으로 넘어가지 않게 한 번 더 막는다(v0.3.36)
+                int split = Math.Max(1, b.Split);
+                float bpm = float.IsFinite(b.Bpm) ? b.Bpm : 120f;
+                float delayMs = float.IsFinite(b.DelayMs) ? b.DelayMs : 0f;
+                float msPerLine = 60000f / Math.Max(0.001f, split * bpm);
+                float startMs = curTimeMs + delayMs;
 
                 var div = new Div
                 {
                     msStart = startMs,
                     _BPM = msPerLine, // StepLoader.LoadUserStep 규약: +0x14 필드에 msPerLine 저장
-                    BeatPerLine = 1f / b.Split,
-                    _msGap = b.DelayMs / (b.Split * msPerLine),
+                    BeatPerLine = 1f / split,
+                    _msGap = delayMs / (split * msPerLine),
                     Speed = 1f,
-                    nBeatSplit = (byte)Math.Clamp(b.Split, 1, 255),
+                    nBeatSplit = (byte)Math.Clamp(split, 1, 255),
                     nBeatPerMeasure = (byte)Math.Clamp(b.Beat, 1, 255),
                     bmFlags = 0,
                     nLine = b.Rows.Count

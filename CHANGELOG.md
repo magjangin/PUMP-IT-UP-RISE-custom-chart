@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.36] - 2026-12-09
+
+### 차트 진단 (`ChartModel.cs`)
+- **UCS 타이밍 헤더 오류 경고**: `:BPM=`·`:Delay=`·`:Beat=`·`:Split=` 값이 숫자가 아니면(쉼표 소수점, 글자 섞임) 예전엔 조용히 무시되고 이전 블록 값으로 이어져 싱크만 어긋났습니다. 이제 개수와 첫 줄을 `[UCS Parser] … 숫자로 읽을 수 없는 타이밍 헤더` 경고로 한 번 알립니다. 변환 결과는 같습니다.
+
+### 업데이트 내성 (`CustomChartParsers.cs`)
+- `BuildStep`이 블록의 `Split`·BPM·Delay를 한 번 더 검사해(Split≥1, 유한값), 파서가 바뀌어도 0 나누기나 NaN 시각이 게임 `Step_t`로 넘어가지 않게 했습니다. 현재 파서 출력에서는 결과가 같습니다.
+
+### 마라톤 (`CustomMarathonPatches.cs`)
+- **배너 생성 실패 격리**: 결과창 진행 배너 생성이 실패하면 예전엔 예외를 조용히 삼켜 반쯤 만든 캔버스가 남을 수 있었습니다. 이제 객체를 지우고 경고 1회 후 이번 실행 동안 배너만 끕니다. Enter/Esc와 자동 진행 타이머는 그대로 동작합니다.
+- `ResultUI.DoEscape` 관문 Prefix를 한 줄 식으로 정리했습니다(동작 동일).
+
+### 문서
+- README 문제 해결 표에 UCS 타이밍 헤더 경고 행을 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.35] - 2026-12-06
 
 ### 업데이트 점검 문서화 (`docs/hooks.md`)
