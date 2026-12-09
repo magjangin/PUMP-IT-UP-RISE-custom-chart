@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.37] - 2026-12-09
+
+### 부팅 병목 해결 (`Util.cs`, `SaveCustomConfig.cs`)
+- **예외 없는 UTF-8 판별**: 텍스트 인코딩 자동 판별이 UTF-8이 아님을 `DecoderFallbackException`으로 알아내, EUC-KR/Shift-JIS로 저장된 `info.txt`·BMS가 많은 팩은 부팅 스캔에서 파일마다 예외를 치렀습니다. 이제 `Utf8.ToUtf16(replaceInvalidSequences: false)`의 상태 코드로 같은 규칙(잘못된 바이트·과잉 표현·서로게이트 거부)을 판별하고, 디코딩 버퍼는 `ArrayPool`에서 빌립니다. `config.txt` 인코딩 확인도 같은 헬퍼를 씁니다.
+- 오프라인 대조(실제 곡 파일 + 경계 사례 8건 + 무작위 바이트 20,000건): 판별 결과·디코딩 문자열 불일치 0건, 비UTF-8 17,868건 기준 판별 시간 298ms → 3.7ms.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.36] - 2026-12-09
 
 ### 차트 진단 (`ChartModel.cs`)
