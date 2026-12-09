@@ -42,7 +42,7 @@ JUDGE 열거형: 0 Perfect, 1 Great, 2 Good, 3 Bad, 4 Miss (src_dummy\PIUMobileS
 | `SteamManager.CheckAllDLCStatus()` | 0x7DB090 | 시그니처만 | DLC 소유 확인 |
 | `SteamManager.IsDLCInstalled(uint appID)` | 0x7DBA90 | 시그니처만 | DLC 설치 확인 |
 
-## 4. PIURiseCustom v0.3.38 실제 패치 목록 (속성 기반 66개 + 동적 2개)
+## 4. PIURiseCustom v0.3.39 실제 패치 목록 (속성 기반 66개 + 동적 2개)
 
 v0.3.2는 63개(2026-11-23 실기 부팅 63/63), v0.3.3은 61개, v0.3.4도 61개, v0.3.5는 로그 전용 `PlayBase.GetScoreAndAccuracy` 훅(값 형식 반환 → 박싱 크래시 위험, 호출 0회)을 빼서 60개, v0.3.9는 Steam 초기화·DLC 소유 처리 훅 5개를 더해 65개(v0.3.19까지 같음), v0.3.20은 `PlayerData.TrimMainLog` 가드 1개를 더해 **66개**다. v0.3.3부터 노트 비주얼 `LateUpdate` 훅 2개는 `SafePatcher` 집계에서 빠지고, 비주얼 기능이 하나라도 켜졌을 때만 `MainStage.Start`에서 붙는다(`NoteVisualPatches.LateUpdateHooks.Sync`).
 
@@ -84,6 +84,7 @@ RVA 대신 **이름**으로 걸린다. 게임 업데이트 후 `[Patch] … 실�
    - `[Patch] 적용 실패 … 대상 메서드 0개` 경고(v0.3.26) — `TargetMethod`가 업데이트 후 아무 메서드도 찾지 못함(코루틴·중첩 타입 이름 변경 등). 예전엔 성공으로 집계되던 경우다
    - `[CustomChannel] 게임이 채널 값 99을(를) 정의하고 있어 …` 경고(v0.3.32) — 게임에 새 채널이 생김. CUSTOM 탭은 다른 값으로 자동 이동하므로 동작은 유지되지만 채널 목록을 확인할 것
    - `[OnlineGuard] 목록에 없는 쓰기 명령 …` 경고(v0.3.34) — 새 `NetCommand`가 생김. 결과 전송이면 `OfflineStubPatches.IsResultSubmission`·`BuildStubResponse` 목록에, 아니면 예외 목록에 넣을 것
+   - `[Build] JUDGE 열거형 순서가 검증 빌드와 다릅니다 …` 경고(v0.3.39) — 판정 값이 밀림. `Mod.ExpectedJudgeNames`, `Mod.JudgeCounts` 인덱스, `GameplayOptionPatches`의 `(JUDGE)0` 주입, 오버레이 판정 표시를 새 값에 맞출 것
    - 비주얼 기능을 켠 곡에서 `[NoteVisual] … 찾지 못해` / `… 실패` 경고 (동적 훅)
 4. 실패 클래스를 §4 표에서 찾아 대상 메서드를 새 덤프(`il2cpp_dump`, ModdingSupportTool `search_reference`)에서 다시 찾는다. 이름이 바뀌었으면 패치 속성만 고치면 된다
 5. `dotnet build … -c Release` — interop 시그니처가 바뀐 메서드는 컴파일 오류로 드러난다 (interop 미생성이면 `CheckGameReferences`가 원인 메시지를 낸다)
