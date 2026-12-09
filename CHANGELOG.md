@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.40] - 2026-12-09
+
+### 인수인계 문서
+- `rationale.md`: 인코딩 판별을 예외 없이 하는 이유와 U+FFFD 판정의 전제(새 코드 페이지를 넣을 때 확인할 것, v0.3.37~v0.3.38), 열거형 값을 이름으로 대조하는 이유(숫자로 컴파일된 상수는 패치 적용·사전 JIT으로 못 잡음, v0.3.39)를 추가했습니다.
+- `verification-history.md`: v0.3.39 실기 부팅 결과(66/66, 사전 JIT 441개, `JUDGE` 점검 경고 없음, `CheckTicket` 가로챔)와, 부팅 로그의 `[Il2CppInterop] Class::Init signatures have been exhausted` 경고가 첫 실행부터 나오던 메시지임을 기록했습니다.
+
+### 검증
+- 실기 부팅(독립 사본 1.6.0, `OfflineMode=1`, v0.3.39 DLL): `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과 — 메서드 441개`, `CheckTicket 가로챔`, `JUDGE` 열거형 점검 통과.
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`). 코드 변경은 버전 번호뿐입니다.
+
 ## [0.3.39] - 2026-12-09
 
 ### 업데이트 내성 강화 (`Mod.cs`)
