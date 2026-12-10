@@ -39,12 +39,24 @@ namespace PIURiseCustom
         private static Sprite _customLabelSelected;
         private static Sprite _customLabelUnselected;
 
+        private static readonly string[][] CustomWordGlyphs =
+        {
+            new[] { "01110", "10001", "10000", "10000", "10000", "10001", "01110" }, // C
+            new[] { "10001", "10001", "10001", "10001", "10001", "10001", "01110" }, // U
+            new[] { "01111", "10000", "10000", "01110", "00001", "00001", "11110" }, // S
+            new[] { "11111", "00100", "00100", "00100", "00100", "00100", "00100" }, // T
+            new[] { "01110", "10001", "10001", "10001", "10001", "10001", "01110" }, // O
+            new[] { "10001", "11011", "10101", "10101", "10001", "10001", "10001" }  // M
+        };
+
         private static bool IsSpriteAlive(Sprite spr) => spr != null && spr.texture != null;
 
         private static Sprite GetCustomChannelSprite(bool selected)
         {
-            if (selected && IsSpriteAlive(_customLabelSelected)) return _customLabelSelected;
-            if (!selected && IsSpriteAlive(_customLabelUnselected)) return _customLabelUnselected;
+            Sprite cached = selected ? _customLabelSelected : _customLabelUnselected;
+            if (IsSpriteAlive(cached)) return cached;
+            if (cached != null)
+                UnityEngine.Object.Destroy(cached);
 
             // 5x7 비트맵 폰트로 "CUSTOM" 텍스트 텍스처 생성 (256x64, 투명 배경)
             const int w = 256;
@@ -57,13 +69,7 @@ namespace PIURiseCustom
                 : new Color32(210, 225, 245, 235);
             Color32 shadow = new Color32(0, 0, 0, 160);
 
-            string[] glyphsC = { "01110", "10001", "10000", "10000", "10000", "10001", "01110" };
-            string[] glyphsU = { "10001", "10001", "10001", "10001", "10001", "10001", "01110" };
-            string[] glyphsS = { "01111", "10000", "10000", "01110", "00001", "00001", "11110" };
-            string[] glyphsT = { "11111", "00100", "00100", "00100", "00100", "00100", "00100" };
-            string[] glyphsO = { "01110", "10001", "10001", "10001", "10001", "10001", "01110" };
-            string[] glyphsM = { "10001", "11011", "10101", "10101", "10001", "10001", "10001" };
-            string[][] word = { glyphsC, glyphsU, glyphsS, glyphsT, glyphsO, glyphsM };
+            string[][] word = CustomWordGlyphs;
 
             int scale = 5;
             int charW = 5 * scale;
@@ -276,7 +282,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[CustomChannel] UpdateChannelSprite 오류: {ex.Message}");
+                    Mod.Log?.Warning($"[CustomChannel] UpdateChannelSprite 오류: {ex.Message}");
                 }
 
                 return false;
@@ -308,7 +314,10 @@ namespace PIURiseCustom
                         imgC.preserveAspect = true;
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Mod.Log?.Warning($"[CustomChannel] StartSelectedChannelAni 오류: {ex.Message}");
+                }
             }
         }
     }
