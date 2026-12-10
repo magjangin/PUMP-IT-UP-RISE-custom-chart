@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.45] - 2026-12-10
+
+### 팩 스캐너 (`CustomPackManager.cs`)
+- 이미지 헤더 크기 읽기(`TryReadImageDimensions`)가 JPEG 프레임 시작 마커를 SOF0~SOF2(`C0`~`C2`)만 봤습니다. 무손실·계층·산술 부호화 JPEG(`C3`, `C5`~`C7`, `C9`~`CB`, `CD`~`CF`)는 크기를 못 읽어 16:9 로딩 썸네일 후보와 자켓 크기 판정(`SongTableInjectorPatches`)에서 빠졌습니다. 이제 `DHT(C4)`·`JPG(C8)`·`DAC(CC)`를 뺀 모든 SOFn을 읽습니다(배치는 모두 정밀도 1 + 높이 2 + 너비 2바이트).
+
+### 검증
+- 오프라인 대조: Pillow로 만든 JPEG 60개(5가지 크기 × 기본·프로그레시브·최적화·EXIF·70KB ICC, 그리고 기본 파일의 SOF 마커를 7종으로 바꾼 35개)를 기존·수정 함수로 읽어 기대 크기와 비교 — 기존 25/60, 수정 60/60, 기존에 맞던 25개는 결과 동일.
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.44] - 2026-12-10
 
 ### 설정 (`SaveCustomConfig.cs`)
