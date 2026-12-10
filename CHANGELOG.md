@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.59] - 2026-12-10
+
+### 성능 · 안전성 (`ChartModel.cs`, 39차 감사)
+- `ParseBms`의 `#WAVxx` 홀드 키음 판별에서 매 줄마다 `ToLowerInvariant`/`Replace`로 4개 이상 문자열을 할당하던 부분을 `stackalloc` + `ReadOnlySpan<char>` 기반 `ClassifyHoldWav`로 대체해 키음 수가 많은 BMS 파싱 시 힙 할당을 대폭 줄였습니다.
+- `ParseUcs` 헤더 키/값 파싱 및 `ParseBms` `#BPM` 값 파싱에 `ReadOnlySpan<char>` 슬라이스를 적용하고, `ParsedChart.TotalRows`와 행 루프에 `null` 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.58] - 2026-12-10
 
 ### 안전성 · 할당 최적화 (`SaveCustomConfig.cs`, 38차 감사)
