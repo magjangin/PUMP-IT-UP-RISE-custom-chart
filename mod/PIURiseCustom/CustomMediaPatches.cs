@@ -157,6 +157,8 @@ namespace PIURiseCustom
 
         private static string FileUrl(string path)
         {
+            if (string.IsNullOrEmpty(path))
+                return string.Empty;
             if (!_fileUrlCache.TryGetValue(path, out string url))
             {
                 if (_fileUrlCache.Count >= 128)
@@ -231,13 +233,13 @@ namespace PIURiseCustom
                         songId = SongTableInjectorPatches.TemplateOfficialSongId;
                         lv = SongTableInjectorPatches.TemplateOfficialLevel;
                         playType = SongTableInjectorPatches.TemplateOfficialPlayType;
-                        Mod.Log.Msg($"[CustomChart] 독립 곡 {effectiveSongId} → 템플릿({songId} {playType} Lv.{lv}) 경유 로드");
+                        Mod.Log?.Msg($"[CustomChart] 독립 곡 {effectiveSongId} → 템플릿({songId} {playType} Lv.{lv}) 경유 로드");
                     }
                 }
                 catch (Exception ex)
                 {
                     _pendingCustomPack = null;
-                    Mod.Log.Warning($"[CustomChart] LoadStep 전처리 오류(원본 경로로 진행): {ex.Message}");
+                    Mod.Log?.Warning($"[CustomChart] LoadStep 전처리 오류(원본 경로로 진행): {ex.Message}");
                 }
             }
         }
@@ -269,12 +271,12 @@ namespace PIURiseCustom
                         int lanes = GetCurrentPlayType().Equals("Single", StringComparison.OrdinalIgnoreCase) ? 5 : 10;
                         float bpm = float.TryParse(pack.BpmText, System.Globalization.NumberStyles.Float,
                             System.Globalization.CultureInfo.InvariantCulture, out float b) && float.IsFinite(b) && b > 0 ? b : 120f;
-                        Mod.Log.Msg($"[CustomChart] '{pack.Title}' 차트 없음(뼈대 테스트 모드) → 노트 0개 빈 차트 주입 ({lanes}키, BPM {bpm})");
+                        Mod.Log?.Msg($"[CustomChart] '{pack.Title}' 차트 없음(뼈대 테스트 모드) → 노트 0개 빈 차트 주입 ({lanes}키, BPM {bpm})");
                         parsed = CustomChartParsers.CreateEmptyStep(lanes, bpm, 300f);
                     }
                     else
                     {
-                        Mod.Log.Msg($"[CustomChart] '{pack.Title}' 차트 주입 시작: {Path.GetFileName(pack.ChartPath)}");
+                        Mod.Log?.Msg($"[CustomChart] '{pack.Title}' 차트 주입 시작: {Path.GetFileName(pack.ChartPath)}");
                         parsed = CustomChartParsers.LoadFromFile(pack.ChartPath, ModConfig.CustomChartOffsetMs?.Value ?? 0f);
                     }
 
@@ -285,11 +287,11 @@ namespace PIURiseCustom
                     orig.pBlock = parsed.pBlock;
 
                     __instance.InitData();
-                    Mod.Log.Msg($"[CustomChart] 주입 성공 (레인={orig.nNote}, 블록={orig.nBlock}, pParam 보존됨)");
+                    Mod.Log?.Msg($"[CustomChart] 주입 성공 (레인={orig.nNote}, 블록={orig.nBlock}, pParam 보존됨)");
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Error($"[CustomChart] 파싱/주입 실패 → 원본 차트 유지: {ex}");
+                    Mod.Log?.Error($"[CustomChart] 파싱/주입 실패 → 원본 차트 유지: {ex}");
                 }
             }
         }
@@ -338,16 +340,16 @@ namespace PIURiseCustom
                     }
                     double fmodMs = sw.Elapsed.TotalMilliseconds;
 
-                    Mod.Log.Msg($"[CustomBGM] '{pack.Title}' 오디오 주입: {Path.GetFileName(audioPath)} (prefix={prefix}, song={name}) — {source}, FMOD 열기({mode}) {fmodMs:0.0}ms");
+                    Mod.Log?.Msg($"[CustomBGM] '{pack.Title}' 오디오 주입: {Path.GetFileName(audioPath)} (prefix={prefix}, song={name}) — {source}, FMOD 열기({mode}) {fmodMs:0.0}ms");
                     // 게임 콜백 예외는 따로 잡는다(v0.3.14). 예전엔 아래 catch로 떨어져 return true → 원본 LoadMusicSound가
                     // 이미 올린 커스텀 음원을 템플릿(공식 곡) 음원으로 다시 덮어쓰고 콜백을 한 번 더 불렀다.
                     try { callback?.Invoke(); }
-                    catch (Exception cbEx) { Mod.Log.Warning($"[CustomBGM] 로드 완료 콜백 처리 중 예외(커스텀 음원 유지): {cbEx.Message}"); }
+                    catch (Exception cbEx) { Mod.Log?.Warning($"[CustomBGM] 로드 완료 콜백 처리 중 예외(커스텀 음원 유지): {cbEx.Message}"); }
                     return false;
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Error($"[CustomBGM] 로드 실패 → 원본 오디오로 폴백: {ex}");
+                    Mod.Log?.Error($"[CustomBGM] 로드 실패 → 원본 오디오로 폴백: {ex}");
                     return true;
                 }
             }
@@ -359,7 +361,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(BGAPlayer __instance, string name)
             {
-                if (!ModConfig.CustomEnabled.Value || __instance == null)
+                if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                     return true;
 
                 try
@@ -385,7 +387,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(BGAPlayer __instance, string name)
             {
-                if (!ModConfig.CustomEnabled.Value || __instance == null)
+                if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                     return true;
 
                 try
@@ -397,7 +399,7 @@ namespace PIURiseCustom
                     var vp = __instance._BGAPlayer;
                     if (vp == null)
                     {
-                        Mod.Log.Warning("[CustomBGA] _BGAPlayer가 null → 원본으로 폴백");
+                        Mod.Log?.Warning("[CustomBGA] _BGAPlayer가 null → 원본으로 폴백");
                         return true;
                     }
 
@@ -408,7 +410,7 @@ namespace PIURiseCustom
                     vp.url = fileUrl;
                     // MP4 자체 오디오 트랙을 꺼서 FMOD BGM(music.ogg)과 소리가 겹치지 않도록 차단
                     vp.audioOutputMode = VideoAudioOutputMode.None;
-                    Mod.Log.Msg($"[CustomBGA] '{pack.Title}' 직접 스트리밍 주입 (영상 음소거): {fileUrl}");
+                    Mod.Log?.Msg($"[CustomBGA] '{pack.Title}' 직접 스트리밍 주입 (영상 음소거): {fileUrl}");
 
                     bool handled = false;
                     _bgaHandlers.Detach();
@@ -417,27 +419,27 @@ namespace PIURiseCustom
                         {
                             if (handled) return;
                             handled = true;
-                            Mod.Log.Warning($"[CustomBGA] VideoPlayer 오류: {msg}");
+                            Mod.Log?.Warning($"[CustomBGA] VideoPlayer 오류: {msg}");
                             // 네이티브 이벤트에서 불리는 관리 델리게이트라 예외가 새면 Il2CppInterop이 삼키거나 스택만 찍는다 → 직접 남긴다
                             try
                             {
                                 if (__instance != null)
                                     __instance.OnVideoError(s, msg);
                             }
-                            catch (Exception ex) { Mod.Log.Warning($"[CustomBGA] OnVideoError 처리 중 예외: {ex.Message}"); }
+                            catch (Exception ex) { Mod.Log?.Warning($"[CustomBGA] OnVideoError 처리 중 예외: {ex.Message}"); }
                         }));
                     var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
                         new Action<VideoPlayer>(s =>
                         {
                             if (handled) return;
                             handled = true;
-                            Mod.Log.Msg($"[CustomBGA] VideoPlayer 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
+                            Mod.Log?.Msg($"[CustomBGA] VideoPlayer 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
                             try
                             {
                                 if (__instance != null)
                                     __instance.OnBGAPrepared(s);
                             }
-                            catch (Exception ex) { Mod.Log.Warning($"[CustomBGA] OnBGAPrepared 처리 중 예외: {ex.Message}"); }
+                            catch (Exception ex) { Mod.Log?.Warning($"[CustomBGA] OnBGAPrepared 처리 중 예외: {ex.Message}"); }
                         }));
                     vp.add_errorReceived(onError);
                     vp.add_prepareCompleted(onPrepared);
@@ -450,7 +452,7 @@ namespace PIURiseCustom
                 catch (Exception ex)
                 {
                     _bgaHandlers.Detach();
-                    Mod.Log.Error($"[CustomBGA] 로드 실패 → 원본 BGA로 폴백: {ex}");
+                    Mod.Log?.Error($"[CustomBGA] 로드 실패 → 원본 BGA로 폴백: {ex}");
                     return true;
                 }
             }
@@ -463,7 +465,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(string __0, ref bool __result)
             {
-                if (!ModConfig.CustomEnabled.Value || string.IsNullOrEmpty(__0))
+                if (ModConfig.CustomEnabled?.Value != true || string.IsNullOrEmpty(__0))
                     return true;
 
                 try
@@ -491,7 +493,7 @@ namespace PIURiseCustom
         {
             private static bool Prefix(EyeCatchUI __instance, string index)
             {
-                if (!ModConfig.CustomEnabled.Value || __instance == null)
+                if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                     return true;
 
                 try
@@ -518,7 +520,7 @@ namespace PIURiseCustom
                     var vp = __instance.player;
                     if (vp == null)
                     {
-                        Mod.Log.Warning("[PreviewBGA] EyeCatchUI.player가 null → 원본으로 폴백");
+                        Mod.Log?.Warning("[PreviewBGA] EyeCatchUI.player가 null → 원본으로 폴백");
                         return true;
                     }
 
@@ -533,7 +535,7 @@ namespace PIURiseCustom
                         vp.audioOutputMode = VideoAudioOutputMode.None;
                         __instance._isVideoLoaded = true;
                         if (!vp.isPlaying) vp.Play();
-                        Mod.Log.Msg($"[PreviewBGA] '{pack.Title}' 이미 준비된 프리뷰 영상 재사용 (Prepare 생략)");
+                        Mod.Log?.Msg($"[PreviewBGA] '{pack.Title}' 이미 준비된 프리뷰 영상 재사용 (Prepare 생략)");
                         return false;
                     }
 
@@ -553,20 +555,20 @@ namespace PIURiseCustom
                         {
                             if (handled) return;
                             handled = true;
-                            Mod.Log.Warning($"[PreviewBGA] VideoPlayer 오류 → 음악만 재생 진행: {msg}");
+                            Mod.Log?.Warning($"[PreviewBGA] VideoPlayer 오류 → 음악만 재생 진행: {msg}");
                             try
                             {
                                 if (__instance != null)
                                     __instance._isVideoLoaded = true;
                             }
-                            catch (Exception ex) { Mod.Log.Warning($"[PreviewBGA] 오류 콜백 처리 중 예외: {ex.Message}"); }
+                            catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 오류 콜백 처리 중 예외: {ex.Message}"); }
                         }));
                     var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
                         new Action<VideoPlayer>(s =>
                         {
                             if (handled) return;
                             handled = true;
-                            Mod.Log.Msg($"[PreviewBGA] 프리뷰 영상 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
+                            Mod.Log?.Msg($"[PreviewBGA] 프리뷰 영상 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
                             try
                             {
                                 if (__instance != null)
@@ -574,7 +576,7 @@ namespace PIURiseCustom
                                 if (s != null)
                                     s.Play();
                             }
-                            catch (Exception ex) { Mod.Log.Warning($"[PreviewBGA] 준비 콜백 처리 중 예외: {ex.Message}"); }
+                            catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 준비 콜백 처리 중 예외: {ex.Message}"); }
                         }));
                     vp.add_errorReceived(onError);
                     vp.add_prepareCompleted(onPrepared);
@@ -583,13 +585,13 @@ namespace PIURiseCustom
                     _previewHandlers.Prepared = onPrepared;
 
                     vp.Prepare();
-                    Mod.Log.Msg($"[PreviewBGA] '{pack.Title}' 선곡 프리뷰 BGA 주입: {Path.GetFileName(pack.BgaPath)}");
+                    Mod.Log?.Msg($"[PreviewBGA] '{pack.Title}' 선곡 프리뷰 BGA 주입: {Path.GetFileName(pack.BgaPath)}");
                     return false;
                 }
                 catch (Exception ex)
                 {
                     _previewHandlers.Detach();
-                    Mod.Log.Warning($"[PreviewBGA] 로드 실패: {ex.Message}");
+                    Mod.Log?.Warning($"[PreviewBGA] 로드 실패: {ex.Message}");
                     return true;
                 }
             }
@@ -603,7 +605,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || content is null)
+                    if (ModConfig.CustomEnabled?.Value != true || content is null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(content.Song));
