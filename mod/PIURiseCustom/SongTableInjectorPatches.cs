@@ -31,7 +31,7 @@ namespace PIURiseCustom
 
         private static void InjectIntoTable(Il2CppSystem.Collections.Generic.Dictionary<string, Song> table, string tableName, bool isMainTable)
         {
-            if (!ModConfig.CustomEnabled.Value || table == null)
+            if (ModConfig.CustomEnabled?.Value != true || table == null)
                 return;
 
             var songs = CustomPackManager.CatalogSongs;
@@ -66,14 +66,10 @@ namespace PIURiseCustom
                 {
                     unlocked = candidate.LockValue == 0;
                     var levels = candidate.Levels;
-                    if (levels != null && levels.ContainsKey(Song.STEP.Single))
+                    if (levels != null && levels.TryGetValue(Song.STEP.Single, out var sList) && sList != null && sList.Count > 0)
                     {
-                        var sList = levels[Song.STEP.Single];
-                        if (sList != null && sList.Count > 0)
-                        {
-                            hasSingle = true;
-                            firstSingleLv = sList[0];
-                        }
+                        hasSingle = true;
+                        firstSingleLv = sList[0];
                     }
                 }
                 catch { }
@@ -204,17 +200,20 @@ namespace PIURiseCustom
 
             private static void Postfix(Mk2SongLoader __instance)
             {
+                if (__instance == null) return;
                 try
                 {
                     int total = __instance._contents != null ? __instance._contents.Count : -1;
-                    int allTunes = (__instance._channelCache != null && __instance._channelCache.ContainsKey(Il2CppPIUUtil.CommonEnums.Channel.ALLTUNES))
-                        ? __instance._channelCache[Il2CppPIUUtil.CommonEnums.Channel.ALLTUNES].Count
+                    int allTunes = (__instance._channelCache != null &&
+                                    __instance._channelCache.TryGetValue(Il2CppPIUUtil.CommonEnums.Channel.ALLTUNES, out var allList) &&
+                                    allList != null)
+                        ? allList.Count
                         : -1;
-                    Mod.Log.Msg($"[SongInjector] CacheSongTable 완료: _contents={total}, ALLTUNES={allTunes}");
+                    Mod.Log?.Msg($"[SongInjector] CacheSongTable 완료: _contents={total}, ALLTUNES={allTunes}");
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[SongInjector] CacheSongTable 진단 로그 오류: {ex.Message}");
+                    Mod.Log?.Warning($"[SongInjector] CacheSongTable 진단 로그 오류: {ex.Message}");
                 }
             }
         }
@@ -253,7 +252,7 @@ namespace PIURiseCustom
         /// <summary>부팅 때: 목록에 나올 커스텀 곡 자켓을 백그라운드에서 미리 푼다(메인 스레드 전용 호출).</summary>
         internal static void PrefetchCatalogJackets()
         {
-            if (!ModConfig.CustomEnabled.Value || !ModConfig.BackgroundImageDecode.Value)
+            if (ModConfig.CustomEnabled?.Value != true || ModConfig.BackgroundImageDecode?.Value != true)
                 return;
             int started = 0;
             foreach (var p in CustomPackManager.CatalogSongs)
@@ -265,7 +264,7 @@ namespace PIURiseCustom
         /// <summary>선곡 커서가 곡에 올라갔을 때: 곡 시작 때 쓸 로딩 썸네일을 미리 푼다. 직전 곡의 안 쓴 결과는 버린다.</summary>
         internal static void PrefetchHoverImage(string path)
         {
-            if (!ModConfig.BackgroundImageDecode.Value || string.IsNullOrEmpty(path))
+            if (ModConfig.BackgroundImageDecode?.Value != true || string.IsNullOrEmpty(path))
                 return;
             if (_hoverPrefetchPath != null && !string.Equals(_hoverPrefetchPath, path, StringComparison.OrdinalIgnoreCase))
                 TakePending(_hoverPrefetchPath); // 버린다(작업이 끝나면 결과는 GC가 거둔다)
@@ -359,6 +358,10 @@ namespace PIURiseCustom
                 {
                     if (cached != null && cached.texture != null)
                         return cached;
+                    if (cached != null)
+                    {
+                        try { UnityEngine.Object.Destroy(cached); } catch { }
+                    }
                     _jacketCache.Remove(jacketPath);
                 }
                 if (_jacketFailed.Contains(jacketPath))
@@ -603,9 +606,10 @@ namespace PIURiseCustom
                 {
                     var db = PIUDataBase.Instance;
                     var pd = PlayerData.Instance;
-                    if (db != null && pd != null && db.songTable != null && db.songTable.ContainsKey(__state.OrigSongId))
+                    if (db != null && pd != null && db.songTable != null &&
+                        db.songTable.TryGetValue(__state.OrigSongId, out var origSong) && origSong != null)
                     {
-                        pd.Song = db.songTable[__state.OrigSongId];
+                        pd.Song = origSong;
                         pd.SelectedLevel = __state.OrigLevel;
 
                         var pack = CustomPackManager.ResolveBySongId(__state.OrigSongId);
