@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.68] - 2026-12-10
+
+### 안전성 · 성능 (`SongTableInjectorPatches.cs`, 48차 감사)
+- `InjectIntoTable`, `Mk2SongLoader_CacheSongTable_Patch.Postfix`, `MainStation_GAMESTART_Patch.Postfix`에서 IL2CPP 딕셔너리 `ContainsKey` + 인덱서 2회 조회를 `TryGetValue` 1회와 null 가드로 통합했습니다.
+- `LoadOrGetJacket`에서 텍스처가 회수된 캐시 스프라이트(`cached != null && cached.texture == null`)를 제거할 때 고아 `Sprite` 래퍼를 `UnityEngine.Object.Destroy`로 정리하도록 보강했습니다.
+- `ModConfig` 항목 접근에 `?.Value` null 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.67] - 2026-12-10
 
 ### 안전성 (`NoteVisualPatches.cs`, 47차 감사)
