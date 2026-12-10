@@ -160,7 +160,8 @@ LaneCoverDebug=0
         {
             try
             {
-                Directory.CreateDirectory(ConfigDir);
+                if (!string.IsNullOrEmpty(ConfigDir))
+                    Directory.CreateDirectory(ConfigDir);
                 if (!File.Exists(ConfigPath))
                 {
                     File.WriteAllText(ConfigPath, DefaultTemplate, Util.Utf8NoBom);
@@ -420,7 +421,7 @@ LaneCoverDebug=0
                 if (commentIdx >= 0) val = val.Substring(0, commentIdx).Trim();
                 // "Sudden=30 # 메모"처럼 공백 뒤 #도 인라인 주석으로 본다(v0.3.27). 값 첫 글자 #(색상)은 공백이 앞에 없어 보호된다.
                 int hashIdx = val.IndexOf(" #", StringComparison.Ordinal);
-                if (hashIdx < 0) hashIdx = val.IndexOf("	#", StringComparison.Ordinal);
+                if (hashIdx < 0) hashIdx = val.IndexOf("\t#", StringComparison.Ordinal);
                 if (hashIdx >= 0) val = val.Substring(0, hashIdx).Trim();
 
                 if (!string.IsNullOrEmpty(k))
