@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.77] - 2026-12-10
+
+### 안전성 (`CustomMediaPatches.cs`, 57차 감사)
+- `CustomMediaPatches.cs` 내 모든 `ModConfig.CustomEnabled` 접근과 `Mod.Log` 호출을 `?.Value`·`Mod.Log?.` null-safe 호출로 통일했습니다.
+- `FileUrl`에 빈 경로(`null`/빈 문자열) 방어 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.76] - 2026-12-10
 
 ### 안전성 (`SongTableInjectorPatches.cs`, 56차 감사)
