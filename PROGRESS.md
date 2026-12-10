@@ -78,8 +78,10 @@
 - [수정·빌드] 53. v0.3.47 27차 감사(앨범 안 덮어쓰기 슬롯 오인 수정) (2026-12-10) — 27차 감사(팩 스캐너) — 앨범 안 곡 폴더도 이름만으로 폴더 키에 등록돼 `hwa/<앨범>/override/`가 모든 공식 곡의 차트·음원을, `hwa/<앨범>/<공식SongID>/`가 그 공식 곡을 덮어쓰던 버그 수정(이름 키는 `hwa/` 바로 아래만, 앨범 곡은 `앨범/폴더` 키만). README·`pipeline-and-release.md`에 덮어쓰기 슬롯 규칙 첫 문서화. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·게시검증] 54. v0.3.48 28차 감사(릴리스 산출물 검증 강화) (2026-12-10) — 28차 감사(도구) — DLL 파일 버전을 `Mod.cs` Version에서 자동으로 넣고(예전 1.0.0.0), `release.ps1`이 산출 DLL 파일 버전 대조·`PIURiseSkeleton` `-warnaserror` 빌드·CHANGELOG 본문 비어 있음 검사를 게시 전에 강제. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`), `release.ps1` 패키지 모드로 새 검사 통과 확인
 - [수정·빌드·실기부팅] 55. v0.3.49 29차 감사(실기 부팅·열거형 이름 수 오탐 수정) (2026-12-10) — 29차 감사(실기 검증) — v0.3.48 실기 부팅(66/66·사전 JIT 450개·`NetCommand` 순서 점검 통과·CheckTicket)에서 v0.3.42의 `JUDGE … 값 12개가 끝에 추가됐습니다` 정보 줄이 오탐(1.6.0 `JUDGE` 이름 17개 중 0~4만 대조)임을 발견해, 전체 이름 수(`JUDGE` 17, `NetCommand` 42)와 비교하도록 수정하고 v0.3.49 재부팅으로 줄이 사라짐을 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`), 실기 부팅 2회
+- [문서·빌드] 56. v0.3.50 30차 감사(인수인계 최종 정합·청소, 10회 연속 감사 마무리) (2026-12-10) — 30차 감사(문서) — 21~29차 변경을 인수인계 문서에 반영 — AGENTS 불변 규칙(통신 관문 fail-closed, 열거형 기대값 갱신, 버전 원본 `Mod.cs`), `hooks.md` §5 업데이트 절차 7단계에 열거형 기대값, `environment-and-offline.md`에 런타임 Invariant 모드, 플레이가 필요한 미실기 항목과 다음 할 일(4l) 정리. 원격 추적 브랜치 정리. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
+4l. v0.3.41~v0.3.49 실기(부팅 외): `config.txt`에 `JudgmentBarSide=위` 같은 오타를 넣고 다음 곡에서 `[Config] 해석할 수 없는 값`에 모이고 판정바 위치가 그대로인지, `hwa/<앨범>/override/` 테스트 곡이 공식 곡을 덮어쓰지 않고 CUSTOM 탭 곡으로만 뜨는지, 무손실·산술 JPEG 자켓 폴더의 로딩 썸네일 선택
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
 4j. v0.3.16 실기: 선곡 화면 고속 스크롤 성능, 씬 전환 후 BGA 및 마라톤 동작 확인
 4i. v0.3.15 실기: `CustomMarathon=1`로 커스텀 곡 결과창에서 Enter(다음 곡)·Esc(종료), 서든/히든·커스텀 노트 표시

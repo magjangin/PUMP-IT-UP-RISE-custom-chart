@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.50] - 2026-12-10
+
+### 인수인계 문서
+- `AGENTS.md` 불변 규칙: 통신 관문(`Send`/`SendAuth`) 예외 시 오프라인 차단·온라인 진행(v0.3.43), 새 빌드 검증 때 `Mod` 열거형 기대값(`ExpectedJudgeNames`·`VerifiedJudgeNameCount`·`ExpectedNetCommandNames`) 갱신(v0.3.42·v0.3.49), 버전 원본은 `Mod.cs` 하나(v0.3.48)를 반영했습니다.
+- `hooks.md` §5 업데이트 점검 7단계에 열거형 기대값 갱신을 넣었습니다.
+- `environment-and-offline.md`에 MelonLoader 런타임이 Invariant 모드(`Microsoft.NETCore.App 6.0.36`)라는 사실을 적었습니다.
+- `verification-history.md`에 v0.3.41~v0.3.50 중 플레이가 필요한 미실기 항목을, `PROGRESS.md` 다음 할 일에 4l(설정 오타·앨범 안 `override`·무손실 JPEG 썸네일 실기)을 추가했습니다.
+
+### 정리
+- 머지된 감사 브랜치는 모두 지웠고 원격 추적 브랜치를 정리했습니다(`git remote prune`). 코드 변경은 버전 번호뿐입니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`). v0.3.49 실기 부팅 결과는 v0.3.49 항목 참고.
+
 ## [0.3.49] - 2026-12-10
 
 ### 버그 수정 (`Mod.cs`)
