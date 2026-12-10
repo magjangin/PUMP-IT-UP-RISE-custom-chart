@@ -32,6 +32,7 @@
   - interop가 없으면(게임 업데이트 직후 등) 빌드가 `CheckGameReferences` 타깃에서 원인 메시지와 함께 즉시 실패한다 → 게임을 1회 실행해 `Il2CppAssemblies`를 재생성한 뒤 재빌드할 것.
 - **커스텀 곡 폴더 (`H:\pump it up hwa\hwa\`)**:
   - DEFLATE / STARGAZER 표준 `hwa/<곡>/` 또는 `hwa/<앨범>/<곡>/` 규격
+  - 덮어쓰기 슬롯: `hwa/override/`(목록 미등록, 모든 공식 곡 대체)와 `hwa/<공식SongID>/`(그 곡만 대체)는 `hwa/` 바로 아래만 인정. `CustomPackManager._byFolderKey`의 이름 키는 최상위 폴더만, 앨범 곡은 `앨범/폴더` 키만 등록한다(v0.3.47 — 이전엔 `hwa/<앨범>/override/`가 공식 곡 전체를 덮어썼다)
   - 구성 파일: `info.txt`, `*.ucs`/`*.bms`, `music.ogg`/`*.mp3`, `video.mp4`/`*.webm`, `Thumbnail.png`/`cover.png`
   - 폴더 변경은 게임 재시작 시 반영, 선곡 화면 `CUSTOM` 채널 탭 자동 추가.
 - **설정 파일 (`H:\pump it up hwa\SaveCustomKey\config.txt`)**:
@@ -70,7 +71,7 @@
   - `[Build] …` 및 `[Build] … 파일 지문 일치` (v0.3.11~)
   - `[Patch] Harmony 패치 66/66개 적용 완료` (v0.3.20~; v0.3.9~v0.3.19는 65, v0.3.5~v0.3.8은 60, v0.3.3~v0.3.4는 61)
   - `[Patch] 사전 JIT 점검 통과 — 메서드 N개` (v0.3.6~)
-  - `PIURiseCustom v0.3.46 loaded`
+  - `PIURiseCustom v0.3.47 loaded`
   - `[hwa] 파일 캐시 예열 완료` (v0.3.11~, 부팅 직후 첫 프레임들)
   - `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` (v0.3.12~)
   - `[OfflineStub] SteamManager.CheckTicket 가로챔`

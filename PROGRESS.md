@@ -75,6 +75,7 @@
 - [수정·빌드] 50. v0.3.44 24차 감사(설정 해석 진단 일관화) (2026-12-10) — 24차 감사(설정) — `JudgmentBarSide` 오타는 따로 경고하고 Center로 되돌리던 것을 다른 항목처럼 직전 값 유지 + `해석할 수 없는 값` 한 줄로 통일(한글 왼쪽/오른쪽/가운데 허용), `R,G,B,A` 색의 알파만 잘못된 값도 조용히 넘기지 않고 보고. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·대조] 51. v0.3.45 25차 감사(JPEG SOFn 전체 지원) (2026-12-10) — 25차 감사(팩 스캐너) — `TryReadImageDimensions`가 JPEG SOF0~2만 봐서 무손실·계층·산술 부호화 JPEG(C3·C5~C7·C9~CB·CD~CF)의 크기를 못 읽고 로딩 썸네일 후보·자켓 크기 판정에서 빠지던 것을 모든 SOFn으로 확장(오프라인 대조 JPEG 60개: 기존 25/60 → 60/60, 기존 일치분 결과 동일). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·대조] 52. v0.3.46 26차 감사(부팅 스캔 확장자 판정 할당 제거) (2026-12-10) — 26차 감사(부팅 스캔 병목) — 팩 스캐너의 확장자 판정(곡/앨범 폴더 판별·음원 2순위·자켓 폴백·썸네일 후보)을 파일마다 `GetExtension`+`ToLowerInvariant` 문자열·LINQ 대신 할당 없는 span 비교로(오프라인 대조 7개 폴더 결과 차이 0, 키음 3,000개 폴더 판별 0.74ms/328KB → 0.32ms/0KB). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드] 53. v0.3.47 27차 감사(앨범 안 덮어쓰기 슬롯 오인 수정) (2026-12-10) — 27차 감사(팩 스캐너) — 앨범 안 곡 폴더도 이름만으로 폴더 키에 등록돼 `hwa/<앨범>/override/`가 모든 공식 곡의 차트·음원을, `hwa/<앨범>/<공식SongID>/`가 그 공식 곡을 덮어쓰던 버그 수정(이름 키는 `hwa/` 바로 아래만, 앨범 곡은 `앨범/폴더` 키만). README·`pipeline-and-release.md`에 덮어쓰기 슬롯 규칙 첫 문서화. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
