@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.53] - 2026-12-10
+
+### 안전성 · 부팅 최적화 (33차 감사)
+- **`LoadOrGetJacket` 자켓 텍스처 생존 검사 (`SongTableInjectorPatches.cs`)**: 캐시 히트 시 `cached != null`뿐 아니라 `cached.texture != null`까지 검사하고, 파괴된 항목은 캐시에서 제거해 재로드되도록 보강했습니다.
+- **`SafePatcher.ApplyAll` LINQ 제거**: 패치 타입 수집·정렬에서 `Where`/`OrderBy`/`ToList`를 직접 루프와 `List.Sort`로 대체했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.52] - 2026-12-10
 
 ### 버그 수정 · 성능 (`CustomPackManager.cs`, 32차 감사)
