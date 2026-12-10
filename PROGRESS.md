@@ -76,6 +76,7 @@
 - [수정·빌드·대조] 51. v0.3.45 25차 감사(JPEG SOFn 전체 지원) (2026-12-10) — 25차 감사(팩 스캐너) — `TryReadImageDimensions`가 JPEG SOF0~2만 봐서 무손실·계층·산술 부호화 JPEG(C3·C5~C7·C9~CB·CD~CF)의 크기를 못 읽고 로딩 썸네일 후보·자켓 크기 판정에서 빠지던 것을 모든 SOFn으로 확장(오프라인 대조 JPEG 60개: 기존 25/60 → 60/60, 기존 일치분 결과 동일). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·대조] 52. v0.3.46 26차 감사(부팅 스캔 확장자 판정 할당 제거) (2026-12-10) — 26차 감사(부팅 스캔 병목) — 팩 스캐너의 확장자 판정(곡/앨범 폴더 판별·음원 2순위·자켓 폴백·썸네일 후보)을 파일마다 `GetExtension`+`ToLowerInvariant` 문자열·LINQ 대신 할당 없는 span 비교로(오프라인 대조 7개 폴더 결과 차이 0, 키음 3,000개 폴더 판별 0.74ms/328KB → 0.32ms/0KB). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 53. v0.3.47 27차 감사(앨범 안 덮어쓰기 슬롯 오인 수정) (2026-12-10) — 27차 감사(팩 스캐너) — 앨범 안 곡 폴더도 이름만으로 폴더 키에 등록돼 `hwa/<앨범>/override/`가 모든 공식 곡의 차트·음원을, `hwa/<앨범>/<공식SongID>/`가 그 공식 곡을 덮어쓰던 버그 수정(이름 키는 `hwa/` 바로 아래만, 앨범 곡은 `앨범/폴더` 키만). README·`pipeline-and-release.md`에 덮어쓰기 슬롯 규칙 첫 문서화. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드·게시검증] 54. v0.3.48 28차 감사(릴리스 산출물 검증 강화) (2026-12-10) — 28차 감사(도구) — DLL 파일 버전을 `Mod.cs` Version에서 자동으로 넣고(예전 1.0.0.0), `release.ps1`이 산출 DLL 파일 버전 대조·`PIURiseSkeleton` `-warnaserror` 빌드·CHANGELOG 본문 비어 있음 검사를 게시 전에 강제. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`), `release.ps1` 패키지 모드로 새 검사 통과 확인
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
