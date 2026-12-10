@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.63] - 2026-12-10
+
+### 성능 · 안전성 (`CustomMarathonPatches.cs`, 43차 감사)
+- `PickNextRandomSong`에서 미플레이 곡 후보 `List<CustomPack>` 할당을 저수지 샘플링(Reservoir Sampling)으로 제거했습니다.
+- `StartNextMarathonSong`에서 `db.songTable`의 `ContainsKey` + 인덱서 2회 조회를 `TryGetValue` 1회와 `song == null` 가드로 통합했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.62] - 2026-12-10
 
 ### 안전성 · 성능 (`CustomChannelPatches.cs`, 42차 감사)

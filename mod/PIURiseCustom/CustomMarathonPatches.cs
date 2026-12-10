@@ -72,14 +72,14 @@ namespace PIURiseCustom
         private static CustomPack PickNextRandomSong()
         {
             var songs = CustomPackManager.CatalogSongs;
-            var pool = new List<CustomPack>(songs.Count);
+            CustomPack chosen = null;
+            int seen = 0;
             foreach (var p in songs)
             {
-                if (!_playedIds.Contains(p.SongId))
-                    pool.Add(p);
+                if (!_playedIds.Contains(p.SongId) && _rng.Next(++seen) == 0)
+                    chosen = p;
             }
-            if (pool.Count == 0) return null;
-            return pool[_rng.Next(pool.Count)];
+            return chosen;
         }
 
         public static void OnUpdate()
@@ -198,7 +198,7 @@ namespace PIURiseCustom
             {
                 var db = PIUDataBase.Instance;
                 var pd = PlayerData.Instance;
-                if (db == null || pd == null || db.songTable == null || !db.songTable.ContainsKey(next.SongId))
+                if (db == null || pd == null || db.songTable == null || !db.songTable.TryGetValue(next.SongId, out var song) || song == null)
                 {
                     // 예전엔 그냥 돌아가서, 자동 진행 타이머가 켜져 있으면 이 실패를 매 프레임 조용히 다시 시도했다(v0.3.11)
                     Mod.Log?.Warning($"[Marathon] 다음 곡 {next.SongId}({next.Title})을 곡 표에서 찾지 못해 마라톤을 멈춥니다");
@@ -209,7 +209,6 @@ namespace PIURiseCustom
                 }
 
                 _transitionTriggered = true;
-                var song = db.songTable[next.SongId];
                 pd.Song = song;
                 int lv = next.SingleLevel > 0 ? next.SingleLevel : 10;
                 pd.SelectedLevel = lv;
