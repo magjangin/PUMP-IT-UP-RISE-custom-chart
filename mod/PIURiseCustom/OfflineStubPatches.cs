@@ -26,13 +26,15 @@ namespace PIURiseCustom
                 lock (_captureLock)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(CaptureFilePath));
-                    // 예전 수동 이스케이프는 역슬래시·제어문자를 처리하지 않아 JSONL이 깨졌다 → 표준 JSON 문자열 인코딩 사용
-                    string line = "{\"ts\":" + JsonString(DateTime.UtcNow.ToString("O")) +
-                                  ",\"kind\":" + JsonString(kind) +
-                                  ",\"cmd\":" + JsonString(cmd) +
-                                  ",\"req\":" + JsonString(req) +
-                                  ",\"res\":" + JsonString(res) + "}";
-                    File.AppendAllText(CaptureFilePath, line + Environment.NewLine, Util.Utf8NoBom);
+                    // 예전 수동 이스케이프는 역슬래시·제어문자를 처리하지 않아 JSONL이 깨졌다 → 단일 StringBuilder에 표준 JSON 문자열 인코딩으로 조립
+                    var sb = new System.Text.StringBuilder(128);
+                    sb.Append("{\"ts\":"); AppendJsonString(sb, DateTime.UtcNow.ToString("O"));
+                    sb.Append(",\"kind\":"); AppendJsonString(sb, kind);
+                    sb.Append(",\"cmd\":"); AppendJsonString(sb, cmd);
+                    sb.Append(",\"req\":"); AppendJsonString(sb, req);
+                    sb.Append(",\"res\":"); AppendJsonString(sb, res);
+                    sb.AppendLine("}");
+                    File.AppendAllText(CaptureFilePath, sb.ToString(), Util.Utf8NoBom);
                 }
             }
             catch (Exception ex)
@@ -41,10 +43,9 @@ namespace PIURiseCustom
             }
         }
 
-        private static string JsonString(string s)
+        private static void AppendJsonString(System.Text.StringBuilder sb, string s)
         {
-            if (s == null) return "null";
-            var sb = new System.Text.StringBuilder(s.Length + 2);
+            if (s == null) { sb.Append("null"); return; }
             sb.Append('"');
             foreach (char c in s)
             {
@@ -62,7 +63,6 @@ namespace PIURiseCustom
                 }
             }
             sb.Append('"');
-            return sb.ToString();
         }
 
         /// <summary>
@@ -252,7 +252,7 @@ namespace PIURiseCustom
         private static void InvokeGuarded(Il2CppSystem.Action callback, string where)
         {
             try { callback?.Invoke(); }
-            catch (Exception ex) { Mod.Log.Warning($"[OfflineStub] {where} 콜백 처리 중 예외(무시): {ex.Message}"); }
+            catch (Exception ex) { Mod.Log?.Warning($"[OfflineStub] {where} 콜백 처리 중 예외(무시): {ex.Message}"); }
         }
 
         // 통신 관문(Send/SendAuth) Prefix 본문에서 예상 못 한 예외가 나면(스텁 응답 조립·로그·캡처 래핑 등) 결과를 명시적으로 정한다(v0.3.43).
@@ -464,7 +464,7 @@ namespace PIURiseCustom
                     return false;
                 }
 
-                if (ModConfig.CaptureOnlineResponses.Value && callback != null)
+                if (ModConfig.CaptureOnlineResponses?.Value == true && callback != null)
                 {
                     var orig = callback;
                     callback = new Action<string>(res =>
@@ -519,7 +519,7 @@ namespace PIURiseCustom
                     return false;
                 }
 
-                if (ModConfig.CaptureOnlineResponses.Value && callback != null)
+                if (ModConfig.CaptureOnlineResponses?.Value == true && callback != null)
                 {
                     var orig = callback;
                     string cmdName = command.ToString();
