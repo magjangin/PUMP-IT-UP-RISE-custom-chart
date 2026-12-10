@@ -1,6 +1,6 @@
 # PUMP IT UP RISE — AI 에이전트 인수인계 허브
 
-Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.3.71).  
+Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.3.72).  
 - **기준 빌드**: AppID `2756930`, buildid `26399668`, `1.6.0` (`GameAssembly.dll` `76,827,648B`, `global-metadata.dat` `17,858,588B`, 2025-11-05).  
 - **작업·배포 사본**: `H:\pump it up hwa` (Steam 본체 `robocopy` 독립 사본, 1.6.0 고정 / `hwa/`, `SaveCustomKey/config.txt`).
 
@@ -30,7 +30,7 @@ dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\P
 .\tools\release.ps1 -Publish
 ```
 
-- **실행·로그**: 사본 `H:\pump it up hwa\PUMP IT UP RISE.exe` 직접 실행(`OfflineMode=1`이면 Steam 불필요; Steam 본체는 `steam://rungameid/2756930`). `MelonLoader\Latest.log` 정상 기준: `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과`, `PIURiseCustom v0.3.71 loaded`, `CheckTicket 가로챔`.
+- **실행·로그**: 사본 `H:\pump it up hwa\PUMP IT UP RISE.exe` 직접 실행(`OfflineMode=1`이면 Steam 불필요; Steam 본체는 `steam://rungameid/2756930`). `MelonLoader\Latest.log` 정상 기준: `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과`, `PIURiseCustom v0.3.72 loaded`, `CheckTicket 가로챔`.
 
 ---
 

@@ -77,6 +77,10 @@ namespace PIURiseCustom
 
         private static string CacheKey(string path, float extraOffsetMs)
         {
+            if (string.IsNullOrEmpty(path))
+                throw new ArgumentException("차트 파일 경로가 비어 있습니다.", nameof(path));
+            if (!float.IsFinite(extraOffsetMs))
+                extraOffsetMs = 0f;
             var fi = new FileInfo(path);
             return string.Concat(fi.FullName, "|", fi.Length.ToString(CultureInfo.InvariantCulture), "|",
                 fi.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture), "|",
@@ -89,6 +93,8 @@ namespace PIURiseCustom
         /// </summary>
         private static Task<ParsedChart> GetOrStartParse(string path, float extraOffsetMs, bool background, out bool reused)
         {
+            if (!float.IsFinite(extraOffsetMs))
+                extraOffsetMs = 0f;
             string key = CacheKey(path, extraOffsetMs);
             Task<ParsedChart> task;
             TaskCompletionSource<ParsedChart> syncTcs = null;
@@ -189,6 +195,9 @@ namespace PIURiseCustom
         /// </summary>
         public static Step_t CreateEmptyStep(int laneCount = 5, float bpm = 120f, float durationSeconds = 300f)
         {
+            laneCount = Math.Max(1, laneCount);
+            if (!float.IsFinite(bpm) || bpm <= 0f) bpm = 120f;
+            if (!float.IsFinite(durationSeconds) || durationSeconds <= 0f) durationSeconds = 300f;
             return BuildStep(ChartModel.CreateEmpty(laneCount, bpm, durationSeconds), out _);
         }
 
@@ -206,8 +215,11 @@ namespace PIURiseCustom
 
         private static Step_t BuildStep(ParsedChart chart, out int noteObjects)
         {
-            int laneCount = chart.LaneCount;
-            var blocks = chart.Blocks;
+            if (chart == null)
+                throw new ArgumentNullException(nameof(chart));
+
+            int laneCount = Math.Max(1, chart.LaneCount);
+            var blocks = chart.Blocks ?? new List<ChartBlock>();
             noteObjects = 0;
 
             var step = new Step_t
@@ -225,30 +237,35 @@ namespace PIURiseCustom
             {
                 var b = blocks[bi];
                 // ChartModel이 Split≥1·BPM 유한값으로 고정하지만, 파서가 바뀌어도 0 나누기·NaN 시각이 게임으로 넘어가지 않게 한 번 더 막는다(v0.3.36)
-                int split = Math.Max(1, b.Split);
-                float bpm = float.IsFinite(b.Bpm) ? b.Bpm : 120f;
-                float delayMs = float.IsFinite(b.DelayMs) ? b.DelayMs : 0f;
+                int split = Math.Max(1, b?.Split ?? 1);
+                float bpm = b != null && float.IsFinite(b.Bpm) && b.Bpm > 0f ? b.Bpm : 120f;
+                float delayMs = b != null && float.IsFinite(b.DelayMs) ? b.DelayMs : 0f;
                 float msPerLine = 60000f / Math.Max(0.001f, split * bpm);
                 float startMs = curTimeMs + delayMs;
+                if (!float.IsFinite(startMs)) startMs = curTimeMs;
+                float msGap = delayMs / Math.Max(0.001f, split * msPerLine);
+                if (!float.IsFinite(msGap)) msGap = 0f;
+                var rows = b?.Rows;
+                int rowCount = rows?.Count ?? 0;
 
                 var div = new Div
                 {
                     msStart = startMs,
                     _BPM = msPerLine, // StepLoader.LoadUserStep 규약: +0x14 필드에 msPerLine 저장
                     BeatPerLine = 1f / split,
-                    _msGap = delayMs / (split * msPerLine),
+                    _msGap = msGap,
                     Speed = 1f,
                     nBeatSplit = (byte)Math.Clamp(split, 1, 255),
-                    nBeatPerMeasure = (byte)Math.Clamp(b.Beat, 1, 255),
+                    nBeatPerMeasure = (byte)Math.Clamp(b?.Beat ?? 4, 1, 255),
                     bmFlags = 0,
-                    nLine = b.Rows.Count
+                    nLine = rowCount
                 };
 
-                var lineList = new Il2CppSystem.Collections.Generic.List<Il2CppReferenceArray<Note>>(b.Rows.Count);
+                var lineList = new Il2CppSystem.Collections.Generic.List<Il2CppReferenceArray<Note>>(rowCount);
 
-                for (int ri = 0; ri < b.Rows.Count; ri++)
+                for (int ri = 0; ri < rowCount; ri++)
                 {
-                    string rowStr = b.Rows[ri];
+                    string rowStr = rows[ri];
                     int rowLen = rowStr?.Length ?? 0;
                     var noteArr = new Il2CppReferenceArray<Note>(laneCount);
                     for (int c = 0; c < laneCount; c++)
@@ -274,7 +291,8 @@ namespace PIURiseCustom
                 block.pDiv = divArr;
 
                 ilBlocks[bi] = block;
-                curTimeMs = startMs + (b.Rows.Count * msPerLine);
+                float nextTimeMs = startMs + (rowCount * msPerLine);
+                curTimeMs = float.IsFinite(nextTimeMs) ? nextTimeMs : curTimeMs;
             }
 
             step.pBlock = ilBlocks;
