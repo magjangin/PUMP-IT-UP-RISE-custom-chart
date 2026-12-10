@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.54] - 2026-12-10
+
+### 안전성 (`InGameOverlayUI.cs`, 34차 감사)
+- `EnsureSprites`에서 `_sprWhite`·`_sprCapsule`·`_sprDiamond` 캐시 확인 시 `IsSpriteAlive`(스프라이트 및 내부 `texture != null`)를 검사해, 텍스처가 회수된 경우에도 판정바가 투명하게 깨지지 않고 재성성되도록 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.53] - 2026-12-10
 
 ### 안전성 · 부팅 최적화 (33차 감사)
