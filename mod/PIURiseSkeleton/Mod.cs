@@ -32,7 +32,7 @@ namespace PIURiseSkeleton
                 {
                     if (m != null && m.Info != null && m.Info.Name == "PIURiseCustom")
                     {
-                        Log.Warning("PIURiseCustom이 함께 로드되었습니다 — 스켈레톤은 단독 분석용입니다. Mods 폴더에서 둘 중 하나를 빼세요.");
+                        Log?.Warning("PIURiseCustom이 함께 로드되었습니다 — 스켈레톤은 단독 분석용입니다. Mods 폴더에서 둘 중 하나를 빼세요.");
                         break;
                     }
                 }
@@ -42,7 +42,7 @@ namespace PIURiseSkeleton
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
-            Log.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
+            Log?.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
         }
 
         internal static void ResetCounts()
@@ -56,8 +56,12 @@ namespace PIURiseSkeleton
     {
         private static void Postfix()
         {
-            Mod.ResetCounts();
-            Mod.Log.Msg("MainStage.Start — 인게임 스테이지 시작, 판정 카운터 초기화");
+            try
+            {
+                Mod.ResetCounts();
+                Mod.Log?.Msg("MainStage.Start — 인게임 스테이지 시작, 판정 카운터 초기화");
+            }
+            catch { }
         }
     }
 
@@ -78,8 +82,12 @@ namespace PIURiseSkeleton
     {
         private static void Postfix()
         {
-            var c = Mod.JudgeCounts;
-            Mod.Log.Msg($"MainStage.SaveResult — Perfect {c[0]} / Great {c[1]} / Good {c[2]} / Bad {c[3]} / Miss {c[4]}");
+            try
+            {
+                var c = Mod.JudgeCounts;
+                Mod.Log?.Msg($"MainStage.SaveResult — Perfect {c[0]} / Great {c[1]} / Good {c[2]} / Bad {c[3]} / Miss {c[4]}");
+            }
+            catch { }
         }
     }
 }
