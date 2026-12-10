@@ -31,6 +31,7 @@ namespace PIURiseCustom
         {
             get
             {
+                if (Blocks == null) return 0;
                 int n = 0;
                 foreach (var b in Blocks) n += b.Rows.Count;
                 return n;
@@ -107,6 +108,7 @@ namespace PIURiseCustom
 
             foreach (string rawLine in lines)
             {
+                if (rawLine == null) continue;
                 string line = rawLine.Trim();
                 if (line.Length == 0)
                     continue;
@@ -115,8 +117,8 @@ namespace PIURiseCustom
                 {
                     int eq = line.IndexOf('=');
                     if (eq < 0) continue;
-                    string key = line.Substring(1, eq - 1).Trim();
-                    string val = line.Substring(eq + 1).Trim();
+                    ReadOnlySpan<char> key = line.AsSpan(1, eq - 1).Trim();
+                    ReadOnlySpan<char> val = line.AsSpan(eq + 1).Trim();
 
                     if (key.Equals("Format", StringComparison.OrdinalIgnoreCase))
                         continue;
@@ -124,7 +126,7 @@ namespace PIURiseCustom
                     if (key.Equals("Mode", StringComparison.OrdinalIgnoreCase))
                     {
                         // Double / D-Performance 등은 10레인, Single / S-Performance는 5레인
-                        laneCount = val.IndexOf('D', StringComparison.OrdinalIgnoreCase) >= 0 ? 10 : 5;
+                        laneCount = val.IndexOf('d') >= 0 || val.IndexOf('D') >= 0 ? 10 : 5;
                         continue;
                     }
 
@@ -258,6 +260,31 @@ namespace PIURiseCustom
             return false;
         }
 
+        private static byte ClassifyHoldWav(ReadOnlySpan<char> wavName)
+        {
+            if (wavName.IsEmpty) return NoteTap;
+            Span<char> buf = wavName.Length <= 256 ? stackalloc char[wavName.Length] : new char[wavName.Length];
+            int n = 0;
+            for (int i = 0; i < wavName.Length; i++)
+            {
+                char ch = wavName[i];
+                if (ch != ' ' && ch != '_' && ch != '-')
+                    buf[n++] = ch;
+            }
+            ReadOnlySpan<char> norm = buf.Slice(0, n);
+            if (norm.IndexOf("홀드시작", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("holdstart", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("longstart", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("lnstart", StringComparison.OrdinalIgnoreCase) >= 0)
+                return NoteHoldStart;
+            if (norm.IndexOf("홀드끝", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("holdend", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("longend", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("lnend", StringComparison.OrdinalIgnoreCase) >= 0)
+                return NoteHoldEnd;
+            return NoteTap;
+        }
+
         private static bool IsValidBmsSlotKey(string key)
         {
             if (key.Length != 2 && key.Length != 3)
@@ -301,6 +328,7 @@ namespace PIURiseCustom
 
             foreach (string rawLine in lines)
             {
+                if (rawLine == null) continue;
                 string line = rawLine.Trim();
                 if (line.Length == 0 || line[0] != '#')
                     continue;
@@ -319,7 +347,7 @@ namespace PIURiseCustom
                 // 헤더: #BPM 140
                 if (line.StartsWith("#BPM ", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (double.TryParse(line.Substring(5).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&
+                    if (double.TryParse(line.AsSpan(5).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&
                         double.IsFinite(b) && b > 0)
                         baseBpm = b;
                     continue;
@@ -335,7 +363,7 @@ namespace PIURiseCustom
                         if (!IsValidBmsSlotKey(key))
                             continue;
                         if (key.Length == 3) extBpmKeyLen = 3;
-                        if (double.TryParse(line.Substring(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&
+                        if (double.TryParse(line.AsSpan(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&
                             double.IsFinite(b) && b > 0)
                             extBpm[key] = b;
                         continue;
@@ -359,11 +387,10 @@ namespace PIURiseCustom
                         // 같은 #WAVxx가 재정의되면 마지막 정의만 반영한다
                         holdStartWavIds.Remove(key);
                         holdEndWavIds.Remove(key);
-                        string wavName = line.Substring(sp + 1).Trim();
-                        string norm = wavName.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "");
-                        if (norm.Contains("홀드시작") || norm.Contains("holdstart") || norm.Contains("longstart") || norm.Contains("lnstart"))
+                        byte holdKind = ClassifyHoldWav(line.AsSpan(sp + 1).Trim());
+                        if (holdKind == NoteHoldStart)
                             holdStartWavIds.Add(key);
-                        else if (norm.Contains("홀드끝") || norm.Contains("holdend") || norm.Contains("longend") || norm.Contains("lnend"))
+                        else if (holdKind == NoteHoldEnd)
                             holdEndWavIds.Add(key);
                         continue;
                     }
