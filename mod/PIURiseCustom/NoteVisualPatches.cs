@@ -157,6 +157,16 @@ namespace PIURiseCustom
                 : "[CustomNotes] CustomNotes 폴더가 바뀌어 노트 스킨을 다시 읽습니다");
         }
 
+        // 5키 레인별 파일명 후보 (PIU 명칭 + Sixtar Gate Blue/Red/Yellow 호환)
+        private static readonly string[][] CustomLaneFileCandidates =
+        {
+            new[] { "0.png", "DL.png", "DownLeft.png", "Blue.png" },
+            new[] { "1.png", "UL.png", "UpLeft.png", "Red.png" },
+            new[] { "2.png", "C.png", "Center.png", "Yellow.png", "Gate.png" },
+            new[] { "3.png", "UR.png", "UpRight.png", "Red.png" },
+            new[] { "4.png", "DR.png", "DownRight.png", "Blue.png" },
+        };
+
         private static void EnsureCustomNoteSpritesLoaded()
         {
             if (_customSpritesLoaded)
@@ -172,20 +182,10 @@ namespace PIURiseCustom
             }
             try { _customNotesDirStamp = Directory.GetLastWriteTimeUtc(dir); } catch { }
 
-            // 5키 레인별 파일명 후보 (PIU 명칭 + Sixtar Gate Blue/Red/Yellow 호환)
-            string[][] candidates =
-            {
-                new[] { "0.png", "DL.png", "DownLeft.png", "Blue.png" },
-                new[] { "1.png", "UL.png", "UpLeft.png", "Red.png" },
-                new[] { "2.png", "C.png", "Center.png", "Yellow.png", "Gate.png" },
-                new[] { "3.png", "UR.png", "UpRight.png", "Red.png" },
-                new[] { "4.png", "DR.png", "DownRight.png", "Blue.png" },
-            };
-
             int loaded = 0;
             for (int i = 0; i < 5; i++)
             {
-                foreach (string name in candidates[i])
+                foreach (string name in CustomLaneFileCandidates[i])
                 {
                     string path = Path.Combine(dir, name);
                     if (!File.Exists(path)) continue;
@@ -209,7 +209,7 @@ namespace PIURiseCustom
             {
                 byte[] bytes = Util.ReadAllBytesShared(path);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!ImageConversion.LoadImage(tex, bytes, false))
+                if (!ImageConversion.LoadImage(tex, bytes, false) || tex.width <= 0 || tex.height <= 0)
                 {
                     UnityEngine.Object.Destroy(tex);
                     return null;
@@ -435,6 +435,8 @@ namespace PIURiseCustom
                 var playBase = note._playBase ?? GameplayOptionPatches.ActivePlayBase;
                 RefreshFrameCache();
                 var tr = note.transform;
+                if (tr is null)
+                    return;
                 var parentLine = note.pParentLine;
                 int id = note.GetInstanceID();
 
@@ -500,8 +502,9 @@ namespace PIURiseCustom
                         if (_frameCurTimeValid)
                         {
                             float remainSec = (parentLine._judgeTime - _frameCurTimeMs) / 1000f;
-                            if (remainSec < SaveCustomConfig.NoteSwayDampingTime)
-                                damp = Clamp01(remainSec / SaveCustomConfig.NoteSwayDampingTime);
+                            float dampTime = SaveCustomConfig.NoteSwayDampingTime;
+                            if (dampTime > 0.001f && remainSec < dampTime)
+                                damp = Clamp01(remainSec / dampTime);
                         }
                     }
 
