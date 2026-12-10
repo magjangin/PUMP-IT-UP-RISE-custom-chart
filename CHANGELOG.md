@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.82] - 2026-12-10
+
+### 안전성 · 정리 (`SaveCustomConfig.cs`, `ModConfig.cs`, 62차 감사)
+- `ModConfig.ResolvedCustomRoot`에서 `GameRootDirectory` null 가드와 따옴표 제거 후 앞뒤 공백 재정리(`.Trim()`)를 보강했습니다.
+- `SaveCustomConfig.InitAndLoad`에 `ConfigDir` null/빈 문자열 가드를 추가하고, `ParseLines`의 리터럴 탭 문자를 명시적 `"\t#"` 이스케이프로 정리했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.81] - 2026-12-10
 
 ### 안전성 · 경계값 방어 (`CustomMarathonPatches.cs`, 61차 감사)
