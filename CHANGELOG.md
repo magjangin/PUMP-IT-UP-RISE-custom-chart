@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.44] - 2026-12-10
+
+### 설정 (`SaveCustomConfig.cs`)
+- `JudgmentBarSide`에 알 수 없는 값을 넣으면 예전엔 별도 경고를 내고 `Center`로 되돌렸습니다. 이제 다른 항목처럼 **직전 값을 유지**하고 로드 끝의 `[Config] 해석할 수 없는 값 N개` 한 줄에 모읍니다(핫리로드 중 오타 하나로 쓰던 위치가 바뀌지 않음). 빈 값은 직전 값 유지, 한글 `왼쪽`/`오른쪽`/`가운데`(`중앙`)도 받습니다.
+- 색을 `R,G,B,A`로 적을 때 알파만 숫자가 아니면 예전엔 조용히 직전 색을 썼습니다. 이제 `해석할 수 없는 값`으로 보고합니다.
+- 경고 안내문에 `JudgmentBarSide는 Left/Right/Center`를 덧붙였습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.43] - 2026-12-10
 
 ### 오프라인 가드 (`OfflineStubPatches.cs`)
