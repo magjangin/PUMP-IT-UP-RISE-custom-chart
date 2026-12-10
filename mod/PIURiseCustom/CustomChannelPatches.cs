@@ -39,19 +39,18 @@ namespace PIURiseCustom
         private static Sprite _customLabelSelected;
         private static Sprite _customLabelUnselected;
 
+        private static bool IsSpriteAlive(Sprite spr) => spr != null && spr.texture != null;
+
         private static Sprite GetCustomChannelSprite(bool selected)
         {
-            if (selected && _customLabelSelected != null) return _customLabelSelected;
-            if (!selected && _customLabelUnselected != null) return _customLabelUnselected;
+            if (selected && IsSpriteAlive(_customLabelSelected)) return _customLabelSelected;
+            if (!selected && IsSpriteAlive(_customLabelUnselected)) return _customLabelUnselected;
 
             // 5x7 비트맵 폰트로 "CUSTOM" 텍스트 텍스처 생성 (256x64, 투명 배경)
             const int w = 256;
             const int h = 64;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             var pixels = new Color32[w * h];
-            // 투명 초기화
-            for (int i = 0; i < pixels.Length; i++)
-                pixels[i] = new Color32(0, 0, 0, 0);
 
             Color32 fg = selected
                 ? new Color32(255, 255, 255, 255)
@@ -146,18 +145,18 @@ namespace PIURiseCustom
         {
             private static void Postfix(Mk2SongLoader __instance)
             {
-                if (!ModConfig.CustomEnabled.Value || __instance == null || __instance._channelCache == null)
+                if (ModConfig.CustomEnabled?.Value != true || __instance == null || __instance._channelCache == null)
                     return;
 
                 try
                 {
                     var list = BuildCustomContentList(__instance);
                     __instance._channelCache[CUSTOM_CHANNEL] = list;
-                    Mod.Log.Msg($"[CustomChannel] CUSTOM 채널 캐시 등록 완료: {list.Count}곡");
+                    Mod.Log?.Msg($"[CustomChannel] CUSTOM 채널 캐시 등록 완료: {list.Count}곡");
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[CustomChannel] CUSTOM 채널 캐시 등록 실패: {ex.Message}");
+                    Mod.Log?.Warning($"[CustomChannel] CUSTOM 채널 캐시 등록 실패: {ex.Message}");
                 }
             }
         }
@@ -173,7 +172,7 @@ namespace PIURiseCustom
 
                 try
                 {
-                    __result = !ModConfig.CustomEnabled.Value || CustomPackManager.CatalogSongs.Count == 0;
+                    __result = ModConfig.CustomEnabled?.Value != true || CustomPackManager.CatalogSongs.Count == 0;
                     return false;
                 }
                 catch
@@ -195,14 +194,14 @@ namespace PIURiseCustom
 
                 try
                 {
-                    if (__instance != null && __instance._channelCache != null && __instance._channelCache.ContainsKey(CUSTOM_CHANNEL))
-                        __result = __instance._channelCache[CUSTOM_CHANNEL];
+                    if (__instance != null && __instance._channelCache != null && __instance._channelCache.TryGetValue(CUSTOM_CHANNEL, out var cached) && cached != null)
+                        __result = cached;
                     else
                         __result = BuildCustomContentList(__instance);
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[CustomChannel] CUSTOM 목록 조회 실패 → 빈 목록: {ex.Message}");
+                    Mod.Log?.Warning($"[CustomChannel] CUSTOM 목록 조회 실패 → 빈 목록: {ex.Message}");
                     __result = new Il2CppSystem.Collections.Generic.List<SongListContent>();
                 }
 
@@ -216,7 +215,7 @@ namespace PIURiseCustom
         {
             private static void Prefix(NewChannelListUI __instance)
             {
-                if (!ModConfig.CustomEnabled.Value || CustomPackManager.CatalogSongs.Count == 0)
+                if (ModConfig.CustomEnabled?.Value != true || CustomPackManager.CatalogSongs.Count == 0)
                     return;
 
                 try
@@ -237,12 +236,12 @@ namespace PIURiseCustom
                     {
                         int insertAt = allTunesIdx >= 0 ? allTunesIdx + 1 : 0;
                         list.Insert(insertAt, CUSTOM_CHANNEL);
-                        Mod.Log.Msg($"[CustomChannel] NewChannelListUI.channelList[{insertAt}]에 CUSTOM 탭 추가 완료");
+                        Mod.Log?.Msg($"[CustomChannel] NewChannelListUI.channelList[{insertAt}]에 CUSTOM 탭 추가 완료");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[CustomChannel] CUSTOM 탭 추가 실패(기존 채널은 정상): {ex.Message}");
+                    Mod.Log?.Warning($"[CustomChannel] CUSTOM 탭 추가 실패(기존 채널은 정상): {ex.Message}");
                 }
             }
         }
