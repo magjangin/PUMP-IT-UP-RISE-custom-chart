@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.74] - 2026-12-10
+
+### 안전성 · 성능 (`CustomPackManager.cs`, 54차 감사)
+- `EnsureSampleFoldersAndScan`·`Scan`에 `ResolvedCustomRoot` null/빈 문자열 가드를 추가하고, `CustomPack.IsOverrideSlot`에 `FolderName` null 가드를 추가했습니다.
+- `SongIdRegistry.Load`의 `ContainsKey` + 인덱서 2회 조회를 `TryAdd` 1회로 통합하고, `SaveIfChanged`에 `Path.GetDirectoryName` null/빈 문자열 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.73] - 2026-12-10
 
 ### 안전성 · 경계값 방어 (`ChartModel.cs`, 53차 감사)
