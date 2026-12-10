@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using HarmonyLib;
 using MelonLoader.Utils;
@@ -98,8 +98,13 @@ namespace PIURiseCustom
             }
             else
             {
-                string groups = string.Join(", ", failedByGroup.Select(kv => $"{kv.Key} {kv.Value}개"));
-                Mod.Log.Warning($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용, 실패 {FailedPatches.Count}개 [{groups}]: {string.Join(", ", FailedPatches)} " +
+                var groupSb = new StringBuilder();
+                foreach (var kv in failedByGroup)
+                {
+                    if (groupSb.Length > 0) groupSb.Append(", ");
+                    groupSb.Append(kv.Key).Append(' ').Append(kv.Value).Append('개');
+                }
+                Mod.Log.Warning($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용, 실패 {FailedPatches.Count}개 [{groupSb}]: {string.Join(", ", FailedPatches)} " +
                                 "— 게임 업데이트로 대상 메서드가 바뀌었을 수 있습니다. docs/hooks.md 업데이트 점검 절차를 따르세요.");
             }
 
@@ -118,7 +123,7 @@ namespace PIURiseCustom
             var helperFailures = new List<string>();
             bool offlineHelperFailed = false;
             var patchTypeSet = new HashSet<Type>(patchTypes);
-            foreach (var type in AccessTools.GetTypesFromAssembly(typeof(SafePatcher).Assembly))
+            foreach (var type in allTypes)
             {
                 if (type.IsNested || patchTypeSet.Contains(type))
                     continue; // 중첩 타입은 바깥 타입에서 함께 처리, 패치 클래스는 위에서 처리
@@ -201,6 +206,7 @@ namespace PIURiseCustom
 
         private static string DescribeRoot(Exception ex)
         {
+            if (ex == null) return string.Empty;
             var root = ex;
             while (root.InnerException != null) root = root.InnerException;
             return root == ex ? $"{ex.GetType().Name}: {ex.Message}" : $"{ex.Message} ({root.GetType().Name})";
