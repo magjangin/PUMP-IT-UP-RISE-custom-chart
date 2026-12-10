@@ -26,13 +26,17 @@ namespace PIURiseCustom
         {
             get
             {
-                string val = CustomRootFolder?.Value?.Trim().Trim('"');
-                string path = string.IsNullOrWhiteSpace(val)
-                    ? Path.Combine(MelonEnvironment.GameRootDirectory, "hwa")
-                    : (Path.IsPathRooted(val) ? val : Path.Combine(MelonEnvironment.GameRootDirectory, val));
-                // 따옴표·앞뒤 공백·"..\" 상대 경로를 정규화해 로그와 스캔 경로가 같은 문자열이 되게 한다(v0.3.26)
-                try { return Path.GetFullPath(path); }
-                catch { return path; }
+                string fallback = Path.Combine(MelonEnvironment.GameRootDirectory, "hwa");
+                try
+                {
+                    string val = CustomRootFolder?.Value?.Trim().Trim('"');
+                    string path = string.IsNullOrWhiteSpace(val)
+                        ? fallback
+                        : (Path.IsPathRooted(val) ? val : Path.Combine(MelonEnvironment.GameRootDirectory, val));
+                    // 따옴표·앞뒤 공백·"..\" 상대 경로를 정규화해 로그와 스캔 경로가 같은 문자열이 되게 한다(v0.3.26)
+                    return Path.GetFullPath(path);
+                }
+                catch { return fallback; }
             }
         }
 
