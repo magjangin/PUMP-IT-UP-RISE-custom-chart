@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.52] - 2026-12-10
+
+### 버그 수정 · 성능 (`CustomPackManager.cs`, 32차 감사)
+- `SongIdRegistry.SaveIfChanged()`가 `song_ids.json` 저장 성공 후 `_changed = false`로 초기화하지 않아 이후 재스캔마다 동일 파일을 불필요하게 다시 쓰던 문제를 수정했습니다.
+- 저장 시 `_byKey.OrderBy(...)` LINQ 정렬을 `List.Sort`로 대체해 할당을 줄였습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.51] - 2026-12-10
 
 ### 성능 (`Sprite.Create` FullRect 최적화, 31차 감사)
