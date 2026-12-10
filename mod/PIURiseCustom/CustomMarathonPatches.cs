@@ -39,6 +39,7 @@ namespace PIURiseCustom
             // 이 값이 true로 남아, 이후 모든 결과창(공식 곡 포함)에서 Esc(DoEscape)가 막혔다.
             _transitionTriggered = false;
             _activeResultUI = null;
+            _resultShownTime = -1f;
 
             if (!SaveCustomConfig.CustomMarathon || string.IsNullOrEmpty(songId))
             {
@@ -59,11 +60,11 @@ namespace PIURiseCustom
         private static bool HasRemainingCustomSongs()
         {
             var songs = CustomPackManager.CatalogSongs;
-            if (_playedIds.Count >= songs.Count)
+            if (songs == null || songs.Count == 0 || _playedIds.Count >= songs.Count)
                 return false;
             foreach (var p in songs)
             {
-                if (!_playedIds.Contains(p.SongId))
+                if (p != null && !string.IsNullOrEmpty(p.SongId) && !_playedIds.Contains(p.SongId))
                     return true;
             }
             return false;
@@ -72,11 +73,13 @@ namespace PIURiseCustom
         private static CustomPack PickNextRandomSong()
         {
             var songs = CustomPackManager.CatalogSongs;
+            if (songs == null || songs.Count == 0)
+                return null;
             CustomPack chosen = null;
             int seen = 0;
             foreach (var p in songs)
             {
-                if (!_playedIds.Contains(p.SongId) && _rng.Next(++seen) == 0)
+                if (p != null && !string.IsNullOrEmpty(p.SongId) && !_playedIds.Contains(p.SongId) && _rng.Next(++seen) == 0)
                     chosen = p;
             }
             return chosen;
@@ -117,14 +120,16 @@ namespace PIURiseCustom
                 Mod.Log?.Msg("[Marathon] Esc 입력 — 마라톤 종료");
                 _playedIds.Clear();
                 _activeResultUI = null;
+                _resultShownTime = -1f;
                 DestroyBanner();
                 return;
             }
 
             bool triggerNext = MarathonKeys.EnterPressed();
-            if (!triggerNext && SaveCustomConfig.CustomMarathonAutoNext > 0f && _resultShownTime > 0f)
+            float autoNext = SaveCustomConfig.CustomMarathonAutoNext;
+            if (!triggerNext && float.IsFinite(autoNext) && autoNext > 0f && _resultShownTime > 0f)
             {
-                if (Time.unscaledTime - _resultShownTime >= SaveCustomConfig.CustomMarathonAutoNext)
+                if (Time.unscaledTime - _resultShownTime >= autoNext)
                     triggerNext = true;
             }
 
@@ -309,9 +314,10 @@ namespace PIURiseCustom
                     int played = _playedIds.Count;
                     int total = CustomPackManager.CatalogSongs.Count;
                     int tenths = -1;
-                    if (SaveCustomConfig.CustomMarathonAutoNext > 0f && _resultShownTime > 0f)
+                    float autoNext = SaveCustomConfig.CustomMarathonAutoNext;
+                    if (float.IsFinite(autoNext) && autoNext > 0f && _resultShownTime > 0f)
                     {
-                        float rem = MathF.Max(0f, SaveCustomConfig.CustomMarathonAutoNext - (Time.unscaledTime - _resultShownTime));
+                        float rem = Math.Clamp(autoNext - (Time.unscaledTime - _resultShownTime), 0f, 9999f);
                         tenths = (int)MathF.Round(rem * 10f);
                     }
 

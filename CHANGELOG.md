@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.81] - 2026-12-10
+
+### 안전성 · 경계값 방어 (`CustomMarathonPatches.cs`, 61차 감사)
+- `OnUpdate`·`UpdateBannerUI`의 `CustomMarathonAutoNext` 타이머 계산에 `float.IsFinite` 및 `Math.Clamp(rem, 0f, 9999f)` 가드를 추가해 `NaN`/오버플로를 방지했습니다.
+- `HasRemainingCustomSongs`·`PickNextRandomSong`에 `CatalogSongs` 및 `SongId` null/빈 문자열 가드를 추가했습니다.
+- `OnCustomSongStarted` 및 Esc 종료 시 `_resultShownTime = -1f` 상태 초기화를 일관되게 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.80] - 2026-12-10
 
 ### 안전성 · 성능 (`InGameOverlayUI.cs`, 60차 감사)
