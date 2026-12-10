@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.58] - 2026-12-10
+
+### 안전성 · 할당 최적화 (`SaveCustomConfig.cs`, 38차 감사)
+- `ParseLines`에 `lines`/`raw` `null` 가드를 추가하고, `ReloadIfChanged`의 `finally` 블록에서 `_invalidEntries`를 정리해 예외 발생 시에도 임시 오류 목록이 남지 않도록 개선했습니다.
+- `ParseColor`에서 `#RRGGBB`/`#RRGGBBAA` 및 `R,G,B[,A]` 파싱 시 `Substring`/`Trim` 문자열 할당 대신 `ReadOnlySpan<char>` 슬라이스를 사용하도록 개선했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.57] - 2026-12-10
 
 ### 성능 · 안전성 (`PngDecoder.cs`, `CustomChartParsers.cs`, 37차 감사)

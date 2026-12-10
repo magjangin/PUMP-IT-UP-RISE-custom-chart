@@ -360,6 +360,7 @@ LaneCoverDebug=0
                 if (_invalidEntries.Count > 0)
                     Mod.Log?.Warning($"[Config] 해석할 수 없는 값 {_invalidEntries.Count}개는 직전 값을 유지합니다: {string.Join(", ", _invalidEntries)} " +
                                      "(켜기/끄기는 1/0, 숫자는 소수점 '.', 색은 #RRGGBB[AA] 또는 R,G,B[,A], JudgmentBarSide는 Left/Right/Center)");
+                _invalidEntries.Clear();
 
                 // 읽기에 성공한 뒤에만 수정 시각과 파일 크기를 기록한다(저장 중 잠긴 파일을 읽다 실패하면 다음 곡에서 다시 읽음)
                 _lastWriteUtc = writeUtc;
@@ -380,6 +381,10 @@ LaneCoverDebug=0
             {
                 Mod.Log?.Warning($"[Config] 설정 파일 읽기 실패: {ex.Message}");
             }
+            finally
+            {
+                _invalidEntries.Clear();
+            }
         }
 
         // 알 수 없는 값은 다른 항목처럼 직전 값을 유지하고 "해석할 수 없는 값" 한 줄에 모은다(v0.3.44).
@@ -396,8 +401,10 @@ LaneCoverDebug=0
 
         private static void ParseLines(IEnumerable<string> lines, Dictionary<string, string> map)
         {
+            if (lines == null) return;
             foreach (string raw in lines)
             {
+                if (raw == null) continue;
                 string line = raw.Trim();
                 if (string.IsNullOrEmpty(line) || line[0] == '#' || line.StartsWith("//", StringComparison.Ordinal))
                     continue;
@@ -509,19 +516,19 @@ LaneCoverDebug=0
             // #RRGGBB 또는 #RRGGBBAA
             if (s[0] == '#')
             {
-                string hex = s.Substring(1);
+                ReadOnlySpan<char> hex = s.AsSpan(1);
                 if (hex.Length == 6 &&
-                    byte.TryParse(hex.Substring(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
-                    byte.TryParse(hex.Substring(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
-                    byte.TryParse(hex.Substring(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
+                    byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
+                    byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
+                    byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
                 {
                     return new Color(r6 / 255f, g6 / 255f, b6 / 255f, 1f);
                 }
                 if (hex.Length == 8 &&
-                    byte.TryParse(hex.Substring(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
-                    byte.TryParse(hex.Substring(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
-                    byte.TryParse(hex.Substring(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
-                    byte.TryParse(hex.Substring(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
+                    byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
+                    byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
+                    byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
+                    byte.TryParse(hex.Slice(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
                 {
                     return new Color(r8 / 255f, g8 / 255f, b8 / 255f, a8 / 255f);
                 }
@@ -531,16 +538,16 @@ LaneCoverDebug=0
             string[] parts = s.Split(',');
             if (parts.Length == 3 || parts.Length == 4)
             {
-                if (float.TryParse(parts[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) && float.IsFinite(cr) &&
-                    float.TryParse(parts[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) && float.IsFinite(cg) &&
-                    float.TryParse(parts[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) && float.IsFinite(cb))
+                if (float.TryParse(parts[0].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) && float.IsFinite(cr) &&
+                    float.TryParse(parts[1].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) && float.IsFinite(cg) &&
+                    float.TryParse(parts[2].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) && float.IsFinite(cb))
                 {
                     bool scale255 = cr > 1f || cg > 1f || cb > 1f;
                     float ca;
                     if (parts.Length == 4)
                     {
                         // 알파만 잘못된 값도 조용히 넘기지 않고 "해석할 수 없는 값"에 모은다(v0.3.44)
-                        if (!float.TryParse(parts[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
+                        if (!float.TryParse(parts[3].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
                             return Invalid(key, raw, fallback);
                         if (ca > 1f) scale255 = true;
                     }
