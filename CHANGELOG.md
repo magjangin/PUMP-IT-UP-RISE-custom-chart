@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.69] - 2026-12-10
+
+### 안전성 · 문서 동기화 (`PIURiseSkeleton/Mod.cs`, `AGENTS.md`, `README.md`, 49차 감사)
+- `PIURiseSkeleton/Mod.cs`의 `MainStage.Start`·`MainStage.SaveResult` 패치에 `try/catch` 예외 격리와 `Log?.` null-safe 호출을 보강했습니다.
+- `AGENTS.md` 및 `README.md`의 최신 버전 표기를 `v0.3.69`로 동기화했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.68] - 2026-12-10
 
 ### 안전성 · 성능 (`SongTableInjectorPatches.cs`, 48차 감사)
