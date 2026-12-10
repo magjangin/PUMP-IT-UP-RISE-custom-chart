@@ -115,6 +115,8 @@ namespace PIURiseCustom
 
         public static void RecordJudgment(float deltaMs, int grade, JudgeTiming timing)
         {
+            if (!float.IsFinite(deltaMs))
+                return;
             try
             {
                 if (_judgeRoot is null) return; // 판정마다 불리는 경로: 관리 비교
@@ -144,7 +146,7 @@ namespace PIURiseCustom
                 int slot = _tickHead;
                 _tickHead = (_tickHead + 1) % MaxTicks;
                 var t = _ticks[slot];
-                if (t.Img is not null)
+                if (t.Img != null)
                 {
                     Color col = grade switch
                     {
@@ -180,14 +182,19 @@ namespace PIURiseCustom
             s = null;
         }
 
+        private static readonly Color32[] White2x2Pixels =
+        {
+            new(255, 255, 255, 255), new(255, 255, 255, 255),
+            new(255, 255, 255, 255), new(255, 255, 255, 255)
+        };
+
         private static void EnsureSprites()
         {
             if (!IsSpriteAlive(_sprWhite))
             {
                 DestroyOrphanSprite(ref _sprWhite);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                var cols = new Color32[] { new(255, 255, 255, 255), new(255, 255, 255, 255), new(255, 255, 255, 255), new(255, 255, 255, 255) };
-                tex.SetPixels32(cols);
+                tex.SetPixels32(White2x2Pixels);
                 tex.Apply();
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 try
