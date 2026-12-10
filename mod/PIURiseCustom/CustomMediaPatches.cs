@@ -26,7 +26,7 @@ namespace PIURiseCustom
             public void Detach()
             {
                 var vp = Player;
-                if (vp is not null)
+                if (vp != null)
                 {
                     if (Prepared is not null) { try { vp.remove_prepareCompleted(Prepared); } catch { } }
                     if (Error is not null) { try { vp.remove_errorReceived(Error); } catch { } }
@@ -131,7 +131,7 @@ namespace PIURiseCustom
                     bytes = e.Read.GetAwaiter().GetResult();
                     how = done ? "미리 읽어 둔 바이트" : "미리 읽기 완료 대기";
                 }
-                catch { bytes = null; } // 미리 읽기가 실패했으면 아래에서 직접 읽는다
+                catch { bytes = null; e.Read = null; } // 미리 읽기가 실패했으면 실패한 Task 참조를 비우고 아래에서 직접 읽는다
             }
             if (bytes == null || bytes.LongLength != len)
                 bytes = Util.ReadAllBytesShared(path); // 미리 읽기 실패, 또는 읽는 도중 파일이 바뀌어 길이가 다르면 다시 읽는다(v0.3.31)
@@ -175,10 +175,10 @@ namespace PIURiseCustom
         {
             if (pack == null)
                 return;
-            if (ModConfig.OverridePreviewAudio.Value)
+            if (ModConfig.OverridePreviewAudio?.Value == true)
                 PrefetchAudio(pack.PreviewBgmPath ?? pack.BgmPath);
             if (!string.IsNullOrEmpty(pack.ChartPath))
-                CustomChartParsers.Prefetch(pack.ChartPath, ModConfig.CustomChartOffsetMs.Value);
+                CustomChartParsers.Prefetch(pack.ChartPath, ModConfig.CustomChartOffsetMs?.Value ?? 0f);
             // 곡을 고르면 로딩 커튼에 쓸 16:9 썸네일(없으면 자켓)도 미리 풀어 둔다(v0.3.12)
             SongTableInjectorPatches.PrefetchHoverImage(pack.LoadingThumbnailPath ?? pack.JacketPath);
         }
@@ -212,7 +212,7 @@ namespace PIURiseCustom
             private static void Prefix(ref string songId, ref int lv, ref string playType)
             {
                 _pendingCustomPack = null;
-                if (!ModConfig.CustomEnabled.Value)
+                if (ModConfig.CustomEnabled?.Value != true)
                     return;
 
                 try
@@ -254,7 +254,7 @@ namespace PIURiseCustom
                 var pending = _pendingCustomPack;
                 _pendingCustomPack = null;
 
-                if (!ModConfig.CustomEnabled.Value || !__result || __instance == null || __instance.mStep == null)
+                if (ModConfig.CustomEnabled?.Value != true || !__result || __instance == null || __instance.mStep == null)
                     return;
 
                 var pack = pending ?? CustomPackManager.Resolve(GetCurrentSongId(), GetCurrentPlayType(), GetCurrentLevel());
@@ -275,7 +275,7 @@ namespace PIURiseCustom
                     else
                     {
                         Mod.Log.Msg($"[CustomChart] '{pack.Title}' 차트 주입 시작: {Path.GetFileName(pack.ChartPath)}");
-                        parsed = CustomChartParsers.LoadFromFile(pack.ChartPath, ModConfig.CustomChartOffsetMs.Value);
+                        parsed = CustomChartParsers.LoadFromFile(pack.ChartPath, ModConfig.CustomChartOffsetMs?.Value ?? 0f);
                     }
 
                     // 원본 템플릿의 pParam 등 메타데이터를 유지한 채 노트 블록만 교체
@@ -300,13 +300,13 @@ namespace PIURiseCustom
         {
             private static bool Prefix(AudioManager __instance, string name, GlobalFunc.HashPrefix prefix, Il2CppSystem.Action callback)
             {
-                if (!ModConfig.CustomEnabled.Value || __instance == null)
+                if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                     return true;
 
                 try
                 {
                     bool isMainAudio = prefix == GlobalFunc.HashPrefix.AUDIO;
-                    bool isPreview = prefix == GlobalFunc.HashPrefix.PREVIEWAUDIO && ModConfig.OverridePreviewAudio.Value;
+                    bool isPreview = prefix == GlobalFunc.HashPrefix.PREVIEWAUDIO && ModConfig.OverridePreviewAudio?.Value == true;
                     if (!isMainAudio && !isPreview)
                         return true;
 
@@ -325,7 +325,7 @@ namespace PIURiseCustom
                     // 같아야 하므로 그대로 두고, 미리듣기만 스트림으로 연다(곡에 커서를 올릴 때마다 전체 디코딩하던 끊김 제거).
                     var sw = System.Diagnostics.Stopwatch.StartNew();
                     string mode;
-                    var mp = isPreview && ModConfig.PreviewAudioStream.Value ? __instance.MusicPlayer : null;
+                    var mp = isPreview && ModConfig.PreviewAudioStream?.Value == true ? __instance.MusicPlayer : null;
                     if (mp != null)
                     {
                         mp.Load(ilBytes, Il2CppFMOD.MODE.CREATESTREAM | Il2CppFMOD.MODE.OPENMEMORY);
@@ -528,6 +528,7 @@ namespace PIURiseCustom
                     if (vp.source == VideoSource.Url && vp.isPrepared &&
                         string.Equals(vp.url, fileUrl, StringComparison.Ordinal))
                     {
+                        _previewHandlers.Detach();
                         vp.isLooping = true;
                         vp.audioOutputMode = VideoAudioOutputMode.None;
                         __instance._isVideoLoaded = true;
