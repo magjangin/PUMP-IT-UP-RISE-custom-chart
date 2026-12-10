@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
@@ -142,147 +143,155 @@ namespace PIURiseCustom
             // 압축 해제: 행마다 필터 바이트 1 + stride
             long rawLen = (long)(stride + 1) * height;
             if (rawLen > int.MaxValue) return null;
-            byte[] raw = new byte[rawLen];
-            idat.Position = 0;
-            using (var z = new ZLibStream(idat, CompressionMode.Decompress))
+            int rawLenInt = (int)rawLen;
+            byte[] raw = ArrayPool<byte>.Shared.Rent(rawLenInt);
+            try
             {
-                int read = 0;
-                while (read < raw.Length)
+                idat.Position = 0;
+                using (var z = new ZLibStream(idat, CompressionMode.Decompress))
                 {
-                    int n = z.Read(raw, read, raw.Length - read);
-                    if (n <= 0) return null; // 데이터 부족 = 손상
-                    read += n;
+                    int read = 0;
+                    while (read < rawLenInt)
+                    {
+                        int n = z.Read(raw, read, rawLenInt - read);
+                        if (n <= 0) return null; // 데이터 부족 = 손상
+                        read += n;
+                    }
                 }
-            }
 
-            // 필터 해제 (제자리)
-            for (int y = 0; y < height; y++)
-            {
-                int rowStart = y * (stride + 1);
-                int filter = raw[rowStart];
-                int cur = rowStart + 1;
-                int prev = cur - (stride + 1); // y == 0이면 쓰지 않는다
-                switch (filter)
+                // 필터 해제 (제자리)
+                for (int y = 0; y < height; y++)
                 {
-                    case 0: break;
-                    case 1: // Sub
-                        for (int i = bpp; i < stride; i++)
-                            raw[cur + i] = (byte)(raw[cur + i] + raw[cur + i - bpp]);
-                        break;
-                    case 2: // Up
-                        if (y > 0)
-                            for (int i = 0; i < stride; i++)
-                                raw[cur + i] = (byte)(raw[cur + i] + raw[prev + i]);
-                        break;
-                    case 3: // Average
-                        for (int i = 0; i < stride; i++)
-                        {
-                            int left = i >= bpp ? raw[cur + i - bpp] : 0;
-                            int up = y > 0 ? raw[prev + i] : 0;
-                            raw[cur + i] = (byte)(raw[cur + i] + ((left + up) >> 1));
-                        }
-                        break;
-                    case 4: // Paeth
-                        if (y == 0)
-                        {
+                    int rowStart = y * (stride + 1);
+                    int filter = raw[rowStart];
+                    int cur = rowStart + 1;
+                    int prev = cur - (stride + 1); // y == 0이면 쓰지 않는다
+                    switch (filter)
+                    {
+                        case 0: break;
+                        case 1: // Sub
                             for (int i = bpp; i < stride; i++)
                                 raw[cur + i] = (byte)(raw[cur + i] + raw[cur + i - bpp]);
-                        }
-                        else
-                        {
-                            int headEnd = Math.Min(bpp, stride);
-                            for (int i = 0; i < headEnd; i++)
-                                raw[cur + i] = (byte)(raw[cur + i] + raw[prev + i]);
-                            for (int i = bpp; i < stride; i++)
+                            break;
+                        case 2: // Up
+                            if (y > 0)
+                                for (int i = 0; i < stride; i++)
+                                    raw[cur + i] = (byte)(raw[cur + i] + raw[prev + i]);
+                            break;
+                        case 3: // Average
+                            for (int i = 0; i < stride; i++)
                             {
-                                int a = raw[cur + i - bpp];
-                                int b = raw[prev + i];
-                                int c = raw[prev + i - bpp];
-                                int p = a + b - c;
-                                int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
-                                int pred = (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
-                                raw[cur + i] = (byte)(raw[cur + i] + pred);
-                            }
-                        }
-                        break;
-                    default:
-                        return null;
-                }
-            }
-
-            // RGBA32로 변환하면서 위아래를 뒤집는다(Unity 원시 텍스처는 아래 행부터)
-            byte[] rgba = new byte[(long)width * height * 4];
-            bool fastRgb24 = colorType == 2 && bitDepth == 8 && keyR < 0;
-            for (int y = 0; y < height; y++)
-            {
-                int src = y * (stride + 1) + 1;
-                int dst = (height - 1 - y) * width * 4;
-                if (colorType == 6 && bitDepth == 8)
-                {
-                    Buffer.BlockCopy(raw, src, rgba, dst, width * 4);
-                    continue;
-                }
-                if (fastRgb24)
-                {
-                    for (int x = 0, o = src; x < width; x++, o += 3, dst += 4)
-                    {
-                        rgba[dst] = raw[o];
-                        rgba[dst + 1] = raw[o + 1];
-                        rgba[dst + 2] = raw[o + 2];
-                        rgba[dst + 3] = 255;
-                    }
-                    continue;
-                }
-                for (int x = 0; x < width; x++, dst += 4)
-                {
-                    byte r, g, b, a = 255;
-                    switch (colorType)
-                    {
-                        case 6: // 16-bit RGBA (8-bit은 위의 BlockCopy 고속 경로로 처리됨)
-                            {
-                                int o = src + x * 8;
-                                r = raw[o]; g = raw[o + 2]; b = raw[o + 4]; a = raw[o + 6];
+                                int left = i >= bpp ? raw[cur + i - bpp] : 0;
+                                int up = y > 0 ? raw[prev + i] : 0;
+                                raw[cur + i] = (byte)(raw[cur + i] + ((left + up) >> 1));
                             }
                             break;
-                        case 2:
-                            if (bitDepth == 8)
+                        case 4: // Paeth
+                            if (y == 0)
                             {
-                                int o = src + x * 3; r = raw[o]; g = raw[o + 1]; b = raw[o + 2];
-                                if (keyR >= 0 && r == keyR && g == keyG && b == keyB) a = 0;
+                                for (int i = bpp; i < stride; i++)
+                                    raw[cur + i] = (byte)(raw[cur + i] + raw[cur + i - bpp]);
                             }
                             else
                             {
-                                int o = src + x * 6;
-                                int r16 = (raw[o] << 8) | raw[o + 1], g16 = (raw[o + 2] << 8) | raw[o + 3], b16 = (raw[o + 4] << 8) | raw[o + 5];
-                                r = raw[o]; g = raw[o + 2]; b = raw[o + 4];
-                                if (keyR >= 0 && r16 == keyR && g16 == keyG && b16 == keyB) a = 0;
+                                int headEnd = Math.Min(bpp, stride);
+                                for (int i = 0; i < headEnd; i++)
+                                    raw[cur + i] = (byte)(raw[cur + i] + raw[prev + i]);
+                                for (int i = bpp; i < stride; i++)
+                                {
+                                    int a = raw[cur + i - bpp];
+                                    int b = raw[prev + i];
+                                    int c = raw[prev + i - bpp];
+                                    int p = a + b - c;
+                                    int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+                                    int pred = (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+                                    raw[cur + i] = (byte)(raw[cur + i] + pred);
+                                }
                             }
                             break;
-                        case 4:
-                            if (bitDepth == 8) { int o = src + x * 2; r = g = b = raw[o]; a = raw[o + 1]; }
-                            else { int o = src + x * 4; r = g = b = raw[o]; a = raw[o + 2]; }
-                            break;
-                        case 0:
-                            {
-                                int v = Sample(raw, src, x, bitDepth);
-                                if (keyR >= 0 && v == keyR) a = 0;
-                                r = g = b = ScaleTo8(v, bitDepth);
-                            }
-                            break;
-                        default: // 3 팔레트
-                            {
-                                int idx = Sample(raw, src, x, bitDepth);
-                                if (idx * 3 + 2 >= palette.Length) return null;
-                                r = palette[idx * 3]; g = palette[idx * 3 + 1]; b = palette[idx * 3 + 2];
-                                if (paletteAlpha != null && idx < paletteAlpha.Length) a = paletteAlpha[idx];
-                            }
-                            break;
+                        default:
+                            return null;
                     }
-                    rgba[dst] = r; rgba[dst + 1] = g; rgba[dst + 2] = b; rgba[dst + 3] = a;
                 }
-            }
 
-            return new DecodedImage { Width = width, Height = height, Rgba = rgba };
+                // RGBA32로 변환하면서 위아래를 뒤집는다(Unity 원시 텍스처는 아래 행부터)
+                byte[] rgba = new byte[(long)width * height * 4];
+                bool fastRgb24 = colorType == 2 && bitDepth == 8 && keyR < 0;
+                for (int y = 0; y < height; y++)
+                {
+                    int src = y * (stride + 1) + 1;
+                    int dst = (height - 1 - y) * width * 4;
+                    if (colorType == 6 && bitDepth == 8)
+                    {
+                        Buffer.BlockCopy(raw, src, rgba, dst, width * 4);
+                        continue;
+                    }
+                    if (fastRgb24)
+                    {
+                        for (int x = 0, o = src; x < width; x++, o += 3, dst += 4)
+                        {
+                            rgba[dst] = raw[o];
+                            rgba[dst + 1] = raw[o + 1];
+                            rgba[dst + 2] = raw[o + 2];
+                            rgba[dst + 3] = 255;
+                        }
+                        continue;
+                    }
+                    for (int x = 0; x < width; x++, dst += 4)
+                    {
+                        byte r, g, b, a = 255;
+                        switch (colorType)
+                        {
+                            case 6: // 16-bit RGBA (8-bit은 위의 BlockCopy 고속 경로로 처리됨)
+                                {
+                                    int o = src + x * 8;
+                                    r = raw[o]; g = raw[o + 2]; b = raw[o + 4]; a = raw[o + 6];
+                                }
+                                break;
+                            case 2:
+                                if (bitDepth == 8)
+                                {
+                                    int o = src + x * 3; r = raw[o]; g = raw[o + 1]; b = raw[o + 2];
+                                    if (keyR >= 0 && r == keyR && g == keyG && b == keyB) a = 0;
+                                }
+                                else
+                                {
+                                    int o = src + x * 6;
+                                    int r16 = (raw[o] << 8) | raw[o + 1], g16 = (raw[o + 2] << 8) | raw[o + 3], b16 = (raw[o + 4] << 8) | raw[o + 5];
+                                    r = raw[o]; g = raw[o + 2]; b = raw[o + 4];
+                                    if (keyR >= 0 && r16 == keyR && g16 == keyG && b16 == keyB) a = 0;
+                                }
+                                break;
+                            case 4:
+                                if (bitDepth == 8) { int o = src + x * 2; r = g = b = raw[o]; a = raw[o + 1]; }
+                                else { int o = src + x * 4; r = g = b = raw[o]; a = raw[o + 2]; }
+                                break;
+                            case 0:
+                                {
+                                    int v = Sample(raw, src, x, bitDepth);
+                                    if (keyR >= 0 && v == keyR) a = 0;
+                                    r = g = b = ScaleTo8(v, bitDepth);
+                                }
+                                break;
+                            default: // 3 팔레트
+                                {
+                                    int idx = Sample(raw, src, x, bitDepth);
+                                    if (idx * 3 + 2 >= palette.Length) return null;
+                                    r = palette[idx * 3]; g = palette[idx * 3 + 1]; b = palette[idx * 3 + 2];
+                                    if (paletteAlpha != null && idx < paletteAlpha.Length) a = paletteAlpha[idx];
+                                }
+                                break;
+                        }
+                        rgba[dst] = r; rgba[dst + 1] = g; rgba[dst + 2] = b; rgba[dst + 3] = a;
+                    }
+                }
+
+                return new DecodedImage { Width = width, Height = height, Rgba = rgba };
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(raw);
+            }
         }
 
         // 한 행 안에서 x번째 샘플(1/2/4/8/16비트) 원래 값

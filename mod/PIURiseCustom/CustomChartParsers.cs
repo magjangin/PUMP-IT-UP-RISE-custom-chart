@@ -249,12 +249,13 @@ namespace PIURiseCustom
                 for (int ri = 0; ri < b.Rows.Count; ri++)
                 {
                     string rowStr = b.Rows[ri];
+                    int rowLen = rowStr?.Length ?? 0;
                     var noteArr = new Il2CppReferenceArray<Note>(laneCount);
                     for (int c = 0; c < laneCount; c++)
                     {
                         // mExtra(+0x14)는 새 객체에서 이미 0이다. dw 한 번으로 mAttr·mVisualEffect·mBank_Param을 쓴다.
                         var note = new Note();
-                        note.dw = PackedFor(c < rowStr.Length ? rowStr[c] : '.');
+                        note.dw = PackedFor(c < rowLen ? rowStr[c] : '.');
                         noteArr[c] = note;
                     }
                     noteObjects += laneCount;
