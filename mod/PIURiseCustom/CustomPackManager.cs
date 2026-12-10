@@ -29,7 +29,7 @@ namespace PIURiseCustom
         public string JacketPath;           // cover.png / jacket.png / Thumbnail.png 등
         public string LoadingThumbnailPath; // 해당 폴더의 첫 번째 16:9 비율 이미지 (로딩 씬 썸네일)
 
-        public bool IsOverrideSlot => FolderName.Equals("override", StringComparison.OrdinalIgnoreCase);
+        public bool IsOverrideSlot => !string.IsNullOrEmpty(FolderName) && FolderName.Equals("override", StringComparison.OrdinalIgnoreCase);
         public bool HasPlayableMedia => ChartPath != null || BgmPath != null || BgaPath != null || JacketPath != null;
     }
 
@@ -64,6 +64,8 @@ namespace PIURiseCustom
         public static void EnsureSampleFoldersAndScan()
         {
             string root = ModConfig.ResolvedCustomRoot;
+            if (string.IsNullOrEmpty(root))
+                return;
             try
             {
                 if (!Directory.Exists(root))
@@ -87,7 +89,7 @@ namespace PIURiseCustom
             _catalogIds.Clear();
 
             string root = ModConfig.ResolvedCustomRoot;
-            if (!Directory.Exists(root))
+            if (string.IsNullOrEmpty(root) || !Directory.Exists(root))
                 return;
 
             int failed = 0;
@@ -870,8 +872,7 @@ namespace PIURiseCustom
                     if (eq <= 0) continue;
                     if (!int.TryParse(line.Substring(0, eq).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= BaseId) continue;
                     string key = line.Substring(eq + 1).Trim();
-                    if (key.Length == 0 || reg._byKey.ContainsKey(key)) continue;
-                    reg._byKey[key] = id;
+                    if (key.Length == 0 || !reg._byKey.TryAdd(key, id)) continue;
                     if (id > reg._maxId) reg._maxId = id;
                 }
             }
@@ -900,7 +901,9 @@ namespace PIURiseCustom
             if (!_changed) return;
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                string dir = Path.GetDirectoryName(FilePath);
+                if (!string.IsNullOrEmpty(dir))
+                    Directory.CreateDirectory(dir);
                 var sb = new StringBuilder();
                 sb.AppendLine("# PIURiseCustom 커스텀 곡 ID 표 (자동 생성). 곡 ID=hwa 기준 폴더 경로");
                 sb.AppendLine("# 지운 폴더의 번호도 남겨 두어 다시 쓰지 않습니다. 지우면 다음 실행 때 스캔 순서대로 다시 매깁니다.");
