@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.65] - 2026-12-10
+
+### 안전성 · 성능 (`GameplayOptionPatches.cs`, 45차 감사)
+- `ResolveNoteSfxKey`에서 `_buffers` 조회를 `TryGetValue` 1회로 통합해 IL2CPP 딕셔너리 중복 조회를 제거했습니다.
+- `PlayBase_CoShowNoMiss_MoveNext_Patch`의 `TargetMethod` 재호출 시 캐시된 리플렉션/델리게이트 필드를 초기화하고, `Prefix` 진입 시 `__instance == null` 가드를 추가했습니다.
+- `Mod.Log?.` null-safe 호출을 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.64] - 2026-12-10
 
 ### 안전성 (`CustomMediaPatches.cs`, 44차 감사)
