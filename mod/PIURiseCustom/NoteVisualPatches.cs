@@ -119,17 +119,30 @@ namespace PIURiseCustom
         {
             if (!_customSpritesLoaded)
                 return;
-            DateTime stamp;
-            try { stamp = Directory.Exists(CustomNotesDir) ? Directory.GetLastWriteTimeUtc(CustomNotesDir) : DateTime.MinValue; }
-            catch { return; }
-            if (stamp == _customNotesDirStamp)
-                return;
+            bool anyDead = false;
+            for (int i = 0; i < _customLaneSprites.Length; i++)
+            {
+                var s = _customLaneSprites[i];
+                if (s is not null && (s == null || s.texture == null))
+                {
+                    anyDead = true;
+                    break;
+                }
+            }
+            DateTime stamp = DateTime.MinValue;
+            if (!anyDead)
+            {
+                try { stamp = Directory.Exists(CustomNotesDir) ? Directory.GetLastWriteTimeUtc(CustomNotesDir) : DateTime.MinValue; }
+                catch { return; }
+                if (stamp == _customNotesDirStamp)
+                    return;
+            }
 
             for (int i = 0; i < _customLaneSprites.Length; i++)
             {
                 var old = _customLaneSprites[i];
                 _customLaneSprites[i] = null;
-                if (old is null) continue;
+                if (old == null) continue;
                 try
                 {
                     var tex = old.texture;
@@ -139,7 +152,9 @@ namespace PIURiseCustom
                 catch { }
             }
             _customSpritesLoaded = false;
-            Mod.Log?.Msg("[CustomNotes] CustomNotes 폴더가 바뀌어 노트 스킨을 다시 읽습니다");
+            Mod.Log?.Msg(anyDead
+                ? "[CustomNotes] 캐시된 노트 스킨 텍스처가 회수되어 다시 읽습니다"
+                : "[CustomNotes] CustomNotes 폴더가 바뀌어 노트 스킨을 다시 읽습니다");
         }
 
         private static void EnsureCustomNoteSpritesLoaded()
@@ -309,11 +324,11 @@ namespace PIURiseCustom
                         if (_shortTarget == null)
                         {
                             _resolveFailed = true;
-                            Mod.Log.Warning("[NoteVisual] SpliteScript.LateUpdate를 찾지 못해 노트 비주얼 기능(흔들림·카오스·서든/히든·페이드·커스텀 노트 갱신)을 끕니다 — 게임 업데이트 확인 필요");
+                            Mod.Log?.Warning("[NoteVisual] SpliteScript.LateUpdate를 찾지 못해 노트 비주얼 기능(흔들림·카오스·서든/히든·페이드·커스텀 노트 갱신)을 끕니다 — 게임 업데이트 확인 필요");
                             return;
                         }
                         if (_longTarget == null)
-                            Mod.Log.Warning("[NoteVisual] LongSpliteScript.LateUpdate를 찾지 못해 롱노트에는 비주얼 기능이 적용되지 않습니다");
+                            Mod.Log?.Warning("[NoteVisual] LongSpliteScript.LateUpdate를 찾지 못해 롱노트에는 비주얼 기능이 적용되지 않습니다");
                     }
 
                     if (want)
@@ -322,7 +337,7 @@ namespace PIURiseCustom
                         if (_longTarget != null)
                             harmony.Patch(_longTarget, postfix: new HarmonyMethod(_longPatch));
                         _attached = true;
-                        Mod.Log.Msg("[NoteVisual] 노트 비주얼 기능이 켜져 있어 LateUpdate 훅을 붙였습니다");
+                        Mod.Log?.Msg("[NoteVisual] 노트 비주얼 기능이 켜져 있어 LateUpdate 훅을 붙였습니다");
                     }
                     else
                     {
@@ -330,7 +345,7 @@ namespace PIURiseCustom
                         if (_longTarget != null)
                             harmony.Unpatch(_longTarget, _longPatch);
                         _attached = false;
-                        Mod.Log.Msg("[NoteVisual] 노트 비주얼 기능이 모두 꺼져 LateUpdate 훅을 뗐습니다");
+                        Mod.Log?.Msg("[NoteVisual] 노트 비주얼 기능이 모두 꺼져 LateUpdate 훅을 뗐습니다");
                     }
                 }
                 catch (Exception ex)
@@ -344,7 +359,7 @@ namespace PIURiseCustom
                         if (_longTarget != null) { try { harmony.Unpatch(_longTarget, _longPatch); } catch { } }
                         _attached = false;
                     }
-                    Mod.Log.Warning($"[NoteVisual] LateUpdate 훅 {(want ? "부착" : "해제")} 실패 — 노트 비주얼 기능 비활성: {ex.GetType().Name}: {ex.Message}");
+                    Mod.Log?.Warning($"[NoteVisual] LateUpdate 훅 {(want ? "부착" : "해제")} 실패 — 노트 비주얼 기능 비활성: {ex.GetType().Name}: {ex.Message}");
                 }
             }
         }
@@ -517,7 +532,8 @@ namespace PIURiseCustom
                     if (!_frameScreenRead)
                     {
                         _frameScreenRead = true;
-                        _frameCam = Camera.main;
+                        var mainCam = Camera.main;
+                        _frameCam = mainCam != null ? mainCam : null;
                         _frameScreenH = Screen.height;
                     }
                     var cam = _frameCam;
