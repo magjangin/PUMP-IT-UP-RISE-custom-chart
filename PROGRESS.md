@@ -77,6 +77,7 @@
 - [수정·빌드·대조] 52. v0.3.46 26차 감사(부팅 스캔 확장자 판정 할당 제거) (2026-12-10) — 26차 감사(부팅 스캔 병목) — 팩 스캐너의 확장자 판정(곡/앨범 폴더 판별·음원 2순위·자켓 폴백·썸네일 후보)을 파일마다 `GetExtension`+`ToLowerInvariant` 문자열·LINQ 대신 할당 없는 span 비교로(오프라인 대조 7개 폴더 결과 차이 0, 키음 3,000개 폴더 판별 0.74ms/328KB → 0.32ms/0KB). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 53. v0.3.47 27차 감사(앨범 안 덮어쓰기 슬롯 오인 수정) (2026-12-10) — 27차 감사(팩 스캐너) — 앨범 안 곡 폴더도 이름만으로 폴더 키에 등록돼 `hwa/<앨범>/override/`가 모든 공식 곡의 차트·음원을, `hwa/<앨범>/<공식SongID>/`가 그 공식 곡을 덮어쓰던 버그 수정(이름 키는 `hwa/` 바로 아래만, 앨범 곡은 `앨범/폴더` 키만). README·`pipeline-and-release.md`에 덮어쓰기 슬롯 규칙 첫 문서화. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드·게시검증] 54. v0.3.48 28차 감사(릴리스 산출물 검증 강화) (2026-12-10) — 28차 감사(도구) — DLL 파일 버전을 `Mod.cs` Version에서 자동으로 넣고(예전 1.0.0.0), `release.ps1`이 산출 DLL 파일 버전 대조·`PIURiseSkeleton` `-warnaserror` 빌드·CHANGELOG 본문 비어 있음 검사를 게시 전에 강제. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`), `release.ps1` 패키지 모드로 새 검사 통과 확인
+- [수정·빌드·실기부팅] 55. v0.3.49 29차 감사(실기 부팅·열거형 이름 수 오탐 수정) (2026-12-10) — 29차 감사(실기 검증) — v0.3.48 실기 부팅(66/66·사전 JIT 450개·`NetCommand` 순서 점검 통과·CheckTicket)에서 v0.3.42의 `JUDGE … 값 12개가 끝에 추가됐습니다` 정보 줄이 오탐(1.6.0 `JUDGE` 이름 17개 중 0~4만 대조)임을 발견해, 전체 이름 수(`JUDGE` 17, `NetCommand` 42)와 비교하도록 수정하고 v0.3.49 재부팅으로 줄이 사라짐을 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`), 실기 부팅 2회
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
