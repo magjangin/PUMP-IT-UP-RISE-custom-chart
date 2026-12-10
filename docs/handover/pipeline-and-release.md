@@ -70,7 +70,7 @@
   - `[Build] …` 및 `[Build] … 파일 지문 일치` (v0.3.11~)
   - `[Patch] Harmony 패치 66/66개 적용 완료` (v0.3.20~; v0.3.9~v0.3.19는 65, v0.3.5~v0.3.8은 60, v0.3.3~v0.3.4는 61)
   - `[Patch] 사전 JIT 점검 통과 — 메서드 N개` (v0.3.6~)
-  - `PIURiseCustom v0.3.43 loaded`
+  - `PIURiseCustom v0.3.44 loaded`
   - `[hwa] 파일 캐시 예열 완료` (v0.3.11~, 부팅 직후 첫 프레임들)
   - `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` (v0.3.12~)
   - `[OfflineStub] SteamManager.CheckTicket 가로챔`
