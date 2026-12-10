@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.3.41";
+        public const string Version = "0.3.42";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -94,21 +94,54 @@ namespace PIURiseCustom
         /// </summary>
         private static void VerifyJudgeEnumLayout()
         {
+            VerifyEnumLayout(typeof(JUDGE), ExpectedJudgeNames, "판정 집계·AutoPlay가 틀어질 수 있습니다");
+            // 오프라인 스텁 응답 표·[OnlineGuard] 결과 전송 목록도 NetCommand 값을 숫자로 컴파일해 둔다(v0.3.42).
+            // 게임이 중간에 명령을 끼워 넣으면 패치는 그대로 붙은 채 엉뚱한 명령을 막고 진짜 기록 전송은 통과시킬 수 있다.
+            VerifyEnumLayout(typeof(NetCommand), ExpectedNetCommandNames,
+                "오프라인 스텁 응답·[OnlineGuard] 결과 전송 보류가 다른 명령에 적용될 수 있습니다. 고치기 전에는 온라인 계정으로 플레이하지 마세요");
+        }
+
+        // NetCommand 0~41의 이름(1.6.0 덤프 기준, il2cpp_dump/assembly-csharp.dump.cs).
+        private static readonly string[] ExpectedNetCommandNames =
+        {
+            "checkPlayerInfoError", "setPlayerInfo", "getPlayerInfos", "setRankResult", "getRank",
+            "getPlayerEquips", "setPlayerEquip", "getPlayerInven", "getDivisionInfo", "setDivisionInfo",
+            "getDivisionChallengeLog", "setUseSeasonPoint", "setSeasonPassInfo", "getSeasonPassInfo", "getUseSeasonPointList",
+            "setBattlePointInfo", "getBattleLeaders", "addPlayerInven", "getMyLeaderBoard", "getMyBattleScore",
+            "getMaintenanceSchedule", "getGameStartTime", "heartbeat", "checkTicketAndAuth", "getPlayerWorldMaxMCoin",
+            "getPlayerWorldMaxMissionList", "setWorldMaxMissionTry", "setWorldMaxMissionClear", "trialDlcPlay", "trialWorldMaxPlay",
+            "playLog", "getHighlightOwnList", "buyHighlight", "getHighlightClearList", "setHighlightClear",
+            "getDailyQuest", "updateDailyQuestProgress", "claimDailyQuestReward", "tryampassConnect", "getHighlightCurrency",
+            "setBossClear", "getSkillUpBossSongs"
+        };
+
+        /// <summary>
+        /// interop 열거형 값 0..n-1의 이름을 검증 빌드 기준과 대조해 다르면 경고 한 줄을 남긴다(동작은 바꾸지 않음).
+        /// 새 값이 끝에 덧붙은 것(이름 수 증가)은 기존 숫자를 밀지 않으므로 정보로만 알린다(v0.3.42).
+        /// </summary>
+        private static void VerifyEnumLayout(System.Type enumType, string[] expected, string impact)
+        {
             try
             {
                 var mismatches = new System.Collections.Generic.List<string>();
-                for (int i = 0; i < ExpectedJudgeNames.Length; i++)
+                for (int i = 0; i < expected.Length; i++)
                 {
-                    string actual = System.Enum.GetName(typeof(JUDGE), i);
-                    if (!string.Equals(actual, ExpectedJudgeNames[i], System.StringComparison.Ordinal))
-                        mismatches.Add($"{i}={actual ?? "(없음)"}(기대 {ExpectedJudgeNames[i]})");
+                    string actual = System.Enum.GetName(enumType, i);
+                    if (!string.Equals(actual, expected[i], System.StringComparison.Ordinal))
+                        mismatches.Add($"{i}={actual ?? "(없음)"}(기대 {expected[i]})");
                 }
                 if (mismatches.Count > 0)
-                    Log.Warning($"[Build] JUDGE 열거형 순서가 검증 빌드와 다릅니다: {string.Join(", ", mismatches)} — 판정 집계·AutoPlay가 틀어질 수 있습니다(docs/hooks.md §5)");
+                {
+                    Log.Warning($"[Build] {enumType.Name} 열거형 순서가 검증 빌드와 다릅니다: {string.Join(", ", mismatches)} — {impact}(docs/hooks.md §5)");
+                    return;
+                }
+                int count = System.Enum.GetValues(enumType).Length;
+                if (count > expected.Length)
+                    Log.Msg($"[Build] {enumType.Name} 열거형에 검증 빌드보다 값 {count - expected.Length}개가 끝에 추가됐습니다(기존 순서는 같음) — 새 명령·값은 docs/hooks.md §5 점검");
             }
             catch (System.Exception ex)
             {
-                Log.Warning($"[Build] JUDGE 열거형 점검 실패(무시): {ex.GetType().Name}: {ex.Message}");
+                Log.Warning($"[Build] {enumType.Name} 열거형 점검 실패(무시): {ex.GetType().Name}: {ex.Message}");
             }
         }
 
