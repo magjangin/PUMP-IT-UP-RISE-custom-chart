@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.51] - 2026-12-10
+
+### 성능 (`Sprite.Create` FullRect 최적화, 31차 감사)
+- 자켓(`SongTableInjectorPatches`), 노트 스킨(`NoteVisualPatches`), 커스텀 채널 라벨(`CustomChannelPatches`), 인게임 판정바/마스크(`InGameOverlayUI`) 5곳의 `Sprite.Create`에 `SpriteMeshType.FullRect`를 지정해 `Tight` 윤곽 메시 생성 부하를 제거했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.50] - 2026-12-10
 
 ### 인수인계 문서

@@ -415,7 +415,9 @@ namespace PIURiseCustom
                     tex,
                     new Rect(0f, 0f, tex.width, tex.height),
                     new Vector2(0.5f, 0.5f),
-                    100f);
+                    100f,
+                    0,
+                    SpriteMeshType.FullRect);
 
                 sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;

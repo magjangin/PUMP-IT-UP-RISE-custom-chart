@@ -111,7 +111,7 @@ namespace PIURiseCustom
             Sprite spr;
             try
             {
-                spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+                spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             }
             catch
             {
