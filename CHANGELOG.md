@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.79] - 2026-12-10
+
+### 안전성 · 성능 (`NoteVisualPatches.cs`, 59차 감사)
+- `ApplyVisuals`의 `NoteSwayDamping` 계산에서 `NoteSwayDampingTime <= 0.001f`일 때 0 나누기(`NaN`/`Infinity`)가 발생하지 않도록 가드를 추가했습니다.
+- `ApplyVisuals`에 `note.transform` null 가드, `LoadSpriteFromPng`에 `tex.width <= 0 || tex.height <= 0` 가드를 추가하고, `CustomLaneFileCandidates`를 정적 상수 배열로 승격해 폴더 재로드 시 불필요한 배열 할당을 제거했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.78] - 2026-12-10
 
 ### 안전성 (`GameplayOptionPatches.cs`, 58차 감사)
