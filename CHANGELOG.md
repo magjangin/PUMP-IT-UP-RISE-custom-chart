@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.49] - 2026-12-10
+
+### 버그 수정 (`Mod.cs`)
+- v0.3.42에서 넣은 열거형 점검이 "값이 끝에 추가됐다"를 **대조한 이름 수**와 비교해, 1.6.0부터 이름이 17개인 `JUDGE`(모드는 0~4만 대조)에 업데이트가 없는데도 부팅마다 `[Build] JUDGE 열거형에 검증 빌드보다 값 12개가 끝에 추가됐습니다` 정보 줄을 남겼습니다(동작 영향 없음). 이제 1.6.0 전체 이름 수(`JUDGE` 17, `NetCommand` 42)와 `Enum.GetNames` 수를 비교하고, 다를 때만 `… 열거형 이름 수가 검증 빌드와 다릅니다(17 → N …)`를 남깁니다.
+
+### 인수인계 문서
+- `dead-ends.md`에 이 오탐(일부만 대조하는 열거형은 전체 이름 수를 따로 둘 것)을, `hooks.md` §5·`rationale.md`에 바뀐 정보 줄 형식을, `verification-history.md`에 실기 부팅 결과를 기록했습니다.
+
+### 검증
+- 실기 부팅(독립 사본 1.6.0, `OfflineMode=1`, v0.3.48 DLL): `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과 — 메서드 450개`, `NetCommand` 순서 경고 없음, `SteamManager.CheckTicket 가로챔`, `[Config]` 해석 불가 경고 없음, 파일 캐시 예열 완료. 여기서 `JUDGE` 오탐 정보 줄을 발견.
+- 실기 재부팅(v0.3.49 DLL): 오탐 정보 줄 없음 확인(아래 기록).
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.48] - 2026-12-10
 
 ### 도구 (`PIURiseCustom.csproj`, `tools/release.ps1`)
