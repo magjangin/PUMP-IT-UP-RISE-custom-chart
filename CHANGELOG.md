@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.73] - 2026-12-10
+
+### 안전성 · 경계값 방어 (`ChartModel.cs`, 53차 감사)
+- `ParseUcs`에서 `:Beat=` 및 `:Split=` 헤더 값이 `int.MaxValue`를 초과할 때 `(int)fval` 캐스팅 오버플로로 최소값 `1`로 꺾이던 문제를 `float` 단계 선행 클램핑(`(int)Math.Clamp(fval, ...)`)으로 수정했습니다.
+- `ChartModel.Parse`에 빈 경로 가드를 추가하고, `ParsedChart.TotalRows`의 `b?.Rows` null 가드 및 `PlaceHold`의 레인·행 범위 검증을 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.72] - 2026-12-10
 
 ### 안전성 · 경계값 방어 (`CustomChartParsers.cs`, 52차 감사)

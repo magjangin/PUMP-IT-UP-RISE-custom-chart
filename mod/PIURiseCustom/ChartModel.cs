@@ -33,7 +33,10 @@ namespace PIURiseCustom
             {
                 if (Blocks == null) return 0;
                 int n = 0;
-                foreach (var b in Blocks) n += b.Rows.Count;
+                foreach (var b in Blocks)
+                {
+                    if (b?.Rows != null) n += b.Rows.Count;
+                }
                 return n;
             }
         }
@@ -48,6 +51,8 @@ namespace PIURiseCustom
 
         public static ParsedChart Parse(string path, float extraOffsetMs)
         {
+            if (string.IsNullOrEmpty(path))
+                throw new ArgumentException("차트 파일 경로가 비어 있습니다.", nameof(path));
             var sw = System.Diagnostics.Stopwatch.StartNew();
             string ext = Path.GetExtension(path)?.ToLowerInvariant();
             ParsedChart chart;
@@ -163,9 +168,9 @@ namespace PIURiseCustom
                         else if (key.Equals("Delay", StringComparison.OrdinalIgnoreCase))
                             cur.DelayMs = Math.Clamp(fval, -999999f, 999999f);
                         else if (key.Equals("Beat", StringComparison.OrdinalIgnoreCase))
-                            cur.Beat = Math.Clamp((int)fval, 1, 64);
+                            cur.Beat = (int)Math.Clamp(fval, 1f, 64f);
                         else if (key.Equals("Split", StringComparison.OrdinalIgnoreCase))
-                            cur.Split = Math.Clamp((int)fval, 1, 128);
+                            cur.Split = (int)Math.Clamp(fval, 1f, 128f);
                     }
                 }
                 else
@@ -457,6 +462,8 @@ namespace PIURiseCustom
 
             void PlaceHold(int ln, int s, int e)
             {
+                if (ln < 0 || ln >= laneCount || s < 0 || s >= totalRows || e < 0 || e >= totalRows)
+                    return;
                 if (e <= s)
                 {
                     if (grid[s * laneCount + ln] == '.')
