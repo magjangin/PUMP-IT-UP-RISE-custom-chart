@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.41] - 2026-12-10
+
+### 업데이트 내성 (`SaveCustomConfig.cs`, `CustomPackManager.cs`)
+- 문자열 리터럴 비교(`StartsWith("#")`, `EndsWith("\n")`, `StartsWith("bg_")` 등)를 `char` 비교·`StringComparison.Ordinal`로 바꿨습니다. 게임의 MelonLoader 런타임은 `System.Globalization.Invariant=true`라 지금은 결과가 같지만, 이 설정이 꺼지면 ICU 문화권 비교에서 `"…\r\n".EndsWith("\n")`가 `false`가 되어 `config.txt` 새 키 덧붙이기에 빈 줄이 하나 더 붙습니다.
+
+### 인수인계 문서
+- `rationale.md`: MelonLoader 런타임 Invariant 모드 확인 근거(runtimeconfig, `Runtime Type: net6`, 6.0.36)와 서수 비교 통일 이유, .NET 6 Invariant 모드 대소문자 변환이 ASCII만 바꾼다는 점을 추가했습니다.
+
+### 검증
+- 같은 설정(net6 + Invariant)의 콘솔 프로그램으로 `"A=1\r\n".EndsWith("\n") == True` 확인(현재 게임 동작 불변).
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.40] - 2026-12-09
 
 ### 인수인계 문서

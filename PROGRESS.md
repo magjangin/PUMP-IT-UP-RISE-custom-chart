@@ -69,6 +69,7 @@
 - [수정·빌드·대조] 44. v0.3.38 18차 감사(예외 없는 CP949/CP932 판별) (2026-12-09) — 18차 감사(인코딩) — 코드 페이지 디코더를 U+FFFD 치환 판정으로 바꿔 Shift-JIS 파일의 CP949 시도 예외 제거(오프라인 대조 531,076건 불일치 0, 4,548ms→123ms). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 45. v0.3.39 19차 감사(JUDGE 열거형 순서 점검) (2026-12-09) — 19차 감사(업데이트 내성) — 부팅 때 interop `JUDGE` 0~4 이름을 1.6.0 기준과 대조해 순서가 밀리면 경고(판정 집계·AutoPlay 보호), `hooks.md` §5 신호 추가. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [문서·빌드·실기부팅] 46. v0.3.40 20차 감사(설계 근거·실기 부팅 기록) (2026-12-09) — 20차 감사(문서) — `rationale.md` 예외 없는 인코딩 판별·열거형 이름 대조 근거 추가. v0.3.39 실기 부팅으로 66/66·사전 JIT 441개·JUDGE 점검 통과·CheckTicket 확인. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드·대조] 47. v0.3.41 21차 감사(문자열 서수 비교·런타임 Invariant 근거) (2026-12-10) — 21차 감사(업데이트 내성) — 문자열 리터럴 `StartsWith/EndsWith`(설정·info.txt·곡 ID 표·자켓 폴백)를 `char`/`Ordinal` 비교로 통일. MelonLoader 런타임이 Invariant 모드(net6 6.0.36)임을 확인하고, ICU로 바뀌면 `config.txt` 새 키 덧붙이기에 빈 줄이 더 생기던 잠재 문제를 제거. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인

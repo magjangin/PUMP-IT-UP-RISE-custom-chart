@@ -213,7 +213,7 @@ LaneCoverDebug=0
                         pendingComments.Clear();
                         continue;
                     }
-                    if (line.StartsWith("#"))
+                    if (line[0] == '#')
                     {
                         pendingComments.Add(line);
                         continue;
@@ -232,9 +232,11 @@ LaneCoverDebug=0
                 if (missing.Count == 0)
                     return;
 
-                string nl = text.Contains("\r\n") ? "\r\n" : "\n";
+                // 문자열 비교는 전부 서수(char) 비교로 한다(v0.3.41). 지금 MelonLoader 런타임은 Invariant 모드라 결과가 같지만,
+                // ICU 문화권 비교에서는 "…\r\n".EndsWith("\n")가 false라 빈 줄이 하나 더 붙는다(docs/handover/rationale.md).
+                string nl = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
                 var sb = new StringBuilder();
-                if (text.Length > 0 && !text.EndsWith("\n") && !text.EndsWith("\r"))
+                if (text.Length > 0 && text[text.Length - 1] != '\n' && text[text.Length - 1] != '\r')
                     sb.Append(nl);
                 sb.Append(nl);
                 sb.Append(utf8
@@ -395,7 +397,7 @@ LaneCoverDebug=0
             foreach (string raw in lines)
             {
                 string line = raw.Trim();
-                if (string.IsNullOrEmpty(line) || line.StartsWith("#") || line.StartsWith("//"))
+                if (string.IsNullOrEmpty(line) || line[0] == '#' || line.StartsWith("//", StringComparison.Ordinal))
                     continue;
 
                 int sep = line.IndexOf('=');
@@ -503,7 +505,7 @@ LaneCoverDebug=0
             }
 
             // #RRGGBB 또는 #RRGGBBAA
-            if (s.StartsWith("#"))
+            if (s[0] == '#')
             {
                 string hex = s.Substring(1);
                 if (hex.Length == 6 &&

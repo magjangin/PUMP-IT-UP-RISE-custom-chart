@@ -1,7 +1,7 @@
 # 오프라인 버전 가능성 검토 (정적 분석만, 2026-11-22)
 
 > [!NOTE]
-> **현행 구현 상태 (v0.3.40 / 2026-12-06):** 이 문서는 2026-11-22 초기 정적 분석 기록이며, §5의 Steam·DLC 관련 서술은 작성 당시 기준입니다. 이후 `OfflineStubPatches.cs`에 서버 스텁(10종)뿐 아니라 Steam 초기화·DLC 로컬 처리(`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`, v0.3.9·v0.3.13 `UnlockAllDlc`), 멀티플레이 로컬 차단(`InitMultiCon`, v0.3.2), `OfflineMode=0` 온라인 보호(`[OnlineGuard]` 14종, v0.3.5·v0.3.20·v0.3.24)가 구현되었습니다. 최신 구현 상세는 [handover/environment-and-offline.md](handover/environment-and-offline.md) 및 [docs/hooks.md](hooks.md) §4를 참고하세요.
+> **현행 구현 상태 (v0.3.41 / 2026-12-06):** 이 문서는 2026-11-22 초기 정적 분석 기록이며, §5의 Steam·DLC 관련 서술은 작성 당시 기준입니다. 이후 `OfflineStubPatches.cs`에 서버 스텁(10종)뿐 아니라 Steam 초기화·DLC 로컬 처리(`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`, v0.3.9·v0.3.13 `UnlockAllDlc`), 멀티플레이 로컬 차단(`InitMultiCon`, v0.3.2), `OfflineMode=0` 온라인 보호(`[OnlineGuard]` 14종, v0.3.5·v0.3.20·v0.3.24)가 구현되었습니다. 최신 구현 상세는 [handover/environment-and-offline.md](handover/environment-and-offline.md) 및 [docs/hooks.md](hooks.md) §4를 참고하세요.
 
 > 게임 서버에는 접속하지 않았다. 서버 응답은 직접 관찰하지 못했다. **확인** = 의사코드나 파일로 본 것, **추정** = 해석.
 
