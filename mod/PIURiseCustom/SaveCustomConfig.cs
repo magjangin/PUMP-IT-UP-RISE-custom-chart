@@ -311,7 +311,7 @@ LaneCoverDebug=0
                 if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool("JudgmentBarVertical", v, JudgmentBarVertical);
                 if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt("JudgmentBarShape", v, JudgmentBarShape), 0, 2);
                 if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt("JudgmentBarRangeShape", v, JudgmentBarRangeShape), -1, 2);
-                if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide(v);
+                if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide("JudgmentBarSide", v, JudgmentBarSide);
 
                 // [키뷰어]
                 if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
@@ -359,7 +359,7 @@ LaneCoverDebug=0
 
                 if (_invalidEntries.Count > 0)
                     Mod.Log?.Warning($"[Config] 해석할 수 없는 값 {_invalidEntries.Count}개는 직전 값을 유지합니다: {string.Join(", ", _invalidEntries)} " +
-                                     "(켜기/끄기는 1/0, 숫자는 소수점 '.', 색은 #RRGGBB[AA] 또는 R,G,B[,A])");
+                                     "(켜기/끄기는 1/0, 숫자는 소수점 '.', 색은 #RRGGBB[AA] 또는 R,G,B[,A], JudgmentBarSide는 Left/Right/Center)");
 
                 // 읽기에 성공한 뒤에만 수정 시각과 파일 크기를 기록한다(저장 중 잠긴 파일을 읽다 실패하면 다음 곡에서 다시 읽음)
                 _lastWriteUtc = writeUtc;
@@ -382,14 +382,16 @@ LaneCoverDebug=0
             }
         }
 
-        private static string NormalizeSide(string raw)
+        // 알 수 없는 값은 다른 항목처럼 직전 값을 유지하고 "해석할 수 없는 값" 한 줄에 모은다(v0.3.44).
+        // 예전엔 따로 경고하고 Center로 되돌려, 핫리로드 때 오타 하나로 쓰던 위치가 바뀌고 경고 형식도 달랐다. 빈 값은 직전 값 유지.
+        private static string NormalizeSide(string key, string raw, string fallback)
         {
             string s = (raw ?? "").Trim();
-            if (s.Equals("Left", StringComparison.OrdinalIgnoreCase)) return "Left";
-            if (s.Equals("Right", StringComparison.OrdinalIgnoreCase)) return "Right";
-            if (s.Equals("Center", StringComparison.OrdinalIgnoreCase)) return "Center";
-            Mod.Log?.Warning($"[Config] 알 수 없는 JudgmentBarSide 값 '{raw}' → Center로 대체합니다 (Left/Right/Center 지원)");
-            return "Center";
+            if (s.Length == 0) return fallback;
+            if (s.Equals("Left", StringComparison.OrdinalIgnoreCase) || s == "왼쪽") return "Left";
+            if (s.Equals("Right", StringComparison.OrdinalIgnoreCase) || s == "오른쪽") return "Right";
+            if (s.Equals("Center", StringComparison.OrdinalIgnoreCase) || s == "가운데" || s == "중앙") return "Center";
+            return Invalid(key, raw, fallback);
         }
 
         private static void ParseLines(IEnumerable<string> lines, Dictionary<string, string> map)
@@ -537,8 +539,9 @@ LaneCoverDebug=0
                     float ca;
                     if (parts.Length == 4)
                     {
+                        // 알파만 잘못된 값도 조용히 넘기지 않고 "해석할 수 없는 값"에 모은다(v0.3.44)
                         if (!float.TryParse(parts[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
-                            return fallback;
+                            return Invalid(key, raw, fallback);
                         if (ca > 1f) scale255 = true;
                     }
                     else

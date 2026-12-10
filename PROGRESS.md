@@ -72,6 +72,7 @@
 - [수정·빌드·대조] 47. v0.3.41 21차 감사(문자열 서수 비교·런타임 Invariant 근거) (2026-12-10) — 21차 감사(업데이트 내성) — 문자열 리터럴 `StartsWith/EndsWith`(설정·info.txt·곡 ID 표·자켓 폴백)를 `char`/`Ordinal` 비교로 통일. MelonLoader 런타임이 Invariant 모드(net6 6.0.36)임을 확인하고, ICU로 바뀌면 `config.txt` 새 키 덧붙이기에 빈 줄이 더 생기던 잠재 문제를 제거. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 48. v0.3.42 22차 감사(NetCommand 열거형 순서 점검) (2026-12-10) — 22차 감사(업데이트 내성) — 부팅 때 interop `NetCommand` 0~41 이름을 1.6.0 덤프와 대조해 순서가 밀리면 경고(스텁 응답·`[OnlineGuard]` 보류가 다른 명령에 걸리는 것 방지), 끝에 값만 추가되면 정보 줄. `JUDGE` 점검과 공용 `VerifyEnumLayout`으로 합침. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 49. v0.3.43 23차 감사(통신 관문 fail-closed) (2026-12-10) — 23차 감사(오프라인 가드) — `NetworkManager.Send`/`SendAuth` Prefix 전체를 `try/catch`로 감싸 예상 못 한 예외 때 오프라인은 차단·`{}` 콜백(fail-closed), 온라인은 원본 진행으로 결과를 명시(트램펄린 기본 처리에 맡기지 않음), 첫 1회 `Error` 로그. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드] 50. v0.3.44 24차 감사(설정 해석 진단 일관화) (2026-12-10) — 24차 감사(설정) — `JudgmentBarSide` 오타는 따로 경고하고 Center로 되돌리던 것을 다른 항목처럼 직전 값 유지 + `해석할 수 없는 값` 한 줄로 통일(한글 왼쪽/오른쪽/가운데 허용), `R,G,B,A` 색의 알파만 잘못된 값도 조용히 넘기지 않고 보고. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
