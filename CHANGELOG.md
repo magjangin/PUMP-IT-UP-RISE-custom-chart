@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.66] - 2026-12-10
+
+### 안전성 · 리소스 정리 (`InGameOverlayUI.cs`, 46차 감사)
+- `EnsureSprites`에서 텍스처가 회수되어 스프라이트를 재생성할 때, 고아 `Sprite` 래퍼 객체가 남지 않도록 `DestroyOrphanSprite`로 기존 객체를 정리한 뒤 새로 생성하게 했습니다.
+- `UpdateOverlay`의 키뷰어 입력 테이블 캐시(`_cachedKeyTables`) 갱신 조건에 `K5 == null` 검사를 추가해, 첫 프레임에 `GameInputManager` 키 테이블이 아직 비어 있었더라도 이후 프레임에 정상 재수집되도록 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.65] - 2026-12-10
 
 ### 안전성 · 성능 (`GameplayOptionPatches.cs`, 45차 감사)
