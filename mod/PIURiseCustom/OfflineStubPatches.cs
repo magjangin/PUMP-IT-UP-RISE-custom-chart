@@ -25,7 +25,9 @@ namespace PIURiseCustom
             {
                 lock (_captureLock)
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(CaptureFilePath));
+                    string dir = Path.GetDirectoryName(CaptureFilePath);
+                    if (!string.IsNullOrEmpty(dir))
+                        Directory.CreateDirectory(dir);
                     // 예전 수동 이스케이프는 역슬래시·제어문자를 처리하지 않아 JSONL이 깨졌다 → 단일 StringBuilder에 표준 JSON 문자열 인코딩으로 조립
                     var sb = new System.Text.StringBuilder(128);
                     sb.Append("{\"ts\":"); AppendJsonString(sb, DateTime.UtcNow.ToString("O"));
@@ -82,12 +84,12 @@ namespace PIURiseCustom
                 if (pd != null && pd.DLCEntrys == null)
                 {
                     pd.DLCEntrys = new Il2CppReferenceArray<DLCEntry>(0);
-                    Mod.Log.Msg($"[OfflineStub] PlayerData.DLCEntrys가 null이라 빈 배열로 채움 ({where})");
+                    Mod.Log?.Msg($"[OfflineStub] PlayerData.DLCEntrys가 null이라 빈 배열로 채움 ({where})");
                 }
             }
             catch (Exception ex)
             {
-                Mod.Log.Warning($"[OfflineStub] DLCEntrys 보강 실패({where}): {ex.Message}");
+                Mod.Log?.Warning($"[OfflineStub] DLCEntrys 보강 실패({where}): {ex.Message}");
             }
         }
 
@@ -244,7 +246,7 @@ namespace PIURiseCustom
             bool first;
             lock (_unmodeledSeen) first = _unmodeledSeen.Add(cmd);
             if (first)
-                Mod.Log.Warning($"[OfflineStub] 응답 형식 미확인 명령 {cmd} → 빈 객체 {{}} 반환 (이 명령 직후 화면이 이상하면 응답 캡처 필요)");
+                Mod.Log?.Warning($"[OfflineStub] 응답 형식 미확인 명령 {cmd} → 빈 객체 {{}} 반환 (이 명령 직후 화면이 이상하면 응답 캡처 필요)");
         }
 
         // 오프라인 관문 Prefix에서 게임 콜백을 대신 부를 때: 콜백 예외가 Prefix 밖으로 새면 Il2CppInterop 트램펄린이 삼키고
@@ -269,7 +271,7 @@ namespace PIURiseCustom
                 _gateFailLogged = true;
                 try
                 {
-                    Mod.Log.Error($"[OfflineStub] {where} 관문 처리 중 예외 → {(offline ? "오프라인: 전송 차단·빈 응답" : "온라인: 원본 진행")} " +
+                    Mod.Log?.Error($"[OfflineStub] {where} 관문 처리 중 예외 → {(offline ? "오프라인: 전송 차단·빈 응답" : "온라인: 원본 진행")} " +
                                   $"(이후 같은 경고 생략): {ex.GetType().Name}: {ex.Message}");
                 }
                 catch { }
@@ -295,11 +297,11 @@ namespace PIURiseCustom
                 try
                 {
                     __instance.IsUseSteam = false;
-                    Mod.Log.Msg("[OfflineStub] SteamManager.InitManager: IsUseSteam = false 설정 (Steam 재시작/인증 의존성 원천 우회)");
+                    Mod.Log?.Msg("[OfflineStub] SteamManager.InitManager: IsUseSteam = false 설정 (Steam 재시작/인증 의존성 원천 우회)");
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Error($"[OfflineStub] InitManager Prefix 예외: {ex}");
+                    Mod.Log?.Error($"[OfflineStub] InitManager Prefix 예외: {ex}");
                 }
             }
         }
@@ -354,13 +356,13 @@ namespace PIURiseCustom
                             list.Add(id);
                     }
                     __instance.dlcOwnedList = list;
-                    Mod.Log.Msg(SaveCustomConfig.UnlockAllDlc
+                    Mod.Log?.Msg(SaveCustomConfig.UnlockAllDlc
                         ? $"[OfflineStub] SteamManager.CheckAllDLCStatus 가로챔: 공식 DLC {_allDlcs.Length}개 소유 처리 (UnlockAllDlc=1)"
                         : "[OfflineStub] SteamManager.CheckAllDLCStatus 가로챔: DLC 없음으로 처리 (UnlockAllDlc=0)");
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Error($"[OfflineStub] CheckAllDLCStatus 예외: {ex}");
+                    Mod.Log?.Error($"[OfflineStub] CheckAllDLCStatus 예외: {ex}");
                 }
                 return false;
             }
@@ -390,7 +392,7 @@ namespace PIURiseCustom
 
                 try
                 {
-                    Mod.Log.Msg("[OfflineStub] SteamManager.CheckTicket 가로챔 → 로컬 오프라인 JWT 주입");
+                    Mod.Log?.Msg("[OfflineStub] SteamManager.CheckTicket 가로챔 → 로컬 오프라인 JWT 주입");
                     var nm = NetworkManager.Instance;
                     if (nm != null)
                     {
@@ -409,7 +411,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Error($"[OfflineStub] CheckTicket 스텁 오류: {ex}");
+                    Mod.Log?.Error($"[OfflineStub] CheckTicket 스텁 오류: {ex}");
                 }
 
                 __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
@@ -425,7 +427,7 @@ namespace PIURiseCustom
             {
                 if (!IsOffline)
                     return true;
-                Mod.Log.Msg("[OfflineStub] StartJwtCoroutine 차단");
+                Mod.Log?.Msg("[OfflineStub] StartJwtCoroutine 차단");
                 return false;
             }
         }
@@ -458,9 +460,9 @@ namespace PIURiseCustom
                 if (IsOffline)
                 {
                     string stub = BuildStubResponse(NetCommand.checkTicketAndAuth);
-                    Mod.Log.Msg($"[OfflineStub] SendAuth 차단 → {stub}");
+                    Mod.Log?.Msg($"[OfflineStub] SendAuth 차단 → {stub}");
                     try { callback?.Invoke(stub); }
-                    catch (Exception ex) { Mod.Log.Warning($"[OfflineStub] SendAuth 콜백 처리 중 예외(무시): {ex.Message}"); }
+                    catch (Exception ex) { Mod.Log?.Warning($"[OfflineStub] SendAuth 콜백 처리 중 예외(무시): {ex.Message}"); }
                     return false;
                 }
 
@@ -470,7 +472,7 @@ namespace PIURiseCustom
                     callback = new Action<string>(res =>
                     {
                         AppendCapture("SendAuth", "checkTicketAndAuth", content, res);
-                        orig.Invoke(res);
+                        orig?.Invoke(res);
                     });
                 }
 
@@ -495,7 +497,7 @@ namespace PIURiseCustom
                     string stub = BuildStubResponse(command);
                     // 같은 명령이 씬 전환마다 반복되므로 명령별 첫 1회만 Msg로 남긴다(v0.3.3, 로그 소음 감소)
                     if (FirstSeen(command))
-                        Mod.Log.Msg($"[OfflineStub] Send({command}) 차단 → {stub} (이후 같은 명령은 기록 생략)");
+                        Mod.Log?.Msg($"[OfflineStub] Send({command}) 차단 → {stub} (이후 같은 명령은 기록 생략)");
                     try
                     {
                         callback?.Invoke(stub);
@@ -503,7 +505,7 @@ namespace PIURiseCustom
                     catch (Exception ex)
                     {
                         if (command != NetCommand.getHighlightCurrency)
-                            Mod.Log.Warning($"[OfflineStub] Send({command}) 콜백 처리 중 예외(무시): {ex.Message}");
+                            Mod.Log?.Warning($"[OfflineStub] Send({command}) 콜백 처리 중 예외(무시): {ex.Message}");
                     }
                     return false;
                 }
@@ -513,9 +515,9 @@ namespace PIURiseCustom
                 if (IsResultSubmission(command) && ShouldWithholdResult(out string why))
                 {
                     if (FirstOnlineGuardSeen(command, why))
-                        Mod.Log.Warning($"[OnlineGuard] Send({command}) 서버 전송 보류({why}) → 로컬 {{}} 응답");
+                        Mod.Log?.Warning($"[OnlineGuard] Send({command}) 서버 전송 보류({why}) → 로컬 {{}} 응답");
                     try { callback?.Invoke("{}"); }
-                    catch (Exception ex) { Mod.Log.Warning($"[OnlineGuard] Send({command}) 콜백 처리 중 예외(무시): {ex.Message}"); }
+                    catch (Exception ex) { Mod.Log?.Warning($"[OnlineGuard] Send({command}) 콜백 처리 중 예외(무시): {ex.Message}"); }
                     return false;
                 }
 
@@ -526,7 +528,7 @@ namespace PIURiseCustom
                     callback = new Action<string>(res =>
                     {
                         AppendCapture("Send", cmdName, content, res);
-                        orig.Invoke(res);
+                        orig?.Invoke(res);
                     });
                 }
 
@@ -543,7 +545,7 @@ namespace PIURiseCustom
                 if (!IsOffline)
                     return true;
 
-                Mod.Log.Msg("[OfflineStub] MaintenanceManager.TitleCheck 우회 → callback 실행");
+                Mod.Log?.Msg("[OfflineStub] MaintenanceManager.TitleCheck 우회 → callback 실행");
                 InvokeGuarded(callback, "TitleCheck");
                 return false;
             }
@@ -557,7 +559,7 @@ namespace PIURiseCustom
                 if (!IsOffline)
                     return true;
 
-                Mod.Log.Msg("[OfflineStub] MaintenanceManager.MaintenanceCheck 우회 → callback 실행");
+                Mod.Log?.Msg("[OfflineStub] MaintenanceManager.MaintenanceCheck 우회 → callback 실행");
                 InvokeGuarded(callback, "MaintenanceCheck");
                 return false;
             }
@@ -571,7 +573,7 @@ namespace PIURiseCustom
                 if (!IsOffline)
                     return true;
 
-                Mod.Log.Warning("[OfflineStub] MaintenanceManager.AlramNetworkError() 호출 차단됨");
+                Mod.Log?.Warning("[OfflineStub] MaintenanceManager.AlramNetworkError() 호출 차단됨");
                 return false;
             }
         }
@@ -612,7 +614,7 @@ namespace PIURiseCustom
                         if (!_multiBlockLogged)
                         {
                             _multiBlockLogged = true;
-                            Mod.Log.Msg($"[OfflineStub] NetworkManager.InitMultiCon: 멀티 접속 대상을 {OfflineMultiHost}(로컬, 즉시 실패)로 교체 — 외부 서버 접속 안 함");
+                            Mod.Log?.Msg($"[OfflineStub] NetworkManager.InitMultiCon: 멀티 접속 대상을 {OfflineMultiHost}(로컬, 즉시 실패)로 교체 — 외부 서버 접속 안 함");
                         }
                     }
                     return true; // 원본 실행: 접속은 로컬에서 거부되고 게임이 접속 실패를 스스로 처리한다
@@ -620,7 +622,7 @@ namespace PIURiseCustom
                 catch (Exception ex)
                 {
                     // `_mc`를 못 만들었는데 원본을 실행하면 실제 서버로 접속하므로, 이 경우에는 접속을 보류 상태로 막는다
-                    Mod.Log.Error($"[OfflineStub] InitMultiCon 로컬 대체 실패 → 접속 보류로 폴백: {ex.Message}");
+                    Mod.Log?.Error($"[OfflineStub] InitMultiCon 로컬 대체 실패 → 접속 보류로 폴백: {ex.Message}");
                     __result = Il2CppSystem.Threading.Tasks.Task.Delay(-1);
                     return false;
                 }
@@ -637,12 +639,12 @@ namespace PIURiseCustom
                 {
                     if (IsOffline)
                     {
-                        Mod.Log.Msg($"[OfflineStub] CommonUtil.SetPlayLogAtServer({songID}) 차단");
+                        Mod.Log?.Msg($"[OfflineStub] CommonUtil.SetPlayLogAtServer({songID ?? "(null)"}) 차단");
                         return false;
                     }
                     if (CustomPackManager.IsCatalogSongId(songID) || ShouldWithholdResult(out _))
                     {
-                        Mod.Log.Warning($"[OnlineGuard] CommonUtil.SetPlayLogAtServer({songID}) 보류 (커스텀 곡 또는 AutoPlay/AllPerfect)");
+                        Mod.Log?.Warning($"[OnlineGuard] CommonUtil.SetPlayLogAtServer({songID ?? "(null)"}) 보류 (커스텀 곡 또는 AutoPlay/AllPerfect)");
                         return false;
                     }
                 }
