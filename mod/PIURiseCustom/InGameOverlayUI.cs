@@ -171,10 +171,20 @@ namespace PIURiseCustom
 
         private static bool IsSpriteAlive(Sprite s) => s != null && s.texture != null;
 
+        private static void DestroyOrphanSprite(ref Sprite s)
+        {
+            if (s != null)
+            {
+                try { UnityEngine.Object.Destroy(s); } catch { }
+            }
+            s = null;
+        }
+
         private static void EnsureSprites()
         {
             if (!IsSpriteAlive(_sprWhite))
             {
+                DestroyOrphanSprite(ref _sprWhite);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 var cols = new Color32[] { new(255, 255, 255, 255), new(255, 255, 255, 255), new(255, 255, 255, 255), new(255, 255, 255, 255) };
                 tex.SetPixels32(cols);
@@ -193,10 +203,12 @@ namespace PIURiseCustom
             }
             if (!IsSpriteAlive(_sprCapsule))
             {
+                DestroyOrphanSprite(ref _sprCapsule);
                 _sprCapsule = CreateMaskSprite(64, (dx, dy) => (0.5f - MathF.Sqrt(dx * dx + dy * dy)) * 24f);
             }
             if (!IsSpriteAlive(_sprDiamond))
             {
+                DestroyOrphanSprite(ref _sprDiamond);
                 _sprDiamond = CreateMaskSprite(64, (dx, dy) => (0.5f - (MathF.Abs(dx) + MathF.Abs(dy))) * 24f);
             }
         }
@@ -436,7 +448,7 @@ namespace PIURiseCustom
                     if (gim != null)
                     {
                         IntPtr gimPtr = gim.Pointer;
-                        if (gimPtr != _cachedKeyGimPtr)
+                        if (gimPtr != _cachedKeyGimPtr || _cachedKeyTables.K5 == null)
                         {
                             _cachedKeyGimPtr = gimPtr;
                             _cachedKeyTables = KeyTables.Fetch(gim);
