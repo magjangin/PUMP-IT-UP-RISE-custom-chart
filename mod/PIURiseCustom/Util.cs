@@ -96,8 +96,13 @@ namespace PIURiseCustom
         /// </summary>
         public static string[] ReadFirstLinesSmart(string path, int maxLines = 200, int maxBytes = 32768)
         {
+            if (maxLines <= 0 || maxBytes <= 0)
+                return Array.Empty<string>();
+
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             int toRead = (int)Math.Min(fs.Length, maxBytes);
+            if (toRead <= 0)
+                return Array.Empty<string>();
             byte[] buf = new byte[toRead];
             int read = 0;
             while (read < toRead)
@@ -163,6 +168,8 @@ namespace PIURiseCustom
 
         public static string DecodeSmart(byte[] bytes)
         {
+            if (bytes == null || bytes.Length == 0)
+                return string.Empty;
             if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
                 return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
             if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
@@ -185,7 +192,7 @@ namespace PIURiseCustom
         /// </summary>
         internal static bool TryDecodeUtf8Strict(byte[] bytes, out string result)
         {
-            if (bytes.Length == 0)
+            if (bytes == null || bytes.Length == 0)
             {
                 result = string.Empty;
                 return true;
@@ -231,6 +238,8 @@ namespace PIURiseCustom
 
         internal static string[] SplitLines(string text)
         {
+            if (string.IsNullOrEmpty(text))
+                return Array.Empty<string>();
             return text.Split(LineSeparators, StringSplitOptions.None);
         }
     }

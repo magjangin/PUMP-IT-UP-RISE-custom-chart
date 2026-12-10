@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.55] - 2026-12-10
+
+### 안전성 (`ModConfig.cs`, `Util.cs`, 35차 감사)
+- `ModConfig.ResolvedCustomRoot`에서 `Path.Combine`과 `Path.IsPathRooted` 호출까지 `try/catch`로 감싸, `MelonPreferences.cfg`의 `CustomRootFolder`에 잘못된 경로 문자가 들어있어도 예외 대신 기본 `hwa` 경로로 안전하게 폴백하도록 보강했습니다.
+- `Util.DecodeSmart`, `Util.TryDecodeUtf8Strict`, `Util.SplitLines`에 `null`/빈 입력 가드를 추가하고, `Util.ReadFirstLinesSmart`에서 `maxLines <= 0`, `maxBytes <= 0`, 빈 파일 시 불필요한 버퍼 할당 없이 즉시 반환하도록 개선했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.54] - 2026-12-10
 
 ### 안전성 (`InGameOverlayUI.cs`, 34차 감사)
