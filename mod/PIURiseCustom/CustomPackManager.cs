@@ -888,13 +888,16 @@ namespace PIURiseCustom
                 var sb = new StringBuilder();
                 sb.AppendLine("# PIURiseCustom 커스텀 곡 ID 표 (자동 생성). 곡 ID=hwa 기준 폴더 경로");
                 sb.AppendLine("# 지운 폴더의 번호도 남겨 두어 다시 쓰지 않습니다. 지우면 다음 실행 때 스캔 순서대로 다시 매깁니다.");
-                foreach (var kv in _byKey.OrderBy(kv => kv.Value))
-                    sb.Append(kv.Value).Append('=').AppendLine(kv.Key);
+                var sortedEntries = new List<KeyValuePair<string, int>>(_byKey);
+                sortedEntries.Sort((a, b) => a.Value.CompareTo(b.Value));
+                for (int i = 0; i < sortedEntries.Count; i++)
+                    sb.Append(sortedEntries[i].Value).Append('=').AppendLine(sortedEntries[i].Key);
                 string tmp = FilePath + ".tmp";
                 try
                 {
                     File.WriteAllText(tmp, sb.ToString(), Util.Utf8NoBom);
                     File.Move(tmp, FilePath, overwrite: true);
+                    _changed = false;
                 }
                 catch
                 {
