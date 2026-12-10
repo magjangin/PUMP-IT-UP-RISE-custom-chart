@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.62] - 2026-12-10
+
+### 안전성 · 성능 (`CustomChannelPatches.cs`, 42차 감사)
+- `GetCustomChannelSprite`에서 `_customLabelSelected`·`_customLabelUnselected` 캐시 확인 시 내부 `spr.texture != null`까지 검사하는 `IsSpriteAlive`를 적용해, 텍스처가 회수되어도 CUSTOM 탭 라벨이 투명해지지 않고 재생성되도록 보강했습니다.
+- `new Color32[w * h]`의 중복 0 초기화 루프를 제거하고, `_channelCache` 조회를 `TryGetValue` 1회로 통합했으며, `ModConfig.CustomEnabled?.Value`·`Mod.Log?.` null 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.61] - 2026-12-10
 
 ### 성능 · 안전성 (`OfflineStubPatches.cs`, 41차 감사)
