@@ -255,6 +255,31 @@ namespace PIURiseCustom
             catch (Exception ex) { Mod.Log.Warning($"[OfflineStub] {where} 콜백 처리 중 예외(무시): {ex.Message}"); }
         }
 
+        // 통신 관문(Send/SendAuth) Prefix 본문에서 예상 못 한 예외가 나면(스텁 응답 조립·로그·캡처 래핑 등) 결과를 명시적으로 정한다(v0.3.43).
+        // 예외를 그대로 흘리면 원본 실행 여부가 Il2CppInterop 트램펄린의 기본 처리에 맡겨져, 오프라인인데 실제 서버로 나가거나
+        // 콜백이 영영 불리지 않아 화면이 멈출 수 있다. 오프라인: 차단하고 빈 객체로 콜백(fail-closed). 온라인: 원본 그대로 진행.
+        private static bool _gateFailLogged;
+
+        private static bool GateFailed(string where, Exception ex, Il2CppSystem.Action<string> callback)
+        {
+            bool offline = true;
+            try { offline = IsOffline; } catch { }
+            if (!_gateFailLogged)
+            {
+                _gateFailLogged = true;
+                try
+                {
+                    Mod.Log.Error($"[OfflineStub] {where} 관문 처리 중 예외 → {(offline ? "오프라인: 전송 차단·빈 응답" : "온라인: 원본 진행")} " +
+                                  $"(이후 같은 경고 생략): {ex.GetType().Name}: {ex.Message}");
+                }
+                catch { }
+            }
+            if (!offline)
+                return true;
+            try { callback?.Invoke("{}"); } catch { }
+            return false;
+        }
+
         // 0-1. 부팅 관문: SteamManager.InitManager(Action callback)
         // 오프라인 모드일 때 IsUseSteam을 false로 설정하여
         // SteamAPI_RestartAppIfNecessary(Application.Quit) 및 Steamworks.SteamClient.Init을 원천 건너뛰고
@@ -424,6 +449,12 @@ namespace PIURiseCustom
         {
             private static bool Prefix(string content, ref Il2CppSystem.Action<string> callback)
             {
+                try { return PrefixCore(content, ref callback); }
+                catch (Exception ex) { return GateFailed("SendAuth", ex, callback); }
+            }
+
+            private static bool PrefixCore(string content, ref Il2CppSystem.Action<string> callback)
+            {
                 if (IsOffline)
                 {
                     string stub = BuildStubResponse(NetCommand.checkTicketAndAuth);
@@ -452,6 +483,12 @@ namespace PIURiseCustom
         internal static class NetworkManager_Send_Patch
         {
             private static bool Prefix(NetCommand command, string content, ref Il2CppSystem.Action<string> callback)
+            {
+                try { return PrefixCore(command, content, ref callback); }
+                catch (Exception ex) { return GateFailed("Send", ex, callback); }
+            }
+
+            private static bool PrefixCore(NetCommand command, string content, ref Il2CppSystem.Action<string> callback)
             {
                 if (IsOffline)
                 {

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.43] - 2026-12-10
+
+### 오프라인 가드 (`OfflineStubPatches.cs`)
+- 서버 통신 관문 `NetworkManager.Send`·`SendAuth`의 Prefix 본문을 `PrefixCore`로 옮기고 전체를 `try/catch`로 감쌌습니다. 스텁 응답 조립·로그·캡처 래핑 중 예상 못 한 예외가 나도, 오프라인이면 전송을 차단하고 `{}`로 콜백하며(fail-closed) 온라인이면 원본대로 진행합니다. 예전엔 이 경우 원본 실행 여부가 Il2CppInterop 트램펄린 기본 처리에 맡겨져 오프라인에서 실제 서버로 나가거나 콜백이 불리지 않아 화면이 멈출 수 있었습니다. 처음 한 번만 `[OfflineStub] … 관문 처리 중 예외` 오류를 남깁니다.
+
+### 인수인계 문서
+- `rationale.md`에 관문 Prefix 예외 처리 방침(오프라인 차단 / 온라인 진행)과 이유를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`). 정상 경로의 동작은 바뀌지 않습니다(패치 클래스·대상 메서드 수 동일).
+
 ## [0.3.42] - 2026-12-10
 
 ### 업데이트 내성 (`Mod.cs`)

@@ -1,13 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-10 (`v0.3.42`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-10 (`v0.3.43`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.42`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.43`)
 
+- **v0.3.43 (2026-12-10)**: 23차 감사(오프라인 가드) — `NetworkManager.Send`/`SendAuth` Prefix 전체를 `try/catch`로 감싸 예상 못 한 예외 때 오프라인은 차단·`{}` 콜백(fail-closed), 온라인은 원본 진행으로 결과를 명시(트램펄린 기본 처리에 맡기지 않음), 첫 1회 `Error` 로그.
 - **v0.3.42 (2026-12-10)**: 22차 감사(업데이트 내성) — 부팅 때 interop `NetCommand` 0~41 이름을 1.6.0 덤프와 대조해 순서가 밀리면 경고(스텁 응답·`[OnlineGuard]` 보류가 다른 명령에 걸리는 것 방지), 끝에 값만 추가되면 정보 줄. `JUDGE` 점검과 공용 `VerifyEnumLayout`으로 합침.
 - **v0.3.41 (2026-12-10)**: 21차 감사(업데이트 내성) — 문자열 리터럴 `StartsWith/EndsWith`(설정·info.txt·곡 ID 표·자켓 폴백)를 `char`/`Ordinal` 비교로 통일. MelonLoader 런타임이 Invariant 모드(net6 6.0.36)임을 확인하고, ICU로 바뀌면 `config.txt` 새 키 덧붙이기에 빈 줄이 더 생기던 잠재 문제를 제거.
 - **v0.3.40 (2026-12-09)**: 20차 감사(문서) — `rationale.md` 예외 없는 인코딩 판별·열거형 이름 대조 근거 추가. v0.3.39 실기 부팅으로 66/66·사전 JIT 441개·JUDGE 점검 통과·CheckTicket 확인.
@@ -76,7 +77,7 @@
 - **미실기 (v0.3.12 변경분, 빌드 경고 0/오류 0만 확인)**: ① 부팅 `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` → 선곡 리스트에서 `자켓 로드 성공 … 미리 디코딩됨, 업로드 Nms` ② 곡 시작 때 로딩 썸네일 `… 미리 디코딩됨` ③ 자켓·로딩 커튼 색·방향(위아래 뒤집힘 없음)이 v0.3.11과 같은지(가장 중요 — Unity 원시 텍스처 행 순서 가정)
 - **확인 (2026-12-06 10:04~10:05 실기 부팅, v0.3.35)**: 독립 사본 `OfflineMode=1` 부팅 → `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`(v0.3.26 "대상 0개 = 실패" 규칙에서도 오탐 0), `사전 JIT 점검 통과 — 메서드 439개`, `PIURiseCustom v0.3.35 loaded | … Patches=66 (실패 0)`, `[Config]` 해석 불가 경고 없음, `[hwa] 파일 캐시 예열 완료`, `SteamManager.CheckTicket 가로챔`까지 확인. 선곡·플레이는 이번 부팅에서 하지 않음
 - **확인 (2026-12-09 09:33~09:34 실기 부팅, v0.3.39)**: 같은 사본 `OfflineMode=1` → `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과 — 메서드 441개`, `PIURiseCustom v0.3.39 loaded | … Patches=66 (실패 0)`, `SteamManager.CheckTicket 가로챔`. v0.3.39 `JUDGE` 열거형 점검은 경고 없이 통과(1.6.0 interop 이름 일치 확인). `[Il2CppInterop] Class::Init signatures have been exhausted` 경고는 2026-11-22 첫 실행(모드 0개, `logs/melonloader_run1_generate.log`)부터 매번 나오던 Il2CppInterop 내부 메시지로 새 증상 아님. 선곡·플레이는 하지 않음
-- **미실기 (v0.3.20~v0.3.42 변경분)**: Release `-warnaserror` 빌드(양 프로젝트)와 오프라인 BMS 회귀 58건(`v0.3.22`), 오프라인 PNG 픽셀 185건+폴백 5건(`v0.3.23`)은 검증 완료. 실기에서는 `BlockSave=0` 세이브 차단/가드, `IngameSongInfoUI` 제목 크기 보존, `CoShowNoMiss` Expression 유예, `CustomMediaPatches` 프리뷰 전환, `InGameOverlayUI` 진단선을 확인할 것, 그리고 v0.3.26~v0.3.35분: `[Config] 해석할 수 없는 값` 경고(일부러 `AutoPlay=O` 입력), BMS STOP/2P 채널 경고, `CustomNotes/` PNG 추가 후 다음 곡 재로딩, 로딩 커튼 제목 마퀴 비활성(여러 곡 연속), CUSTOM 탭·자켓·결과창, `OfflineMode=0` 커스텀 곡 `[OnlineGuard]` 보류
+- **미실기 (v0.3.20~v0.3.43 변경분)**: Release `-warnaserror` 빌드(양 프로젝트)와 오프라인 BMS 회귀 58건(`v0.3.22`), 오프라인 PNG 픽셀 185건+폴백 5건(`v0.3.23`)은 검증 완료. 실기에서는 `BlockSave=0` 세이브 차단/가드, `IngameSongInfoUI` 제목 크기 보존, `CoShowNoMiss` Expression 유예, `CustomMediaPatches` 프리뷰 전환, `InGameOverlayUI` 진단선을 확인할 것, 그리고 v0.3.26~v0.3.35분: `[Config] 해석할 수 없는 값` 경고(일부러 `AutoPlay=O` 입력), BMS STOP/2P 채널 경고, `CustomNotes/` PNG 추가 후 다음 곡 재로딩, 로딩 커튼 제목 마퀴 비활성(여러 곡 연속), CUSTOM 탭·자켓·결과창, `OfflineMode=0` 커스텀 곡 `[OnlineGuard]` 보류
 - **알려진 한계 (v0.3.4~v0.3.5 감사)**: ① ~~커스텀 곡 자켓 PNG를 메인 스레드에서 동기 디코딩~~ → v0.3.12에서 PNG는 백그라운드 디코딩(JPEG·인터레이스 PNG·예산 초과분은 여전히 메인 스레드 `LoadImage`) ② 프리뷰에 별도 파일이 없으면 본곡 전체를 쓴다 — v0.3.10부터 스트림으로 열어 디코딩 비용은 사라졌지만, 선곡 화면에서 **처음** 커서를 올렸을 때는 미리듣기 로드(`PreparePreviewVideoAndAudio`)가 미리 읽기 시작 지점(`EyeCatchUI.UpdateSong` Postfix)보다 먼저 와서 파일을 메인 스레드에서 읽는다(실기 6.6MB 72ms, 이후 캐시·최근 2곡·64MB 이하). v0.3.11에서 부팅 파일 캐시 예열로 디스크 대기를 없애려 했으나 메인 스레드 읽기·Il2Cpp 복사 자체는 남는다(효과 실기 미측정) ③ 곡 폴더의 차트는 첫 파일 하나만 쓰므로 난이도별 차트를 나눌 수 없고, 더블(10키) BMS는 지원하지 않으며 `GAMESTART`가 템플릿을 Single로 통과시킨다(더블 선택 시 동작 미확인) ④ `AllPerfect`·클리어 연출 유예·일시정지 허용은 공식 곡에도 적용된다
 - **잠재 위험 (코드 감사, v0.3.2에서 방어 추가했으나 실측 전)**:
   - 노트 풀링: `Parent`/`Split` 검증으로 재사용을 감지해 기준 위치를 다시 잡는다. 단 게임이 재사용 시 `localPosition.x`를 초기화하지 않으면 재캡처 값에 이전 흔들림이 섞일 수 있다
