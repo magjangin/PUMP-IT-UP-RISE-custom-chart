@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.67] - 2026-12-10
+
+### 안전성 (`NoteVisualPatches.cs`, 47차 감사)
+- `ReloadCustomNotesIfFolderChanged`에서 캐시된 `_customLaneSprites` 중 파괴되었거나 내부 `texture == null`인 스프라이트가 있으면 폴더 타임스탬프와 무관하게 재로드하도록 보강했습니다.
+- `ApplyVisuals`에서 프레임당 1회 `Camera.main` 조회 시 Unity 생존 검사(`mainCam != null ? mainCam : null`)로 정규화해, 파괴된 카메라 참조가 노트 루프에 전달되지 않게 했습니다.
+- `LateUpdateHooks.Sync`에 `Mod.Log?.` null 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.66] - 2026-12-10
 
 ### 안전성 · 리소스 정리 (`InGameOverlayUI.cs`, 46차 감사)
