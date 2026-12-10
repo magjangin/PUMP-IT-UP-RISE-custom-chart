@@ -1,6 +1,6 @@
 # PUMP IT UP RISE — AI 에이전트 인수인계 허브
 
-Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.3.40).  
+Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.3.41).  
 - **기준 빌드**: AppID `2756930`, buildid `26399668`, `1.6.0` (`GameAssembly.dll` `76,827,648B`, `global-metadata.dat` `17,858,588B`, 2025-11-05).  
 - **작업·배포 사본**: `H:\pump it up hwa` (Steam 본체 `robocopy` 독립 사본, 1.6.0 고정 / `hwa/`, `SaveCustomKey/config.txt`).
 
@@ -30,7 +30,7 @@ dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\P
 .\tools\release.ps1 -Publish
 ```
 
-- **실행·로그**: 사본 `H:\pump it up hwa\PUMP IT UP RISE.exe` 직접 실행(`OfflineMode=1`이면 Steam 불필요; Steam 본체는 `steam://rungameid/2756930`). `MelonLoader\Latest.log` 정상 기준: `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과`, `PIURiseCustom v0.3.40 loaded`, `CheckTicket 가로챔`.
+- **실행·로그**: 사본 `H:\pump it up hwa\PUMP IT UP RISE.exe` 직접 실행(`OfflineMode=1`이면 Steam 불필요; Steam 본체는 `steam://rungameid/2756930`). `MelonLoader\Latest.log` 정상 기준: `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과`, `PIURiseCustom v0.3.41 loaded`, `CheckTicket 가로챔`.
 
 ---
 
@@ -44,5 +44,5 @@ dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\P
 | 오프라인 타당성 분석 | [docs/offline_feasibility.md](docs/offline_feasibility.md) | `riselive` REST/WS 엔드포인트 및 오프라인 가능성 정적 분석 |
 | 설계 의도·우회 사유 | [docs/handover/rationale.md](docs/handover/rationale.md) | `SafePatcher`, 사전 JIT, 마라톤·세이브, `MaxScore`, FMOD/PNG/BMS 최적화 |
 | 실패 사례 (Dead Ends) | [docs/handover/dead-ends.md](docs/handover/dead-ends.md) | PowerShell/REA 함정, 제네릭·`CancellationToken` 크래시, `DLCEntrys`·`MaxScore` 오진 |
-| 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.3.40 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
+| 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.3.41 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
 | 변경·진행 이력 | [CHANGELOG.md](CHANGELOG.md) / [PROGRESS.md](PROGRESS.md) | 버전별 변경 내역 및 세션별 진행 기록 |
