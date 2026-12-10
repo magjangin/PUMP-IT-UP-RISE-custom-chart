@@ -169,9 +169,11 @@ namespace PIURiseCustom
             catch { }
         }
 
+        private static bool IsSpriteAlive(Sprite s) => s != null && s.texture != null;
+
         private static void EnsureSprites()
         {
-            if (_sprWhite == null)
+            if (!IsSpriteAlive(_sprWhite))
             {
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 var cols = new Color32[] { new(255, 255, 255, 255), new(255, 255, 255, 255), new(255, 255, 255, 255), new(255, 255, 255, 255) };
@@ -189,11 +191,11 @@ namespace PIURiseCustom
                 }
                 _sprWhite.hideFlags = HideFlags.DontUnloadUnusedAsset;
             }
-            if (_sprCapsule == null)
+            if (!IsSpriteAlive(_sprCapsule))
             {
                 _sprCapsule = CreateMaskSprite(64, (dx, dy) => (0.5f - MathF.Sqrt(dx * dx + dy * dy)) * 24f);
             }
-            if (_sprDiamond == null)
+            if (!IsSpriteAlive(_sprDiamond))
             {
                 _sprDiamond = CreateMaskSprite(64, (dx, dy) => (0.5f - (MathF.Abs(dx) + MathF.Abs(dy))) * 24f);
             }
