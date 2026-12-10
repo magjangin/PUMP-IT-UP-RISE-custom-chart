@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.70] - 2026-12-10
+
+### 업데이트 내성 · 안전성 (`SafePatcher.cs`, `Mod.cs`, 50차 감사)
+- `SafePatcher.ApplyAll`에 `harmony == null` 가드 및 `AccessTools.GetTypesFromAssembly` 반환 배열 내 `null` 타입(게임 업데이트로 일부 interop 타입 로드 실패 시 `ReflectionTypeLoadException` 결과) 필터링을 추가했습니다.
+- `SafePatcher.WalkJittable`에 `type == null` 및 `nested == null` 가드를 추가하고, `SafePatcher.cs`와 `Mod.cs`의 로깅 호출을 `Mod.Log?.` null-safe 호출로 통일했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.69] - 2026-12-10
 
 ### 안전성 · 문서 동기화 (`PIURiseSkeleton/Mod.cs`, `AGENTS.md`, `README.md`, 49차 감사)

@@ -37,10 +37,17 @@ namespace PIURiseCustom
             FailedPatches.Clear();
             AppliedCount = 0;
 
+            if (harmony == null)
+            {
+                Mod.Log?.Error("[Patch] Harmony 인스턴스가 null이어서 패치를 적용할 수 없습니다.");
+                return;
+            }
+
             var allTypes = AccessTools.GetTypesFromAssembly(typeof(SafePatcher).Assembly);
             var patchTypes = new List<Type>();
             foreach (var t in allTypes)
             {
+                if (t == null) continue;
                 if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0)
                     patchTypes.Add(t);
             }
@@ -88,13 +95,13 @@ namespace PIURiseCustom
                         saveGuardFailed++;
                     }
 
-                    Mod.Log.Warning($"[Patch] 적용 실패(해당 기능만 비활성): {type.FullName} — {DescribeRoot(ex)}");
+                    Mod.Log?.Warning($"[Patch] 적용 실패(해당 기능만 비활성): {type.FullName} — {DescribeRoot(ex)}");
                 }
             }
 
             if (FailedPatches.Count == 0)
             {
-                Mod.Log.Msg($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용 완료");
+                Mod.Log?.Msg($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용 완료");
             }
             else
             {
@@ -104,19 +111,19 @@ namespace PIURiseCustom
                     if (groupSb.Length > 0) groupSb.Append(", ");
                     groupSb.Append(kv.Key).Append(' ').Append(kv.Value).Append('개');
                 }
-                Mod.Log.Warning($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용, 실패 {FailedPatches.Count}개 [{groupSb}]: {string.Join(", ", FailedPatches)} " +
+                Mod.Log?.Warning($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용, 실패 {FailedPatches.Count}개 [{groupSb}]: {string.Join(", ", FailedPatches)} " +
                                 "— 게임 업데이트로 대상 메서드가 바뀌었을 수 있습니다. docs/hooks.md 업데이트 점검 절차를 따르세요.");
             }
 
             // 오프라인 관문 또는 OnlineGuard가 하나라도 빠지면 실제 서버로 기록이 나갈 수 있다. 다른 기능 실패와 달리 조용히 넘기면 안 된다.
             if (offlineFailed > 0 && SaveCustomConfig.OfflineMode)
-                Mod.Log.Error($"[Patch] 오프라인 스텁 패치 {offlineFailed}개 적용 실패 — OfflineMode=1이어도 일부 통신이 실제 서버로 나갈 수 있습니다. " +
+                Mod.Log?.Error($"[Patch] 오프라인 스텁 패치 {offlineFailed}개 적용 실패 — OfflineMode=1이어도 일부 통신이 실제 서버로 나갈 수 있습니다. " +
                               "고치기 전에는 온라인 계정으로 플레이하지 마세요 (docs/hooks.md §5-6).");
             else if (onlineGuardFailed > 0)
-                Mod.Log.Error($"[OnlineGuard] 온라인 결과 보호 패치 {onlineGuardFailed}개 적용 실패 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다. " +
+                Mod.Log?.Error($"[OnlineGuard] 온라인 결과 보호 패치 {onlineGuardFailed}개 적용 실패 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다. " +
                               "고치기 전에는 온라인 계정으로 플레이하지 마세요 (docs/hooks.md §5-6).");
             if (saveGuardFailed > 0)
-                Mod.Log.Error($"[SaveGuard] 로컬 세이브 보호 패치 {saveGuardFailed}개 적용 실패 — 커스텀 곡·AutoPlay·AllPerfect 기록이 로컬 세이브/mainLog에 저장될 수 있습니다.");
+                Mod.Log?.Error($"[SaveGuard] 로컬 세이브 보호 패치 {saveGuardFailed}개 적용 실패 — 커스텀 곡·AutoPlay·AllPerfect 기록이 로컬 세이브/mainLog에 저장될 수 있습니다.");
 
             // 패치가 부르는 도우미(파서·오버레이·스텁 응답 등)도 같은 방식으로 미리 JIT한다.
             // 한 도우미 타입 안의 모든 깨진 메서드를 한 번에 모아 보고하고, 정상 메서드는 계속 JIT한다(v0.3.21).
@@ -125,7 +132,7 @@ namespace PIURiseCustom
             var patchTypeSet = new HashSet<Type>(patchTypes);
             foreach (var type in allTypes)
             {
-                if (type.IsNested || patchTypeSet.Contains(type))
+                if (type == null || type.IsNested || patchTypeSet.Contains(type))
                     continue; // 중첩 타입은 바깥 타입에서 함께 처리, 패치 클래스는 위에서 처리
                 int before = helperFailures.Count;
                 PrecompileHelperType(type, patchTypeSet, helperFailures, ref preparedMethods);
@@ -135,16 +142,16 @@ namespace PIURiseCustom
             sw.Stop();
 
             if (helperFailures.Count == 0)
-                Mod.Log.Msg($"[Patch] 사전 JIT 점검 통과 — 메서드 {preparedMethods}개 (패치 적용 포함 {sw.ElapsedMilliseconds}ms)");
+                Mod.Log?.Msg($"[Patch] 사전 JIT 점검 통과 — 메서드 {preparedMethods}개 (패치 적용 포함 {sw.ElapsedMilliseconds}ms)");
             else
-                Mod.Log.Warning($"[Patch] 사전 JIT 점검에서 도우미 {helperFailures.Count}곳이 게임 interop과 맞지 않습니다(해당 기능 오동작 가능): " +
+                Mod.Log?.Warning($"[Patch] 사전 JIT 점검에서 도우미 {helperFailures.Count}곳이 게임 interop과 맞지 않습니다(해당 기능 오동작 가능): " +
                                 string.Join(" | ", helperFailures));
             if (offlineHelperFailed)
             {
                 if (SaveCustomConfig.OfflineMode)
-                    Mod.Log.Error("[Patch] 오프라인 스텁 도우미가 게임 interop과 맞지 않습니다 — 고치기 전에는 온라인 계정으로 플레이하지 마세요.");
+                    Mod.Log?.Error("[Patch] 오프라인 스텁 도우미가 게임 interop과 맞지 않습니다 — 고치기 전에는 온라인 계정으로 플레이하지 마세요.");
                 else
-                    Mod.Log.Error("[OnlineGuard] 온라인 결과 보호 도우미가 게임 interop과 맞지 않습니다 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다.");
+                    Mod.Log?.Error("[OnlineGuard] 온라인 결과 보호 도우미가 게임 interop과 맞지 않습니다 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다.");
             }
         }
 
@@ -188,7 +195,7 @@ namespace PIURiseCustom
         // 두 사전 JIT 경로가 같은 순회 규칙(메서드 → 생성자 → 중첩 타입, skip 제외)을 쓰도록 한 곳에 모은다(v0.3.26, 중복 제거).
         private static void WalkJittable(Type type, HashSet<Type> skip, Action<Type, MethodBase> visit)
         {
-            if (type.ContainsGenericParameters || typeof(Delegate).IsAssignableFrom(type) || type.IsInterface)
+            if (type == null || type.ContainsGenericParameters || typeof(Delegate).IsAssignableFrom(type) || type.IsInterface)
                 return;
 
             foreach (var m in type.GetMethods(AllDeclared))
@@ -198,7 +205,7 @@ namespace PIURiseCustom
 
             foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
             {
-                if (skip != null && skip.Contains(nested))
+                if (nested == null || (skip != null && skip.Contains(nested)))
                     continue;
                 WalkJittable(nested, skip, visit);
             }
@@ -237,9 +244,9 @@ namespace PIURiseCustom
                           $"(검증 빌드 {VerifiedSteamBuildId} / {VerifiedGameVersion})";
 
             if (buildMismatch || versionMismatch || fileMismatch)
-                Mod.Log.Warning(info + " — 검증되지 않은 빌드입니다. 패치 실패·오동작 시 AGENTS.md, docs/hooks.md를 참고하세요.");
+                Mod.Log?.Warning(info + " — 검증되지 않은 빌드입니다. 패치 실패·오동작 시 AGENTS.md, docs/hooks.md를 참고하세요.");
             else
-                Mod.Log.Msg(info);
+                Mod.Log?.Msg(info);
         }
 
         private static long TryGetFileSize(string relativePath)
