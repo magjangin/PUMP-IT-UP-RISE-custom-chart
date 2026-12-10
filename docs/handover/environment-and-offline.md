@@ -24,7 +24,7 @@
 
 ## 2. 런타임 백엔드 및 디컴파일 경로
 - **엔진/백엔드**: Unity `2022.3.62f2`, **IL2CPP**, `global-metadata.dat` **v31** (암호화 없음, 매직 `AF1BB1FA`)
-- **모드 로더**: MelonLoader `0.7.3` (`version.dll` 프록시, `net6` 런타임, 실제 호스트는 `.NET 10 hostfxr`)
+- **모드 로더**: MelonLoader `0.7.3` (`version.dll` 프록시, `net6` 런타임, 실제 호스트는 `.NET 10 hostfxr`). 런타임은 `MelonLoader/net6/MelonLoader.runtimeconfig.json`의 `System.Globalization.Invariant=true`로 `Microsoft.NETCore.App 6.0.36`에서 돈다(문화권 비교 = 서수, 대소문자 변환 ASCII만 — 2026-12-10 확인, `rationale.md` v0.3.41)
 - **덤프**: `il2cpp_dump\` (`Il2CppDumper`: `DummyDll/`, `dump.cs`, `script.json`, `il2cpp.h`). `Assembly-CSharp`만 분리: `il2cpp_dump\assembly-csharp.dump.cs`
 - **시그니처**: `src_dummy\` (`ilspycmd`, 본문 없음, RVA 주석)
 - **interop (모드 참조용)**: `<게임>\MelonLoader\Il2CppAssemblies\` (게임 첫 실행 시 MelonLoader가 생성)
