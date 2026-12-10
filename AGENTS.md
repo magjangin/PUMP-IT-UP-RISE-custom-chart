@@ -1,6 +1,6 @@
 # PUMP IT UP RISE — AI 에이전트 인수인계 허브
 
-Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.3.49).  
+Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.3.50).  
 - **기준 빌드**: AppID `2756930`, buildid `26399668`, `1.6.0` (`GameAssembly.dll` `76,827,648B`, `global-metadata.dat` `17,858,588B`, 2025-11-05).  
 - **작업·배포 사본**: `H:\pump it up hwa` (Steam 본체 `robocopy` 독립 사본, 1.6.0 고정 / `hwa/`, `SaveCustomKey/config.txt`).
 
@@ -9,10 +9,10 @@ Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차�
 ## 핵심 불변 규칙 (Always-On Invariants)
 
 1. **로컬 Steam 우회 & `UnlockAllDlc=0`**: DRM-free 바이너리이며 Goldberg 교체 시 `SteamClient.Init` 충돌로 종료된다. 원본 `steam_api64.dll` + C# 훅(`OfflineStubPatches`)만 쓰고 `UnlockAllDlc` 기본값은 `0`을 유지한다.
-2. **값 형식 훅 금지 & 예외 격리**: `struct`·`Nullable<T>`·`ValueTuple` 인자/반환 메서드는 박싱 크래시가 나므로 상위 메서드를 후킹한다. 관문 Prefix와 `return false` 내부 콜백은 `try/catch`로 격리한다(Prefix 예외 = 원본 스킵).
+2. **값 형식 훅 금지 & 예외 격리**: `struct`·`Nullable<T>`·`ValueTuple` 인자/반환 메서드는 박싱 크래시가 나므로 상위 메서드를 후킹한다. 관문 Prefix와 `return false` 내부 콜백은 `try/catch`로 격리하고, 통신 관문(`Send`/`SendAuth`)은 예외 시 오프라인 차단·온라인 진행으로 결과를 명시한다(v0.3.43 — 트램펄린 기본 처리에 맡기지 않음).
 3. **템플릿 우회 & `SafePatcher` 그룹화**: `LoadAsset<T>` 제네릭 패치 대신 `MainStation.GAMESTART` 템플릿 곡 우회를 유지한다. 새 `[HarmonyPatch]` 클래스는 기능별 정적 클래스 내부에 중첩해 오프라인/`[OnlineGuard]` 실패가 `Error`로 집계되게 한다.
 4. **세이브/온라인 보호 & BMS 롱노트**: 커스텀 곡·`AutoPlay`·`AllPerfect`는 `OfflineMode=0`에서도 서버 14종(`[OnlineGuard]`)과 로컬 `SaveUserPlayResult`/`mainLog` 저장을 차단한다. BMS 롱노트는 `#WAVxx` 키음 이름 매칭만 쓴다(`5x`/`#LNOBJ` 금지).
-5. **지문·설정·릴리스 규칙**: 새 빌드 검증 시 `SafePatcher.LogGameBuildInfo` 상수 4개를 갱신하고, `SaveCustomConfig` 기본값 변경 시 속성·`DefaultTemplate`을 함께 수정한다. GitHub 릴리스 에셋은 zip 없이 `.dll` 자체를 개별 첨부한다.
+5. **지문·설정·릴리스 규칙**: 새 빌드 검증 시 `SafePatcher.LogGameBuildInfo` 상수 4개와 `Mod`의 열거형 기대값(`ExpectedJudgeNames`·`VerifiedJudgeNameCount`·`ExpectedNetCommandNames`)을 갱신하고, `SaveCustomConfig` 기본값 변경 시 속성·`DefaultTemplate`을 함께 수정한다. GitHub 릴리스 에셋은 zip 없이 `.dll` 자체를 개별 첨부하며, 버전 원본은 `Mod.cs` 하나다(csproj가 DLL 파일 버전으로 읽어 쓰고 `release.ps1`이 대조).
 
 ---
 
@@ -30,7 +30,7 @@ dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\P
 .\tools\release.ps1 -Publish
 ```
 
-- **실행·로그**: 사본 `H:\pump it up hwa\PUMP IT UP RISE.exe` 직접 실행(`OfflineMode=1`이면 Steam 불필요; Steam 본체는 `steam://rungameid/2756930`). `MelonLoader\Latest.log` 정상 기준: `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과`, `PIURiseCustom v0.3.49 loaded`, `CheckTicket 가로챔`.
+- **실행·로그**: 사본 `H:\pump it up hwa\PUMP IT UP RISE.exe` 직접 실행(`OfflineMode=1`이면 Steam 불필요; Steam 본체는 `steam://rungameid/2756930`). `MelonLoader\Latest.log` 정상 기준: `파일 지문 일치`, `Harmony 패치 66/66개 적용 완료`, `사전 JIT 점검 통과`, `PIURiseCustom v0.3.50 loaded`, `CheckTicket 가로챔`.
 
 ---
 
@@ -44,5 +44,5 @@ dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\P
 | 오프라인 타당성 분석 | [docs/offline_feasibility.md](docs/offline_feasibility.md) | `riselive` REST/WS 엔드포인트 및 오프라인 가능성 정적 분석 |
 | 설계 의도·우회 사유 | [docs/handover/rationale.md](docs/handover/rationale.md) | `SafePatcher`, 사전 JIT, 마라톤·세이브, `MaxScore`, FMOD/PNG/BMS 최적화 |
 | 실패 사례 (Dead Ends) | [docs/handover/dead-ends.md](docs/handover/dead-ends.md) | PowerShell/REA 함정, 제네릭·`CancellationToken` 크래시, `DLCEntrys`·`MaxScore` 오진 |
-| 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.3.49 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
+| 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.3.50 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
 | 변경·진행 이력 | [CHANGELOG.md](CHANGELOG.md) / [PROGRESS.md](PROGRESS.md) | 버전별 변경 내역 및 세션별 진행 기록 |
