@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Text;
 
 namespace PIURiseCustom
@@ -415,14 +414,20 @@ namespace PIURiseCustom
             if (preferred != null) return preferred;
 
             // 2순위: 프리뷰 제외하고 이름에 키워드가 들어간 파일 (ogg/mp3/flac 우선, wav 제외해 키음 오인식 방지)
-            var audioNonWav = files.Where(f =>
-                IsMainAudio(f) && Path.GetFileNameWithoutExtension(f.AsSpan()).IndexOf("preview", StringComparison.OrdinalIgnoreCase) < 0).ToArray();
+            var audioNonWav = new List<string>();
+            foreach (string f in files)
+            {
+                if (IsMainAudio(f) && Path.GetFileNameWithoutExtension(f.AsSpan()).IndexOf("preview", StringComparison.OrdinalIgnoreCase) < 0)
+                    audioNonWav.Add(f);
+            }
 
             foreach (string pref in BgmPreferredNames)
             {
-                var match = audioNonWav.FirstOrDefault(f =>
-                    Path.GetFileNameWithoutExtension(f).IndexOf(pref, StringComparison.OrdinalIgnoreCase) >= 0);
-                if (match != null) return match;
+                foreach (string f in audioNonWav)
+                {
+                    if (Path.GetFileNameWithoutExtension(f.AsSpan()).IndexOf(pref.AsSpan(), StringComparison.OrdinalIgnoreCase) >= 0)
+                        return f;
+                }
             }
 
             // 3순위: 첫 번째 .ogg → .mp3 → .flac (용량 큰 파일 우선, 파일당 FileInfo 1회만 조회)
@@ -459,12 +464,14 @@ namespace PIURiseCustom
             if (preferred != null) return preferred;
 
             // 폴백: bg.* 제외한 첫 번째 이미지
-            return files.FirstOrDefault(f =>
+            foreach (string f in files)
             {
-                if (!HasAnyExt(f, ImageExts)) return false;
+                if (!HasAnyExt(f, ImageExts)) continue;
                 var stem = Path.GetFileNameWithoutExtension(f.AsSpan());
-                return !stem.Equals("bg", StringComparison.OrdinalIgnoreCase) && !stem.StartsWith("bg_", StringComparison.OrdinalIgnoreCase);
-            });
+                if (!stem.Equals("bg", StringComparison.OrdinalIgnoreCase) && !stem.StartsWith("bg_", StringComparison.OrdinalIgnoreCase))
+                    return f;
+            }
+            return null;
         }
 
         /// <summary>
@@ -573,13 +580,18 @@ namespace PIURiseCustom
 
         private static string FindInfoTxt(string[] files)
         {
-            var exact = files.FirstOrDefault(f =>
-                Path.GetFileName(f).Equals("info.txt", StringComparison.OrdinalIgnoreCase));
-            if (exact != null) return exact;
-
-            return files.FirstOrDefault(f =>
-                f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) &&
-                !Path.GetFileName(f).Equals("readme.txt", StringComparison.OrdinalIgnoreCase));
+            string fallback = null;
+            foreach (string f in files)
+            {
+                var name = Path.GetFileName(f.AsSpan());
+                if (name.Equals("info.txt", StringComparison.OrdinalIgnoreCase))
+                    return f;
+                if (fallback == null &&
+                    ExtOf(f).Equals(".txt", StringComparison.OrdinalIgnoreCase) &&
+                    !name.Equals("readme.txt", StringComparison.OrdinalIgnoreCase))
+                    fallback = f;
+            }
+            return fallback;
         }
 
         private static void ReadChartHeaderMetadata(string chartPath, CustomPack pack)
@@ -614,6 +626,7 @@ namespace PIURiseCustom
             bool ucsBpmSet = false;
             foreach (string raw in lines)
             {
+                if (raw == null) continue;
                 string line = raw.Trim();
                 if (line.IndexOf('\t') >= 0)
                     line = line.Replace('\t', ' ');
@@ -672,6 +685,7 @@ namespace PIURiseCustom
 
                 foreach (string raw in Util.ReadAllLinesSmart(infoPath))
                 {
+                    if (raw == null) continue;
                     string line = raw.Trim();
                     if (string.IsNullOrEmpty(line) || line[0] == '#') continue;
 
@@ -762,8 +776,9 @@ namespace PIURiseCustom
         {
             foreach (string ext in exts)
             {
-                var match = files.FirstOrDefault(f => f.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
-                if (match != null) return match;
+                foreach (string f in files)
+                    if (f.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+                        return f;
             }
             return null;
         }
@@ -786,7 +801,7 @@ namespace PIURiseCustom
 
         public static CustomPack ResolveBySongId(string songId)
         {
-            if (!ModConfig.CustomEnabled.Value || string.IsNullOrEmpty(songId))
+            if (ModConfig.CustomEnabled?.Value != true || string.IsNullOrEmpty(songId))
                 return null;
 
             if (_bySongId.TryGetValue(songId, out var byId))
@@ -800,7 +815,7 @@ namespace PIURiseCustom
 
         public static CustomPack Resolve(string songId, string playType = null, int level = 0)
         {
-            if (!ModConfig.CustomEnabled.Value)
+            if (ModConfig.CustomEnabled?.Value != true)
                 return null;
 
             var direct = ResolveBySongId(songId);
@@ -848,6 +863,7 @@ namespace PIURiseCustom
                     return reg;
                 foreach (string raw in Util.ReadAllLinesSmart(FilePath))
                 {
+                    if (raw == null) continue;
                     string line = raw.Trim();
                     if (line.Length == 0 || line[0] == '#') continue;
                     int eq = line.IndexOf('=');

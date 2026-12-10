@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.60] - 2026-12-10
+
+### 성능 · 안전성 (`CustomPackManager.cs`, 40차 감사)
+- `FindBgm`, `FindJacket`, `FindInfoTxt`, `FindFirstByExt`의 `Where`/`FirstOrDefault`/`ToArray` LINQ 호출과 `System.Linq` 의존을 직접 루프 및 `AsSpan()` 비교로 대체해 부팅 스캔 시 대량 파일 폴더의 할당을 줄였습니다.
+- `ResolveBySongId`, `Resolve`에 `ModConfig.CustomEnabled?.Value != true` 가드를 추가하고, `ScanHeaderLines`·`ReadInfoTxt`·`SongIdRegistry.Load`의 줄 순회에 `null` 가드를 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.59] - 2026-12-10
 
 ### 성능 · 안전성 (`ChartModel.cs`, 39차 감사)
