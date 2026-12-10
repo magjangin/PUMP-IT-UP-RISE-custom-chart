@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.46] - 2026-12-10
+
+### 부팅 스캔 병목 (`CustomPackManager.cs`)
+- 곡/앨범 폴더 판별(`IsSongFolder`·`HasStrongSongFile`), 음원 2순위 탐색, 자켓 폴백, 로딩 썸네일 후보에서 파일마다 `Path.GetExtension(f).ToLowerInvariant()` 문자열을 새로 만들고 LINQ `Contains`로 찾던 것을, `Path.GetExtension(ReadOnlySpan<char>)`로 한 번만 잘라 대소문자 무시 비교하도록 바꿨습니다(같은 확장자 규칙이라 판정 동일). 미리듣기 제외·`bg`/`bg_` 제외 판정도 소문자 사본 없이 span으로 비교합니다.
+
+### 검증
+- 오프라인 대조(net6 + Invariant, 함수 원문 추출): 키음 0~3,000개 + 차트·음원·자켓·영상·txt 조합 7개 폴더에서 폴더 판별·강한 파일·음원·자켓 결과 기존과 차이 0.
+- 키음 `.wav` 3,000개 폴더 판별 2종: 0.743ms·328KB → 0.319ms·0KB, 자켓 폴백·스템 색인 포함 1.124ms·819KB → 0.606ms·397KB(200회 평균).
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.45] - 2026-12-10
 
 ### 팩 스캐너 (`CustomPackManager.cs`)

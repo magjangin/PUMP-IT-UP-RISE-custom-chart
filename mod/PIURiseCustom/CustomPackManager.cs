@@ -284,17 +284,32 @@ namespace PIURiseCustom
             }
         }
 
+        // 확장자는 할당 없는 span으로 한 번만 잘라 비교한다(v0.3.46). 예전엔 파일마다 Path.GetExtension + ToLowerInvariant로 문자열을
+        // 새로 만들고 LINQ Contains로 찾아, 키음 .wav가 수천 개인 BMS 폴더에서는 폴더 판별·음원·자켓·썸네일 탐색마다 파일 수만큼 할당했다.
+        // 같은 Path.GetExtension 규칙 + 대소문자 무시 비교라 판정은 예전과 같다(오프라인 대조 차이 0).
+        private static readonly string[] MainAudioExts = { ".ogg", ".mp3", ".flac" };
+
+        private static ReadOnlySpan<char> ExtOf(string path) => Path.GetExtension(path.AsSpan());
+
+        private static bool ExtIn(ReadOnlySpan<char> ext, string[] exts)
+        {
+            foreach (string e in exts)
+                if (ext.Equals(e, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        private static bool HasAnyExt(string path, string[] exts) => ExtIn(ExtOf(path), exts);
+
+        private static bool IsMainAudio(string path) => ExtIn(ExtOf(path), MainAudioExts);
+
         private static bool IsSongFolder(string[] files)
         {
             foreach (string f in files)
             {
-                string name = Path.GetFileName(f);
-                string ext = Path.GetExtension(f)?.ToLowerInvariant();
-                if (ChartExts.Contains(ext)) return true;
-                if (VideoExts.Contains(ext)) return true;
-                if (ImageExts.Contains(ext)) return true;
-                if (ext == ".ogg" || ext == ".mp3" || ext == ".flac") return true;
-                if (ext == ".txt" && !name.Equals("readme.txt", StringComparison.OrdinalIgnoreCase)) return true;
+                var ext = ExtOf(f);
+                if (ExtIn(ext, ChartExts) || ExtIn(ext, VideoExts) || ExtIn(ext, ImageExts) || ExtIn(ext, MainAudioExts)) return true;
+                if (ext.Equals(".txt", StringComparison.OrdinalIgnoreCase) &&
+                    !Path.GetFileName(f.AsSpan()).Equals("readme.txt", StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
         }
@@ -304,9 +319,8 @@ namespace PIURiseCustom
         {
             foreach (string f in files)
             {
-                string ext = Path.GetExtension(f)?.ToLowerInvariant();
-                if (ChartExts.Contains(ext) || VideoExts.Contains(ext)) return true;
-                if (ext == ".ogg" || ext == ".mp3" || ext == ".flac") return true;
+                var ext = ExtOf(f);
+                if (ExtIn(ext, ChartExts) || ExtIn(ext, VideoExts) || ExtIn(ext, MainAudioExts)) return true;
             }
             return false;
         }
@@ -391,12 +405,7 @@ namespace PIURiseCustom
 
             // 2순위: 프리뷰 제외하고 이름에 키워드가 들어간 파일 (ogg/mp3/flac 우선, wav 제외해 키음 오인식 방지)
             var audioNonWav = files.Where(f =>
-            {
-                string ext = Path.GetExtension(f)?.ToLowerInvariant();
-                if (ext != ".ogg" && ext != ".mp3" && ext != ".flac") return false;
-                string stem = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
-                return !stem.Contains("preview");
-            }).ToArray();
+                IsMainAudio(f) && Path.GetFileNameWithoutExtension(f.AsSpan()).IndexOf("preview", StringComparison.OrdinalIgnoreCase) < 0).ToArray();
 
             foreach (string pref in BgmPreferredNames)
             {
@@ -441,10 +450,9 @@ namespace PIURiseCustom
             // 폴백: bg.* 제외한 첫 번째 이미지
             return files.FirstOrDefault(f =>
             {
-                string ext = Path.GetExtension(f)?.ToLowerInvariant();
-                if (!ImageExts.Contains(ext)) return false;
-                string stem = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
-                return stem != "bg" && !stem.StartsWith("bg_", StringComparison.Ordinal);
+                if (!HasAnyExt(f, ImageExts)) return false;
+                var stem = Path.GetFileNameWithoutExtension(f.AsSpan());
+                return !stem.Equals("bg", StringComparison.OrdinalIgnoreCase) && !stem.StartsWith("bg_", StringComparison.OrdinalIgnoreCase);
             });
         }
 
@@ -462,8 +470,7 @@ namespace PIURiseCustom
 
             foreach (string f in files)
             {
-                string ext = Path.GetExtension(f)?.ToLowerInvariant();
-                if (!ImageExts.Contains(ext)) continue;
+                if (!HasAnyExt(f, ImageExts)) continue;
                 if (++probed > maxProbe) break;
 
                 if (TryReadImageDimensions(f, out int w, out int h) && w > 0 && h > 0)
