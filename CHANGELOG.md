@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.71] - 2026-12-10
+
+### 안전성 (`OfflineStubPatches.cs`, 51차 감사)
+- `OfflineStubPatches.cs` 전역의 `Mod.Log` 호출을 `Mod.Log?.` null-safe 호출로 통일했습니다.
+- `AppendCapture`에서 `Path.GetDirectoryName(CaptureFilePath)` null/빈 문자열 가드를 추가하고, `Send`/`SendAuth` 온라인 응답 캡처 래퍼의 `orig?.Invoke(res)` null-safe 호출을 보강했습니다.
+- `CommonUtil.SetPlayLogAtServer` 로그 출력 시 `songID ?? "(null)"` 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.70] - 2026-12-10
 
 ### 업데이트 내성 · 안전성 (`SafePatcher.cs`, `Mod.cs`, 50차 감사)
