@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.75] - 2026-12-10
+
+### 리소스 정리 · 안전성 (`CustomChannelPatches.cs`, 55차 감사)
+- `GetCustomChannelSprite`에서 텍스처가 회수되어 재생성할 때 기존 고아 `Sprite` 래퍼를 `UnityEngine.Object.Destroy`로 정리하도록 보강하고, 5x7 글리프 배열을 정적 상수(`CustomWordGlyphs`)로 승격해 재생성 시 불필요한 배열 할당을 제거했습니다.
+- `UpdateChannelSprite`·`StartSelectedChannelAni`의 로깅을 `Mod.Log?.Warning` null-safe 호출로 통일했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.74] - 2026-12-10
 
 ### 안전성 · 성능 (`CustomPackManager.cs`, 54차 감사)
