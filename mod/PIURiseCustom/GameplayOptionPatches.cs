@@ -114,7 +114,12 @@ namespace PIURiseCustom
                 return null;
 
             string equipped = null;
-            try { equipped = PlayerData.Instance?.PlayerEquipInfo.SoundSkin; } catch { }
+            try
+            {
+                var equip = PlayerData.Instance?.PlayerEquipInfo;
+                if (equip != null) equipped = equip.SoundSkin;
+            }
+            catch { }
 
             try
             {
@@ -309,6 +314,7 @@ namespace PIURiseCustom
         internal static void ClearStage()
         {
             ActivePlayBase = null;
+            _stageNoteSfxKey = null;
             PlayBase_CoShowNoMiss_MoveNext_Patch.ResetWaiting();
         }
 
@@ -415,7 +421,7 @@ namespace PIURiseCustom
                         double len = mp.GetLengthSeconds();
                         double cur = mp.GetPlaybackTimeSeconds();
                         // BGM 종료 5.5초 전까지 대기 (연출 애니메이션이 결과창 전환 전에 끝나도록)
-                        if (len > 8.0 && (len - cur) > 5.5)
+                        if (double.IsFinite(len) && double.IsFinite(cur) && len > 8.0 && (len - cur) > 5.5)
                         {
                             if (!_loggedWaiting)
                             {
@@ -457,7 +463,7 @@ namespace PIURiseCustom
 
             double len = mp.GetLengthSeconds();
             double cur = mp.GetPlaybackTimeSeconds();
-            return len > 5.0 && (len - cur) > 3.0;
+            return double.IsFinite(len) && double.IsFinite(cur) && len > 5.0 && (len - cur) > 3.0;
         }
 
         [HarmonyPatch(typeof(MainStage), nameof(MainStage.PauseAllow), MethodType.Getter)]
