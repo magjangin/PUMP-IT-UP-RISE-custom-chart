@@ -37,10 +37,14 @@ namespace PIURiseCustom
             FailedPatches.Clear();
             AppliedCount = 0;
 
-            var patchTypes = AccessTools.GetTypesFromAssembly(typeof(SafePatcher).Assembly)
-                .Where(t => t.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0)
-                .OrderBy(t => t.FullName, StringComparer.Ordinal)
-                .ToList();
+            var allTypes = AccessTools.GetTypesFromAssembly(typeof(SafePatcher).Assembly);
+            var patchTypes = new List<Type>();
+            foreach (var t in allTypes)
+            {
+                if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0)
+                    patchTypes.Add(t);
+            }
+            patchTypes.Sort((a, b) => string.CompareOrdinal(a.FullName, b.FullName));
 
             var failedByGroup = new SortedDictionary<string, int>(StringComparer.Ordinal);
             int offlineFailed = 0;
