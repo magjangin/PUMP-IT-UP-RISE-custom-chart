@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.78] - 2026-12-10
+
+### 안전성 (`GameplayOptionPatches.cs`, 58차 감사)
+- `ResolveNoteSfxKey`에서 `PlayerEquipInfo` 접근 전 명시적 null 검사를 추가해 불필요한 예외 발생·포획을 방지했습니다.
+- `PlayBase_CoShowNoMiss_MoveNext_Patch`와 `ShouldAllowPauseDuringRemainingBgm`에서 `MusicPlayer`의 `len`·`cur` 값에 `double.IsFinite` 가드를 추가해 `NaN`/`Infinity` 비교 오동작을 막았습니다.
+- `ClearStage`에서도 `_stageNoteSfxKey`를 초기화하도록 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.77] - 2026-12-10
 
 ### 안전성 (`CustomMediaPatches.cs`, 57차 감사)
