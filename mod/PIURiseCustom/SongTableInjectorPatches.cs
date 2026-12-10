@@ -355,8 +355,12 @@ namespace PIURiseCustom
             // 캐시를 디스크 확인(File.Exists)보다 먼저 본다 — 이 함수는 리스트 셀 갱신마다 불린다
             lock (_decodeLock)
             {
-                if (_jacketCache.TryGetValue(jacketPath, out var cached) && cached != null)
-                    return cached;
+                if (_jacketCache.TryGetValue(jacketPath, out var cached))
+                {
+                    if (cached != null && cached.texture != null)
+                        return cached;
+                    _jacketCache.Remove(jacketPath);
+                }
                 if (_jacketFailed.Contains(jacketPath))
                     return null;
             }
