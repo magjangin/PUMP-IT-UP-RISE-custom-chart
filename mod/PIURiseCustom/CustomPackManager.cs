@@ -444,7 +444,7 @@ namespace PIURiseCustom
                 string ext = Path.GetExtension(f)?.ToLowerInvariant();
                 if (!ImageExts.Contains(ext)) return false;
                 string stem = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
-                return stem != "bg" && !stem.StartsWith("bg_");
+                return stem != "bg" && !stem.StartsWith("bg_", StringComparison.Ordinal);
             });
         }
 
@@ -653,7 +653,7 @@ namespace PIURiseCustom
                 foreach (string raw in Util.ReadAllLinesSmart(infoPath))
                 {
                     string line = raw.Trim();
-                    if (string.IsNullOrEmpty(line) || line.StartsWith("#")) continue;
+                    if (string.IsNullOrEmpty(line) || line[0] == '#') continue;
 
                     int sep = line.IndexOfAny(InfoSeparators);
                     if (sep < 0) continue;
@@ -821,7 +821,7 @@ namespace PIURiseCustom
                 foreach (string raw in Util.ReadAllLinesSmart(FilePath))
                 {
                     string line = raw.Trim();
-                    if (line.Length == 0 || line.StartsWith("#")) continue;
+                    if (line.Length == 0 || line[0] == '#') continue;
                     int eq = line.IndexOf('=');
                     if (eq <= 0) continue;
                     if (!int.TryParse(line.Substring(0, eq).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= BaseId) continue;
