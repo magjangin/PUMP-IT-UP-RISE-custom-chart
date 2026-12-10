@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.72] - 2026-12-10
+
+### 안전성 · 경계값 방어 (`CustomChartParsers.cs`, 52차 감사)
+- `CacheKey`·`GetOrStartParse`에서 빈 경로 및 비유한 `extraOffsetMs`(`NaN`/`Infinity`)를 방어해 캐시 키 오염을 방지했습니다.
+- `CreateEmptyStep`의 `laneCount`, `bpm`, `durationSeconds` 경계값 가드를 추가했습니다.
+- `BuildStep`에서 `chart == null`, `Blocks`/`Rows` null, 비유한 `startMs`/`msGap`/`curTimeMs` 및 `bpm <= 0` 경계값을 방어해 Il2Cpp `Div` 필드에 비정상 부동소수점이 유입되지 않게 했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.71] - 2026-12-10
 
 ### 안전성 (`OfflineStubPatches.cs`, 51차 감사)
