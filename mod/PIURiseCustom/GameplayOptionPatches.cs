@@ -80,11 +80,11 @@ namespace PIURiseCustom
 
                     __instance._player.DivAutoPlay = (JUDGE)0;
                     __instance._player.AutoPlay = (JUDGE)0;
-                    Mod.Log.Msg("[AutoPlay] PUMPPlayer.DivAutoPlay = (JUDGE)0 (PERFECT) 활성화");
+                    Mod.Log?.Msg("[AutoPlay] PUMPPlayer.DivAutoPlay = (JUDGE)0 (PERFECT) 활성화");
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[AutoPlay] StartSong 초기화 오류(원본 진행): {ex.Message}");
+                    Mod.Log?.Warning($"[AutoPlay] StartSong 초기화 오류(원본 진행): {ex.Message}");
                 }
             }
         }
@@ -119,11 +119,8 @@ namespace PIURiseCustom
             try
             {
                 var buffers = am._buffers;
-                if (buffers != null && buffers.ContainsKey(AudioCategory.Note))
+                if (buffers != null && buffers.TryGetValue(AudioCategory.Note, out var noteDict) && noteDict != null)
                 {
-                    var noteDict = buffers[AudioCategory.Note];
-                    if (noteDict != null)
-                    {
                         if (!string.IsNullOrEmpty(equipped) && noteDict.ContainsKey(equipped))
                         {
                             _cachedNoteSfxKey = equipped;
@@ -141,7 +138,6 @@ namespace PIURiseCustom
                                 Mod.Log?.Msg($"[AutoPlay] 기본 노트 키음 자동 선택: {_cachedNoteSfxKey}");
                                 return _cachedNoteSfxKey;
                             }
-                        }
                     }
                 }
             }
@@ -230,7 +226,7 @@ namespace PIURiseCustom
 
                 if (SaveCustomConfig.BlockSave)
                 {
-                    Mod.Log.Msg("[BlockSave] PlayerData.SaveUserPlayResult() 차단됨");
+                    Mod.Log?.Msg("[BlockSave] PlayerData.SaveUserPlayResult() 차단됨");
                     return false;
                 }
 
@@ -245,7 +241,7 @@ namespace PIURiseCustom
 
                 if (blockWhy != null)
                 {
-                    Mod.Log.Msg($"[SaveGuard] PlayerData.SaveUserPlayResult() 차단됨 ({blockWhy}, BlockSave=0)");
+                    Mod.Log?.Msg($"[SaveGuard] PlayerData.SaveUserPlayResult() 차단됨 ({blockWhy}, BlockSave=0)");
                     return false;
                 }
 
@@ -320,7 +316,7 @@ namespace PIURiseCustom
         {
             if (_scorePathLogCount >= 12) return;
             _scorePathLogCount++;
-            Mod.Log.Msg($"[MaxScore] {msg} ({_scorePathLogCount}/12)");
+            Mod.Log?.Msg($"[MaxScore] {msg} ({_scorePathLogCount}/12)");
         }
 
         // 5. PERFECT GAME / FULL COMBO 연출(CoShowNoMiss)이 곡 중간에 뜨지 않도록 BGM 막바지까지 대기
@@ -338,6 +334,10 @@ namespace PIURiseCustom
 
             private static MethodBase TargetMethod()
             {
+                _stateField = _currentField = null;
+                _stateProp = _currentProp = null;
+                _getState = null;
+                _setCurrent = null;
                 foreach (var nt in typeof(PlayBase).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
                 {
                     if (nt.Name.Contains("CoShowNoMiss", StringComparison.OrdinalIgnoreCase))
@@ -393,6 +393,8 @@ namespace PIURiseCustom
 
             private static bool Prefix(object __instance, ref bool __result)
             {
+                if (__instance == null)
+                    return true;
                 try
                 {
                     int state = -1;
