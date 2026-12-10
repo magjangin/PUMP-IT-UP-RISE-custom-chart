@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.57] - 2026-12-10
+
+### 성능 · 안전성 (`PngDecoder.cs`, `CustomChartParsers.cs`, 37차 감사)
+- `PngDecoder.Decode`에서 압축 해제·필터 복원용 임시 버퍼 `raw`를 매번 LOH에 새로 할당하지 않고 `ArrayPool<byte>.Shared.Rent/Return`으로 재사용하도록 개선했습니다.
+- `CustomChartParsers.BuildStep`에서 행 문자열 `rowStr`이 `null`이어도 `NullReferenceException` 없이 빈 레인(`'.'`)으로 처리되도록 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.56] - 2026-12-10
 
 ### 성능 · 안전성 (`SafePatcher.cs`, 36차 감사)
