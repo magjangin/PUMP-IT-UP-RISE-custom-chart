@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.80] - 2026-12-10
+
+### 안전성 · 성능 (`InGameOverlayUI.cs`, 60차 감사)
+- `RecordJudgment`에 `float.IsFinite(deltaMs)` 가드를 추가해 `NaN`/`Infinity`가 `RectTransform.anchoredPosition`으로 전달되지 않도록 했으며, 틱 이미지 생존 검사(`t.Img != null`)를 보강했습니다.
+- `EnsureSprites`의 2x2 흰색 텍스처 픽셀 배열(`White2x2Pixels`)을 정적 상수로 승격해 재생성 시 불필요한 배열 할당을 제거했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.79] - 2026-12-10
 
 ### 안전성 · 성능 (`NoteVisualPatches.cs`, 59차 감사)
