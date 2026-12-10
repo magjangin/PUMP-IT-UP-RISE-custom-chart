@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.64] - 2026-12-10
+
+### 안전성 (`CustomMediaPatches.cs`, 44차 감사)
+- `VideoHandlers.Detach`에서 `vp is not null` 대신 Unity 생존 검사(`vp != null`)를 사용해 이미 파괴된 `VideoPlayer`의 이벤트 해제 예외를 방지했습니다.
+- `GetAudioIl2Cpp`에서 프리페치 `Task`가 실패했을 때 `e.Read = null`로 비워 실패한 작업 참조가 남지 않도록 보강하고, 이미 준비된 프리뷰 영상을 재사용할 때도 `_previewHandlers.Detach()`로 이전 핸들러를 정리했습니다.
+- `ModConfig` 항목 접근 전반에 `?.Value` null 가드를 적용했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.63] - 2026-12-10
 
 ### 성능 · 안전성 (`CustomMarathonPatches.cs`, 43차 감사)
