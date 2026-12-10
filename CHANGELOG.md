@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.56] - 2026-12-10
+
+### 성능 · 안전성 (`SafePatcher.cs`, 36차 감사)
+- `SafePatcher.ApplyAll`에서 어셈블리 타입 목록(`allTypes`)을 1회만 조회해 패치 적용과 도우미 사전 JIT 점검이 재사용하도록 개선하고, `System.Linq` 의존 및 실패 그룹 요약 문자열의 LINQ 할당을 `StringBuilder` 루프로 제거했습니다.
+- `SafePatcher.DescribeRoot`에 `null` 예외 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.55] - 2026-12-10
 
 ### 안전성 (`ModConfig.cs`, `Util.cs`, 35차 감사)
