@@ -233,9 +233,20 @@ namespace PIURiseCustom
                 return;
 
             _bySongId[pack.SongId] = pack;
-            _byFolderKey[pack.FolderName] = pack;
-            if (!string.IsNullOrEmpty(pack.AlbumName))
+            // 폴더 이름 키(덮어쓰기 슬롯 hwa/override/, hwa/<공식SongID>/ 조회용)는 hwa/ 바로 아래 폴더만 쓴다(v0.3.47).
+            // 예전엔 앨범 안 곡 폴더도 이름만으로 등록해, hwa/<앨범>/override/ 가 있으면 모든 공식 곡의 차트·음원이 그 곡으로 바뀌고
+            // hwa/<앨범>/<공식SongID>/ 는 그 공식 곡을 덮어썼다(문서상 슬롯은 hwa/ 바로 아래뿐). 같은 이름 곡 폴더가 여러 앨범에 있으면
+            // 마지막 것이 이기는 충돌도 있었다. 앨범 곡은 "앨범/폴더" 키로만 찾는다.
+            if (string.IsNullOrEmpty(pack.AlbumName))
+            {
+                _byFolderKey[pack.FolderName] = pack;
+            }
+            else
+            {
                 _byFolderKey[$"{pack.AlbumName}/{pack.FolderName}"] = pack;
+                if (pack.IsOverrideSlot || IsAllDigits(pack.FolderName))
+                    Mod.Log?.Msg($"[hwa] '{pack.AlbumName}/{pack.FolderName}'은(는) 앨범 안 폴더라 덮어쓰기 슬롯이 아닌 일반 커스텀 곡으로만 등록합니다(슬롯은 hwa/ 바로 아래)");
+            }
 
             if (isCatalogSong)
             {
@@ -755,6 +766,14 @@ namespace PIURiseCustom
                 if (match != null) return match;
             }
             return null;
+        }
+
+        private static bool IsAllDigits(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            foreach (char c in s)
+                if (c < '0' || c > '9') return false;
+            return true;
         }
 
         private static string NameOrNone(string path) =>
