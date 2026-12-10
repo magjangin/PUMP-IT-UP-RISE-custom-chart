@@ -173,11 +173,11 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[SongInjector] {pack.SongId} ({pack.Title}) 등록 실패: {ex.Message}");
+                    Mod.Log?.Warning($"[SongInjector] {pack.SongId} ({pack.Title}) 등록 실패: {ex.Message}");
                 }
             }
 
-            Mod.Log.Msg($"[SongInjector] {tableName}에 hwa 커스텀 곡 {injected}/{songs.Count}개 등록 완료 (템플릿={TemplateOfficialSongId} {TemplateOfficialPlayType} Lv.{TemplateOfficialLevel})");
+            Mod.Log?.Msg($"[SongInjector] {tableName}에 hwa 커스텀 곡 {injected}/{songs.Count}개 등록 완료 (템플릿={TemplateOfficialSongId} {TemplateOfficialPlayType} Lv.{TemplateOfficialLevel})");
         }
 
         [HarmonyPatch(typeof(Mk2SongLoader), nameof(Mk2SongLoader.CacheSongTable))]
@@ -194,7 +194,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Error($"[SongInjector] songTable 주입 실패(공식 곡은 정상 유지): {ex}");
+                    Mod.Log?.Error($"[SongInjector] songTable 주입 실패(공식 곡은 정상 유지): {ex}");
                 }
             }
 
@@ -231,7 +231,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Error($"[SongInjector] acSongTable 주입 실패(공식 곡은 정상 유지): {ex}");
+                    Mod.Log?.Error($"[SongInjector] acSongTable 주입 실패(공식 곡은 정상 유지): {ex}");
                 }
             }
         }
@@ -258,7 +258,7 @@ namespace PIURiseCustom
             foreach (var p in CustomPackManager.CatalogSongs)
                 if (PrefetchImage(p.JacketPath)) started++;
             if (started > 0)
-                Mod.Log.Msg($"[CustomJacket] 자켓 {started}개 백그라운드 디코딩 시작 (대기 중 RGBA {_decodePendingBytes / 1024} KB, 상한 {JacketPrefetchBudgetBytes / (1024 * 1024)} MB)");
+                Mod.Log?.Msg($"[CustomJacket] 자켓 {started}개 백그라운드 디코딩 시작 (대기 중 RGBA {_decodePendingBytes / 1024} KB, 상한 {JacketPrefetchBudgetBytes / (1024 * 1024)} MB)");
         }
 
         /// <summary>선곡 커서가 곡에 올라갔을 때: 곡 시작 때 쓸 로딩 썸네일을 미리 푼다. 직전 곡의 안 쓴 결과는 버린다.</summary>
@@ -395,7 +395,7 @@ namespace PIURiseCustom
                 catch (Exception ex)
                 {
                     tex = null;
-                    Mod.Log.Warning($"[CustomJacket] 미리 디코딩 결과 사용 실패 → 기존 방식으로 다시 읽음 ({Path.GetFileName(jacketPath)}): {ex.Message}");
+                    Mod.Log?.Warning($"[CustomJacket] 미리 디코딩 결과 사용 실패 → 기존 방식으로 다시 읽음 ({Path.GetFileName(jacketPath)}): {ex.Message}");
                 }
             }
 
@@ -412,7 +412,7 @@ namespace PIURiseCustom
                     {
                         UnityEngine.Object.Destroy(tex);
                         lock (_decodeLock) _jacketFailed.Add(jacketPath);
-                        Mod.Log.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
+                        Mod.Log?.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
                         return null;
                     }
                     how = $"메인 스레드 디코딩 {sw.Elapsed.TotalMilliseconds:0.0}ms";
@@ -428,7 +428,7 @@ namespace PIURiseCustom
 
                 sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                Mod.Log.Msg($"[CustomJacket] 자켓 로드 성공: {Path.GetFileName(jacketPath)} ({tex.width}x{tex.height}) — {how}");
+                Mod.Log?.Msg($"[CustomJacket] 자켓 로드 성공: {Path.GetFileName(jacketPath)} ({tex.width}x{tex.height}) — {how}");
                 lock (_decodeLock) _jacketCache[jacketPath] = sprite;
                 return sprite;
             }
@@ -439,7 +439,7 @@ namespace PIURiseCustom
                     try { UnityEngine.Object.Destroy(tex); } catch { }
                 }
                 lock (_decodeLock) _jacketFailed.Add(jacketPath);
-                Mod.Log.Warning($"[CustomJacket] 로드 실패 ({jacketPath}): {ex.Message}");
+                Mod.Log?.Warning($"[CustomJacket] 로드 실패 ({jacketPath}): {ex.Message}");
                 return null;
             }
         }
@@ -468,7 +468,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance is null)
+                    if (ModConfig.CustomEnabled?.Value != true || __instance is null)
                         return;
                     var pack = CustomPackManager.ResolveBySongId(songID);
                     if (pack == null || string.IsNullOrEmpty(pack.JacketPath) || __instance._eyeCatch == null)
@@ -506,7 +506,7 @@ namespace PIURiseCustom
             {
                 // 리스트 스크롤마다 박스 수 × 2번 불린다. 공식 곡은 관리 사전 조회로 먼저 거르고,
                 // Unity 객체 비교(_eyecatchImage == null, IL2CPP 호출)는 커스텀 곡일 때만 한다(v0.3.14).
-                if (!ModConfig.CustomEnabled.Value || box is null)
+                if (ModConfig.CustomEnabled?.Value != true || box is null)
                     return;
 
                 var content = box.Content;
@@ -535,7 +535,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (ModConfig.CustomEnabled.Value && CustomPackManager.IsCatalogSongId(songID))
+                    if (ModConfig.CustomEnabled?.Value == true && CustomPackManager.IsCatalogSongId(songID))
                     {
                         __result = false;
                         return false;
@@ -568,19 +568,19 @@ namespace PIURiseCustom
                 catch (Exception ex)
                 {
                     __state = null;
-                    Mod.Log.Warning($"[MainStation.GAMESTART] 전처리 오류(원본 그대로 진행): {ex.Message}");
+                    Mod.Log?.Warning($"[MainStation.GAMESTART] 전처리 오류(원본 그대로 진행): {ex.Message}");
                 }
             }
 
             private static void PrefixCore(ref string songID, ref string playType, ref int playLevel, ref Song.STEP currentStep, ref GameStartState __state)
             {
-                Mod.Log.Msg($"[MainStation.GAMESTART] songID={songID}, playType={playType}, lv={playLevel}, step={currentStep}");
+                Mod.Log?.Msg($"[MainStation.GAMESTART] songID={songID}, playType={playType}, lv={playLevel}, step={currentStep}");
 
-                if (ModConfig.CustomEnabled.Value && CustomPackManager.IsCatalogSongId(songID))
+                if (ModConfig.CustomEnabled?.Value == true && CustomPackManager.IsCatalogSongId(songID))
                 {
                     if (string.IsNullOrEmpty(TemplateOfficialSongId))
                     {
-                        Mod.Log.Warning($"[MainStation.GAMESTART] 템플릿 공식 곡을 찾지 못해 커스텀 곡({songID}) 우회를 적용할 수 없습니다");
+                        Mod.Log?.Warning($"[MainStation.GAMESTART] 템플릿 공식 곡을 찾지 못해 커스텀 곡({songID}) 우회를 적용할 수 없습니다");
                         return;
                     }
                     __state = new GameStartState
@@ -593,7 +593,7 @@ namespace PIURiseCustom
                     playType = TemplateOfficialPlayType;
                     playLevel = TemplateOfficialLevel;
                     currentStep = Song.STEP.Single;
-                    Mod.Log.Msg($"[MainStation.GAMESTART] 커스텀 곡({__state.OrigSongId} Lv.{__state.OrigLevel}) → 템플릿({songID} {playType} Lv.{playLevel}) 경유 씬 전환");
+                    Mod.Log?.Msg($"[MainStation.GAMESTART] 커스텀 곡({__state.OrigSongId} Lv.{__state.OrigLevel}) → 템플릿({songID} {playType} Lv.{playLevel}) 경유 씬 전환");
                 }
             }
 
@@ -621,12 +621,12 @@ namespace PIURiseCustom
                                 pd.Curtain = spr;
                         }
 
-                        Mod.Log.Msg($"[MainStation.GAMESTART] 복원 완료 → {__state.OrigSongId} ({pd.Song.TitleEng}, Lv.{pd.SelectedLevel})");
+                        Mod.Log?.Msg($"[MainStation.GAMESTART] 복원 완료 → {__state.OrigSongId} ({pd.Song.TitleEng}, Lv.{pd.SelectedLevel})");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[MainStation.GAMESTART] 복원 실패: {ex.Message}");
+                    Mod.Log?.Warning($"[MainStation.GAMESTART] 복원 실패: {ex.Message}");
                 }
             }
         }
@@ -647,20 +647,20 @@ namespace PIURiseCustom
                 // 관문 Prefix: 예외가 새면 원본 OnShow(로딩 커튼)까지 건너뛰므로 격리
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || !Util.IsCurrentSongCustom()) return;
+                    if (ModConfig.CustomEnabled?.Value != true || !Util.IsCurrentSongCustom()) return;
                     var pd = PlayerData.Instance;
                     if (pd != null)
                         pd.SelectedLevel = LastCustomSelectedLevel;
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[IngameSongInfoUI] 난이도 복원 실패(원본 진행): {ex.Message}");
+                    Mod.Log?.Warning($"[IngameSongInfoUI] 난이도 복원 실패(원본 진행): {ex.Message}");
                 }
             }
 
             private static void Postfix(IngameSongInfoUI __instance)
             {
-                if (!ModConfig.CustomEnabled.Value || __instance == null)
+                if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                     return;
 
                 var pack = CustomPackManager.ResolveBySongId(Util.CurrentSongId());
@@ -686,7 +686,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[IngameSongInfoUI] 로딩 커튼 이미지 교체 실패(원본 이미지 유지): {ex.Message}");
+                    Mod.Log?.Warning($"[IngameSongInfoUI] 로딩 커튼 이미지 교체 실패(원본 이미지 유지): {ex.Message}");
                 }
 
                 // 긴 커스텀 곡 제목이 로딩 커튼에서 배지 위로 삐져나오며 스크롤되지 않도록 고정 + 자동 축소
@@ -746,7 +746,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (ModConfig.CustomEnabled.Value && Util.IsCurrentSongCustom())
+                    if (ModConfig.CustomEnabled?.Value == true && Util.IsCurrentSongCustom())
                         level = LastCustomSelectedLevel;
                 }
                 catch { }
@@ -760,7 +760,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (ModConfig.CustomEnabled.Value && Util.IsCurrentSongCustom())
+                    if (ModConfig.CustomEnabled?.Value == true && Util.IsCurrentSongCustom())
                         lv = LastCustomSelectedLevel;
                 }
                 catch { }
@@ -775,7 +775,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance is null || song is null)
+                    if (ModConfig.CustomEnabled?.Value != true || __instance is null || song is null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(song));
@@ -799,7 +799,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance is null || currentSong is null)
+                    if (ModConfig.CustomEnabled?.Value != true || __instance is null || currentSong is null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(currentSong));
@@ -831,7 +831,7 @@ namespace PIURiseCustom
                 OfflineStubPatches.EnsureOfflineDlcEntries("CreateRoomPopup.SetSongInit"); // 진짜 원인: 오프라인에서 DLCEntrys가 null → 원본이 NRE
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || string.IsNullOrEmpty(TemplateOfficialSongId))
+                    if (ModConfig.CustomEnabled?.Value != true || string.IsNullOrEmpty(TemplateOfficialSongId))
                         return;
                     if (CustomPackManager.ResolveBySongId(songId) == null)
                         return;
@@ -841,7 +841,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[CreateRoomPopup] 템플릿 곡 치환 실패: {ex.Message}");
+                    Mod.Log?.Warning($"[CreateRoomPopup] 템플릿 곡 치환 실패: {ex.Message}");
                 }
             }
 
@@ -867,7 +867,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log.Warning($"[CreateRoomPopup] 커스텀 제목·자켓 복원 실패: {ex.Message}");
+                    Mod.Log?.Warning($"[CreateRoomPopup] 커스텀 제목·자켓 복원 실패: {ex.Message}");
                 }
             }
         }
@@ -880,7 +880,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value)
+                    if (ModConfig.CustomEnabled?.Value != true)
                         return;
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(currentSong));
                     string loadingImg = pack?.LoadingThumbnailPath ?? pack?.JacketPath;
@@ -902,7 +902,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance == null)
+                    if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(__instance.Song));
@@ -925,7 +925,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!ModConfig.CustomEnabled.Value || __instance == null)
+                    if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                         return;
 
                     var pack = CustomPackManager.ResolveBySongId(Util.SongId(__instance.Song));
