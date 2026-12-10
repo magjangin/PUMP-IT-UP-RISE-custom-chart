@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.42] - 2026-12-10
+
+### 업데이트 내성 (`Mod.cs`)
+- 부팅 때 interop `NetCommand` 열거형 0~41의 이름을 1.6.0 덤프 기준과 대조합니다. 오프라인 스텁 응답 표와 `[OnlineGuard]` 결과 전송 목록은 명령을 숫자로 컴파일해 두므로, 게임 업데이트로 중간에 명령이 끼면 패치는 정상 적용된 채 다른 명령에 스텁·보류가 걸릴 수 있습니다. 다르면 `[Build] NetCommand 열거형 순서가 검증 빌드와 다릅니다` 경고를, 끝에 값만 추가됐으면 정보 줄을 남깁니다(동작은 바꾸지 않음).
+- `JUDGE` 점검(v0.3.39)과 같은 공용 함수 `VerifyEnumLayout`으로 합쳤습니다(`JUDGE`도 끝에 값이 추가되면 정보 줄).
+
+### 인수인계 문서
+- `hooks.md` §5에 새 경고 신호와 대응(`Mod.ExpectedNetCommandNames` 갱신 후 두 목록 재대조, 고치기 전 온라인 접속 금지)을, `rationale.md`에 이유를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.41] - 2026-12-10
 
 ### 업데이트 내성 (`SaveCustomConfig.cs`, `CustomPackManager.cs`)
