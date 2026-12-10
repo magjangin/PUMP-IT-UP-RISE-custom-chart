@@ -180,7 +180,7 @@ namespace PIURiseCustom
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 try
                 {
-                    _sprWhite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f);
+                    _sprWhite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 }
                 catch
                 {
@@ -225,7 +225,7 @@ namespace PIURiseCustom
             Sprite sp;
             try
             {
-                sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+                sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             }
             catch
             {
