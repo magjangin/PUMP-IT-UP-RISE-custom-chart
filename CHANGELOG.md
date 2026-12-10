@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.61] - 2026-12-10
+
+### 성능 · 안전성 (`OfflineStubPatches.cs`, 41차 감사)
+- `AppendCapture`에서 필드 5개마다 개별 `StringBuilder`와 문자열을 조립하던 `JsonString`을 단일 `StringBuilder`에 직접 쓰는 `AppendJsonString`으로 통합해 캡처 로그 할당을 줄였습니다.
+- `SendAuth`·`Send`의 `ModConfig.CaptureOnlineResponses?.Value == true` 및 `InvokeGuarded`의 `Mod.Log?.Warning`에 `null` 가드를 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.60] - 2026-12-10
 
 ### 성능 · 안전성 (`CustomPackManager.cs`, 40차 감사)
