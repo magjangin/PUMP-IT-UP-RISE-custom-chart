@@ -73,6 +73,7 @@
 - [수정·빌드] 48. v0.3.42 22차 감사(NetCommand 열거형 순서 점검) (2026-12-10) — 22차 감사(업데이트 내성) — 부팅 때 interop `NetCommand` 0~41 이름을 1.6.0 덤프와 대조해 순서가 밀리면 경고(스텁 응답·`[OnlineGuard]` 보류가 다른 명령에 걸리는 것 방지), 끝에 값만 추가되면 정보 줄. `JUDGE` 점검과 공용 `VerifyEnumLayout`으로 합침. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 49. v0.3.43 23차 감사(통신 관문 fail-closed) (2026-12-10) — 23차 감사(오프라인 가드) — `NetworkManager.Send`/`SendAuth` Prefix 전체를 `try/catch`로 감싸 예상 못 한 예외 때 오프라인은 차단·`{}` 콜백(fail-closed), 온라인은 원본 진행으로 결과를 명시(트램펄린 기본 처리에 맡기지 않음), 첫 1회 `Error` 로그. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 - [수정·빌드] 50. v0.3.44 24차 감사(설정 해석 진단 일관화) (2026-12-10) — 24차 감사(설정) — `JudgmentBarSide` 오타는 따로 경고하고 Center로 되돌리던 것을 다른 항목처럼 직전 값 유지 + `해석할 수 없는 값` 한 줄로 통일(한글 왼쪽/오른쪽/가운데 허용), `R,G,B,A` 색의 알파만 잘못된 값도 조용히 넘기지 않고 보고. Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
+- [수정·빌드·대조] 51. v0.3.45 25차 감사(JPEG SOFn 전체 지원) (2026-12-10) — 25차 감사(팩 스캐너) — `TryReadImageDimensions`가 JPEG SOF0~2만 봐서 무손실·계층·산술 부호화 JPEG(C3·C5~C7·C9~CB·CD~CF)의 크기를 못 읽고 로딩 썸네일 후보·자켓 크기 판정에서 빠지던 것을 모든 SOFn으로 확장(오프라인 대조 JPEG 60개: 기존 25/60 → 60/60, 기존 일치분 결과 동일). Release `-warnaserror` 빌드 경고 0/오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`)
 
 ## 다음 세션 할 일
 4k. v0.3.17 실기: 마라톤 배너 생성 반응성, 전 UI 자켓 교체 안정성, 고속 선곡 스크롤 성능 확인
