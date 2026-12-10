@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.3.69";
+        public const string Version = "0.3.70";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -164,7 +164,7 @@ namespace PIURiseCustom
         private static void Prefix()
         {
             try { SaveCustomConfig.ReloadIfChanged(); }
-            catch (System.Exception ex) { Mod.Log.Warning($"[Config] 핫리로드 오류: {ex.Message}"); }
+            catch (System.Exception ex) { Mod.Log?.Warning($"[Config] 핫리로드 오류: {ex.Message}"); }
         }
 
         private static void Postfix()
@@ -176,13 +176,13 @@ namespace PIURiseCustom
             Step("노트 훅 동기화", () => NoteVisualPatches.LateUpdateHooks.Sync(Mod.PatchHarmony)); // config 핫리로드 결과에 맞춰 매 노트 훅을 붙이거나 뗀다
             Step("플레이 옵션", GameplayOptionPatches.ResetForNewStage);
             Step("마라톤", () => CustomMarathonPatches.OnCustomSongStarted(Util.CurrentSongId()));
-            Mod.Log.Msg("MainStage.Start — 인게임 시작");
+            Mod.Log?.Msg("MainStage.Start — 인게임 시작");
         }
 
         private static void Step(string name, System.Action action)
         {
             try { action(); }
-            catch (System.Exception ex) { Mod.Log.Warning($"[MainStage.Start] {name} 초기화 오류: {ex.Message}"); }
+            catch (System.Exception ex) { Mod.Log?.Warning($"[MainStage.Start] {name} 초기화 오류: {ex.Message}"); }
         }
     }
 
@@ -203,7 +203,7 @@ namespace PIURiseCustom
         {
             Mod.ClearAllStageSubsystems();
             var c = Mod.JudgeCounts;
-            Mod.Log.Msg($"MainStage.SaveResult — Perfect {c[0]} / Great {c[1]} / Good {c[2]} / Bad {c[3]} / Miss {c[4]}");
+            Mod.Log?.Msg($"MainStage.SaveResult — Perfect {c[0]} / Great {c[1]} / Good {c[2]} / Bad {c[3]} / Miss {c[4]}");
         }
     }
 
