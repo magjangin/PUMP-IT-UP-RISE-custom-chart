@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.48] - 2026-12-10
+
+### 도구 (`PIURiseCustom.csproj`, `tools/release.ps1`)
+- 빌드 때 `Mod.cs`의 `Version` 상수를 읽어 DLL 파일 버전·제품 버전으로 넣습니다. 예전엔 `1.0.0.0`이라 배포된 `PIURiseCustom.dll`이 어느 버전인지 파일 속성으로 알 수 없었습니다. 버전 원본은 여전히 `Mod.cs` 하나입니다.
+- `release.ps1`이 게시 전에 ① 산출 DLL 파일 버전이 `Mod.cs` 버전과 같은지(오래된 산출물 게시 방지) ② `PIURiseSkeleton`이 `-warnaserror`로 빌드되는지 ③ CHANGELOG 해당 항목 본문이 비어 있지 않은지 확인하고, 하나라도 어긋나면 멈춥니다.
+
+### 인수인계 문서
+- `rationale.md`에 버전 원본을 `Mod.cs`에 두고 csproj가 읽어 쓰는 이유와 게시 전 검사 목록을 추가했습니다.
+
+### 검증
+- `release.ps1`(패키지 모드)로 새 검사 3종 통과, 산출 DLL 파일 버전 `0.3.48.0` 확인.
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.47] - 2026-12-10
 
 ### 버그 수정 (`CustomPackManager.cs`)

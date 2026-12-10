@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   1) 버전 일치 확인: mod\PIURiseCustom\Mod.cs 의 Version == CHANGELOG.md 최상단 "## [버전]"
-  2) Release 빌드 (경고를 오류로 취급, 게임 폴더 배포 안 함)
+  2) Release 빌드 (경고를 오류로 취급, 게임 폴더 배포 안 함) + 산출 DLL 파일 버전 == Mod.cs Version 확인 + PIURiseSkeleton 빌드 (v0.3.48)
   3) dist\PIURiseCustom.dll (릴리즈 에셋은 zip이 아니라 DLL 자체, 2026-12-01 규칙) + SHA256 + 릴리즈 노트 초안(dist\release-notes-v<버전>.md)
   -Publish: 위 + main 브랜치·깨끗한 작업 트리·origin/main과 같은지 확인 → 태그 v<버전> 푸시 → gh release create
 
@@ -66,6 +66,18 @@ if ($LASTEXITCODE -ne 0) { Fail "빌드 실패 (경고도 오류로 취급합니
 
 $dll = "mod\PIURiseCustom\bin\Release\PIURiseCustom.dll"
 if (-not (Test-Path $dll)) { Fail "빌드 산출물이 없습니다: $dll" }
+# 산출 DLL의 파일 버전이 Mod.cs Version과 같은지 확인한다(v0.3.48, csproj가 Mod.cs에서 읽어 넣음) — 오래된 산출물 게시 방지
+$fileVer = (Get-Item $dll).VersionInfo.FileVersion
+if (-not $fileVer -or -not $fileVer.StartsWith("$version.")) { Fail "산출 DLL 파일 버전($fileVer)이 Mod.cs 버전($version)과 다릅니다." }
+
+# 읽기 전용 스켈레톤도 같은 interop으로 경고 없이 빌드되는지 확인한다(v0.3.48, 감사 기록의 "양 프로젝트 빌드"를 게시 전에 강제)
+$skeleton = "mod\PIURiseSkeleton\PIURiseSkeleton.csproj"
+if (Test-Path $skeleton) {
+    $skArgs = @("build", $skeleton, "-c", "Release", "-warnaserror")
+    if ($GamePath) { $skArgs += "-p:GamePath=$GamePath" }
+    & dotnet @skArgs
+    if ($LASTEXITCODE -ne 0) { Fail "PIURiseSkeleton 빌드 실패 (경고도 오류로 취급합니다)." }
+}
 
 # 3. 패키지 — GitHub 릴리즈 에셋은 zip으로 묶지 않고 DLL 파일 자체를 올린다 (2026-12-01 규칙, AGENTS.md 참고)
 New-Item -ItemType Directory -Force -Path "dist" | Out-Null
@@ -80,6 +92,8 @@ $gameVer = if ($sp -match 'VerifiedGameVersion = "([^"]+)"') { $Matches[1] } els
 
 # CHANGELOG 해당 항목 본문
 $section = [regex]::Match($changelog, "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)").Groups[1].Value.Trim()
+# 빈 릴리스 노트로 게시하지 않는다(v0.3.48)
+if (-not $section) { Fail "CHANGELOG.md의 [$version] 항목 본문이 비어 있습니다." }
 
 $notes = @"
 $section
