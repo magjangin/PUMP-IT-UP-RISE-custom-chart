@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.83] - 2026-12-10
+
+### 안전성 · 성능 (`PngDecoder.cs`, `Util.cs`, 63차 감사)
+- `PngDecoder.Decode`에서 `idat.Length == 0`일 때 `ArrayPool` 대여 전에 즉시 조기 반환하도록 개선하고, 팔레트 `tRNS` 청크 길이 상한(`<= 256`) 검사를 추가했습니다.
+- `Util.ReadAllBytesShared`·`ReadFirstLinesSmart`에 빈 경로(`null`/빈 문자열) 방어 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.82] - 2026-12-10
 
 ### 안전성 · 정리 (`SaveCustomConfig.cs`, `ModConfig.cs`, 62차 감사)

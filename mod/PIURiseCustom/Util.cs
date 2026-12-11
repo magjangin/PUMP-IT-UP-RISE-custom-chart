@@ -64,6 +64,8 @@ namespace PIURiseCustom
 
         internal static byte[] ReadAllBytesShared(string path)
         {
+            if (string.IsNullOrEmpty(path))
+                throw new ArgumentException("파일 경로가 비어 있습니다.", nameof(path));
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             long lenLong = fs.Length;
             if (lenLong == 0)
@@ -96,7 +98,7 @@ namespace PIURiseCustom
         /// </summary>
         public static string[] ReadFirstLinesSmart(string path, int maxLines = 200, int maxBytes = 32768)
         {
-            if (maxLines <= 0 || maxBytes <= 0)
+            if (string.IsNullOrEmpty(path) || maxLines <= 0 || maxBytes <= 0)
                 return Array.Empty<string>();
 
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
