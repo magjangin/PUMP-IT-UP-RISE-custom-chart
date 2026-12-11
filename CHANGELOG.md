@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.84] - 2026-12-10
+
+### 안전성 · 문서 동기화 (`PIURiseSkeleton/Mod.cs`, `AGENTS.md`, `README.md`, 64차 감사)
+- `PIURiseSkeleton/Mod.cs`의 `OnInitializeMelon` 로깅을 `Log?.Msg` null-safe 호출로 보강하고, `OnLateInitializeMelon`의 `RegisteredMelons` null 가드 및 `JudgeStep_PostProcess` 단일 부호 없는 범위 검사(`(uint)j < (uint)Length`)를 적용했습니다.
+- `AGENTS.md` 및 `README.md`(저장소 구조 내 구버전 표기 포함)의 버전 표기를 `v0.3.84`로 최종 동기화했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.83] - 2026-12-10
 
 ### 안전성 · 성능 (`PngDecoder.cs`, `Util.cs`, 63차 감사)

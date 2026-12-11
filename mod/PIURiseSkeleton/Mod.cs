@@ -19,7 +19,7 @@ namespace PIURiseSkeleton
         public override void OnInitializeMelon()
         {
             Log = LoggerInstance;
-            Log.Msg("PIURiseSkeleton loaded (read-only hooks: MainStage.Start, PUMPPlayer.JudgeStep_PostProcess, MainStage.SaveResult)");
+            Log?.Msg("PIURiseSkeleton loaded (read-only hooks: MainStage.Start, PUMPPlayer.JudgeStep_PostProcess, MainStage.SaveResult)");
         }
 
         // PIURiseCustom과 같은 Mods\ 폴더에 두면 같은 메서드에 판정 집계 훅이 두 벌 걸리고 로그가 섞인다(AGENTS.md 빌드 명령 주석).
@@ -28,6 +28,7 @@ namespace PIURiseSkeleton
         {
             try
             {
+                if (RegisteredMelons == null) return;
                 foreach (var m in RegisteredMelons)
                 {
                     if (m != null && m.Info != null && m.Info.Name == "PIURiseCustom")
@@ -72,7 +73,7 @@ namespace PIURiseSkeleton
         private static void Postfix(JUDGE __1)
         {
             int j = (int)__1;
-            if (j >= 0 && j < Mod.JudgeCounts.Length) Mod.JudgeCounts[j]++;
+            if ((uint)j < (uint)Mod.JudgeCounts.Length) Mod.JudgeCounts[j]++;
         }
     }
 
