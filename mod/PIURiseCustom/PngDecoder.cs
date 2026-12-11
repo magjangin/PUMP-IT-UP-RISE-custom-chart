@@ -80,7 +80,10 @@ namespace PIURiseCustom
                         break;
                     case 0x74524E53: // tRNS
                         if (colorType == 3)
+                        {
+                            if (len > 256) return null;
                             paletteAlpha = data.AsSpan(body, len).ToArray();
+                        }
                         else if (colorType == 0 && len >= 2)
                             keyR = keyG = keyB = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(body));
                         else if (colorType == 2 && len >= 6)
@@ -110,7 +113,7 @@ namespace PIURiseCustom
                 pos = body + len + 4; // CRC는 검사하지 않는다(깨진 데이터는 inflate·길이 검사에서 걸린다)
             }
 
-            if (!sawIhdr || width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension)
+            if (!sawIhdr || idat.Length == 0 || width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension)
                 return null;
             if ((long)width * height > MaxPixels)
                 return null;
