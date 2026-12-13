@@ -87,8 +87,12 @@ namespace PIURiseCustom
 
         private static void ParseBmsDataLine(
             string line, ref int maxMeasure, ref int ignoredMask, Dictionary<int, double> measureLen,
-            KeyValuePair<string, double>[] extBpmEntries, string[] holdStartKeys, string[] holdEndKeys,
-            int wavKeyLen, int extBpmKeyLen, List<(int measure, double frac, double bpm)> bpmChanges, List<BmsNote> rawNotes)
+            KeyValuePair<string, double>[] extBpmEntries, KeyValuePair<string, double>[] extStopEntries,
+            string[] holdStartKeys, string[] holdEndKeys,
+            int wavKeyLen, int extBpmKeyLen, int extStopKeyLen,
+            List<(int measure, double frac, int rank, int order, double bpm)> bpmChanges,
+            List<(int measure, double frac, int order, double stopVal)> stopChanges,
+            List<BmsNote> rawNotes)
         {
             if (!int.TryParse(line.AsSpan(1, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure) || measure < 0 || measure > 999)
                 return;
@@ -109,12 +113,12 @@ namespace PIURiseCustom
 
             bool isHexBpm = c0 == '0' && c1 == '3';
             bool isExtBpm = c0 == '0' && c1 == '8';
+            bool isStop = c0 == '0' && c1 == '9';
             int lane = MapBmsChannelToPiuLane(c0, c1);
-            if (!isHexBpm && !isExtBpm && lane < 0)
+            if (!isHexBpm && !isExtBpm && !isStop && lane < 0)
             {
                 // 쓰지 않는 채널은 토큰을 자르지도, maxMeasure를 늘리지도 않는다. 단 차트 의미가 있는 채널은 진단용으로 표시한다(v0.3.28)
-                if (c0 == '0' && c1 == '9') ignoredMask |= IgnoredStop;
-                else if (c0 == '2' && c1 >= '1' && c1 <= '9') ignoredMask |= IgnoredP2;
+                if (c0 == '2' && c1 >= '1' && c1 <= '9') ignoredMask |= IgnoredP2;
                 else if ((c0 == '5' || c0 == '6') && c1 >= '1' && c1 <= '9') ignoredMask |= IgnoredLnChannel;
                 else if (c0 == '1' && c1 >= '5' && c1 <= '9' && c1 != '6') ignoredMask |= IgnoredExtraLane;
                 return;
@@ -122,11 +126,12 @@ namespace PIURiseCustom
 
             if (measure > maxMeasure) maxMeasure = measure;
 
-            // 토큰 길이: 03(16진 BPM)은 항상 2자리, 08은 #BPMxx 자릿수, 나머지는 #WAVxx 자릿수.
+            // 토큰 길이: 03(16진 BPM)은 항상 2자리, 08은 #BPMxx 자릿수, 09는 #STOPxx 자릿수, 나머지는 #WAVxx 자릿수.
             // 예전엔 3자리 #WAV 차트에서 03 채널 "780000"을 "780"/"000"으로 잘라 BPM 1920으로 읽었다.
             int tokLen;
             if (isHexBpm) tokLen = 2;
             else if (isExtBpm) tokLen = (extBpmKeyLen == 3 && data.Length % 3 == 0) ? 3 : 2;
+            else if (isStop) tokLen = (extStopKeyLen == 3 && data.Length % 3 == 0) ? 3 : 2;
             else tokLen = (wavKeyLen == 3 && data.Length % 3 == 0) ? 3 : 2;
             int count = data.Length / tokLen;
             if (count <= 0) return;
@@ -142,12 +147,19 @@ namespace PIURiseCustom
                 if (isHexBpm)
                 {
                     if (int.TryParse(tok, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexBpm) && hexBpm > 0)
-                        bpmChanges.Add((measure, frac, hexBpm));
+                        bpmChanges.Add((measure, frac, 0, bpmChanges.Count, hexBpm));
                 }
                 else if (isExtBpm)
                 {
                     if (TryGetSpan(extBpmEntries, tok, out double eb))
-                        bpmChanges.Add((measure, frac, eb));
+                        bpmChanges.Add((measure, frac, 1, bpmChanges.Count, eb));
+                }
+                else if (isStop)
+                {
+                    if (TryGetSpan(extStopEntries, tok, out double sv) && sv > 0)
+                        stopChanges.Add((measure, frac, stopChanges.Count, sv));
+                    else
+                        ignoredMask |= IgnoredStop;
                 }
                 else
                 {
@@ -157,6 +169,49 @@ namespace PIURiseCustom
                     rawNotes.Add(new BmsNote { Measure = measure, Lane = lane, Frac = frac, Kind = kind, Order = rawNotes.Count });
                 }
             }
+        }
+
+        /// <summary>
+        /// 변속 이벤트를 마디·박자·채널 우선순위(03 &lt; 08)·파일 순으로 정렬하고,
+        /// 실제로 BPM이 바뀌는 이벤트만 남긴다. 결과가 비어 있으면 비변속(고정 BPM) 곡이다.
+        /// </summary>
+        private static List<(int measure, double frac, double bpm)> FilterEffectiveBpmChanges(
+            double baseBpm,
+            List<(int measure, double frac, int rank, int order, double bpm)> rawBpmChanges)
+        {
+            var result = new List<(int measure, double frac, double bpm)>();
+            if (rawBpmChanges == null || rawBpmChanges.Count == 0)
+                return result;
+
+            rawBpmChanges.Sort((a, b) =>
+            {
+                int cmp = a.measure.CompareTo(b.measure);
+                if (cmp != 0) return cmp;
+                cmp = a.frac.CompareTo(b.frac);
+                if (cmp != 0) return cmp;
+                cmp = a.rank.CompareTo(b.rank);
+                return cmp != 0 ? cmp : a.order.CompareTo(b.order);
+            });
+
+            var collapsed = new List<(int measure, double frac, double bpm)>(rawBpmChanges.Count);
+            foreach (var bc in rawBpmChanges)
+            {
+                if (collapsed.Count > 0 && collapsed[^1].measure == bc.measure && Math.Abs(collapsed[^1].frac - bc.frac) < 1e-9)
+                    collapsed[^1] = (bc.measure, bc.frac, bc.bpm);
+                else
+                    collapsed.Add((bc.measure, bc.frac, bc.bpm));
+            }
+
+            double curBpm = baseBpm;
+            foreach (var bc in collapsed)
+            {
+                if (Math.Abs(bc.bpm - curBpm) > 1e-6)
+                {
+                    result.Add(bc);
+                    curBpm = bc.bpm;
+                }
+            }
+            return result;
         }
 
         private const int IgnoredStop = 1, IgnoredP2 = 2, IgnoredLnChannel = 4, IgnoredExtraLane = 8;
@@ -189,13 +244,21 @@ namespace PIURiseCustom
             ParsedChart chart,
             List<BmsNote> notes,
             List<(int measure, double frac, double bpm)> bpmChanges,
+            List<(int measure, double frac, int order, double stopVal)> stopChanges,
             double[] measureStartBeat)
         {
-            double[] bpmBeats = bpmChanges.Count == 0 ? Array.Empty<double>() : new double[bpmChanges.Count];
+            int timingCount = bpmChanges.Count + stopChanges.Count;
+            double[] timingBeats = timingCount == 0 ? Array.Empty<double>() : new double[timingCount];
+            int idx = 0;
             for (int i = 0; i < bpmChanges.Count; i++)
             {
                 var b = bpmChanges[i];
-                bpmBeats[i] = measureStartBeat[b.measure] + b.frac * (measureStartBeat[b.measure + 1] - measureStartBeat[b.measure]);
+                timingBeats[idx++] = measureStartBeat[b.measure] + b.frac * (measureStartBeat[b.measure + 1] - measureStartBeat[b.measure]);
+            }
+            for (int i = 0; i < stopChanges.Count; i++)
+            {
+                var st = stopChanges[i];
+                timingBeats[idx++] = measureStartBeat[st.measure] + st.frac * (measureStartBeat[st.measure + 1] - measureStartBeat[st.measure]);
             }
 
             foreach (int s in SplitCandidates)
@@ -212,9 +275,9 @@ namespace PIURiseCustom
                 }
                 if (exact)
                 {
-                    for (int i = 0; i < bpmBeats.Length; i++)
+                    for (int i = 0; i < timingBeats.Length; i++)
                     {
-                        double v = bpmBeats[i] * s;
+                        double v = timingBeats[i] * s;
                         if (Math.Abs(v - Math.Round(v)) > 1e-4)
                         {
                             exact = false;

@@ -36,16 +36,19 @@ namespace PIURiseCustom
 
             double baseBpm = 120.0;
             var extBpm = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            var extStop = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             var measureLen = new Dictionary<int, double>();
             var holdStartWavIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var holdEndWavIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             // 롱노트는 키음 이름(#WAVxx 홀드 시작/끝) 방식만 쓴다. 표준 BMS 롱노트(LNTYPE 1의 5x 채널, #LNOBJ)는
             // 사용자가 쓰지 않아 지원하지 않는다(v0.3.5에 들어갔다가 v0.3.7에서 제거). 5x 채널은 무시되고 #LNOBJ 끝 표식은 단타로 읽힌다.
             var rawNotes = new List<BmsNote>();
-            var bpmChanges = new List<(int measure, double frac, double bpm)>();
+            var bpmChanges = new List<(int measure, double frac, int rank, int order, double bpm)>();
+            var stopChanges = new List<(int measure, double frac, int order, double stopVal)>();
             int maxMeasure = 0;
             int wavKeyLen = 2; // 2자리(#WAV01) 기본, 3자리(#WAV001) 감지 시 자동 전환
             int extBpmKeyLen = 2; // #BPM01 / #BPM001 (채널 08 토큰 길이). #WAV 자릿수와 따로 본다
+            int extStopKeyLen = 2; // #STOP01 / #STOP001 (채널 09 토큰 길이)
             // 데이터 라인은 헤더를 다 읽은 뒤 처리한다(v0.3.13). 예전엔 한 번에 읽어서, 헤더가 데이터 뒤에 오거나 섞인 파일에서
             // #WAV/#BPM 자릿수(토큰 길이)·확장 BPM 값·홀드 키음 이름을 아직 모르는 채로 앞쪽 데이터를 잘랐다.
             // 헤더가 앞에 모인 보통 파일은 처리 순서가 같아 결과도 같다.
@@ -95,6 +98,23 @@ namespace PIURiseCustom
                     }
                 }
 
+                // STOP 정의: #STOP01 96 또는 #STOP001 96
+                if (line.StartsWith("#STOP", StringComparison.OrdinalIgnoreCase) && line.Length > 7)
+                {
+                    int sp = line.IndexOf(' ');
+                    if (sp == 7 || sp == 8)
+                    {
+                        string key = line.Substring(5, sp - 5).Trim();
+                        if (!IsValidBmsSlotKey(key))
+                            continue;
+                        if (key.Length == 3) extStopKeyLen = 3;
+                        if (double.TryParse(line.AsSpan(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double sv) &&
+                            double.IsFinite(sv) && sv > 0)
+                            extStop[key] = sv;
+                        continue;
+                    }
+                }
+
                 // 키음 정의: #WAV06 / #WAV006 홀드 시작.wav, #WAV07 / #WAV007 홀드 끝.wav (2자리/3자리 모두 지원)
                 // #WAVCMD / #WAVVOL / #WAVPAN 등 지시어는 걸러 유효한 2~3자리 영숫자 슬롯 키만 wavKeyLen을 바꾼다.
                 if (line.StartsWith("#WAV", StringComparison.OrdinalIgnoreCase) && line.Length > 6)
@@ -125,10 +145,11 @@ namespace PIURiseCustom
             string[] holdStartKeys = ToKeyArray(holdStartWavIds);
             string[] holdEndKeys = ToKeyArray(holdEndWavIds);
             var extBpmEntries = ToBpmArray(extBpm);
+            var extStopEntries = ToBpmArray(extStop);
 
             int ignoredMask = 0;
             foreach (string dataLine in dataLines)
-                ParseBmsDataLine(dataLine, ref maxMeasure, ref ignoredMask, measureLen, extBpmEntries, holdStartKeys, holdEndKeys, wavKeyLen, extBpmKeyLen, bpmChanges, rawNotes);
+                ParseBmsDataLine(dataLine, ref maxMeasure, ref ignoredMask, measureLen, extBpmEntries, extStopEntries, holdStartKeys, holdEndKeys, wavKeyLen, extBpmKeyLen, extStopKeyLen, bpmChanges, stopChanges, rawNotes);
             ReportIgnoredChannels(fileName, ignoredMask, out string ignoredWarn);
 
             if (rawNotes.Count == 0)
@@ -157,12 +178,16 @@ namespace PIURiseCustom
                 rawNotes[i] = n;
             }
 
-            // 1박당 분할 수(split): 노트·변속 위치를 정확히 표현하는 가장 작은 값을 고른다.
+            // 실제 BPM 변화 여부 판별: 기본 BPM과 동일한 값만 반복되면 비변속 곡으로 취급해 단일 블록(기존 공식) 유지
+            var effectiveBpmChanges = FilterEffectiveBpmChanges(baseBpm, bpmChanges);
+            bool hasVariableBpmOrStop = effectiveBpmChanges.Count > 0 || stopChanges.Count > 0;
+
+            // 1박당 분할 수(split): 노트·(변속곡일 때) 유효 변속/STOP 위치를 정확히 표현하는 가장 작은 값을 고른다.
             // 예전엔 16 고정이라 (1) 셋잇단(12·24분 등)이 반올림으로 어긋나고 (2) 8비트 위주 차트도 행이 2배로 늘어
             // 행×레인마다 Il2Cpp Note 객체를 만드는 BuildStep이 불필요하게 무거웠다.
             var chart = new ParsedChart { LaneCount = laneCount };
             if (ignoredWarn != null) chart.Warn(ignoredWarn);
-            int split = ChooseBeatSplit(chart, rawNotes, bpmChanges, measureStartBeat);
+            int split = ChooseBeatSplit(chart, rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat);
             double totalBeats = measureStartBeat[maxMeasure + 1];
             double totalRowsD = Math.Ceiling(totalBeats * split) + split * 4;
             int totalRows = (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
@@ -256,41 +281,23 @@ namespace PIURiseCustom
             if (droppedNotes > 0)
                 chart.Warn($"[BMS Parser] '{fileName}' 행 상한({MaxChartRows}행) 밖에 놓인 노트 {droppedNotes}개를 생략했습니다");
 
-            // BPM 변경 지점을 행(row) 기준으로 정렬하여 블록 분할
-            var bpmEvents = new SortedDictionary<int, double>();
-            bpmEvents[0] = baseBpm;
-            foreach (var bc in bpmChanges)
-            {
-                double mBeats = measureStartBeat[bc.measure + 1] - measureStartBeat[bc.measure];
-                double beatPos = measureStartBeat[bc.measure] + bc.frac * mBeats;
-                double rowD = Math.Round(beatPos * split);
-                if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
-                    continue;
-                bpmEvents[(int)rowD] = bc.bpm;
-            }
-
-            var blockStarts = new List<int>(bpmEvents.Keys);
-            var blocks = new List<ChartBlock>();
             // 빈 행은 문자열 하나를 같이 쓴다(차트 대부분이 빈 행이라 문자열 할당이 크게 준다)
             string emptyRow = new string('.', laneCount);
             float safeOffsetMs = float.IsFinite(extraOffsetMs) ? extraOffsetMs : 0f;
+            var blocks = new List<ChartBlock>();
 
-            for (int bi = 0; bi < blockStarts.Count; bi++)
+            if (!hasVariableBpmOrStop)
             {
-                int startRow = blockStarts[bi];
-                int endRow = (bi + 1 < blockStarts.Count) ? blockStarts[bi + 1] : totalRows;
-                if (endRow <= startRow) continue;
-
-                var blk = new ChartBlock
+                // 비변속·비STOP 곡: 기존 단일 블록 고정 BPM 공식 직행
+                var single = new ChartBlock
                 {
-                    Bpm = (float)Math.Clamp(bpmEvents[startRow], 0.1, 999.0),
-                    DelayMs = bi == 0 ? safeOffsetMs : 0f,
+                    Bpm = (float)Math.Clamp(baseBpm, 0.1, 999.0),
+                    DelayMs = safeOffsetMs,
                     Beat = 4,
                     Split = split
                 };
-                blk.Rows.Capacity = endRow - startRow;
-
-                for (int r = startRow; r < endRow; r++)
+                single.Rows.Capacity = totalRows;
+                for (int r = 0; r < totalRows; r++)
                 {
                     int off = r * laneCount;
                     bool empty = true;
@@ -298,10 +305,98 @@ namespace PIURiseCustom
                     {
                         if (grid[off + c] != '.') { empty = false; break; }
                     }
-                    blk.Rows.Add(empty ? emptyRow : new string(grid, off, laneCount));
+                    single.Rows.Add(empty ? emptyRow : new string(grid, off, laneCount));
+                }
+                blocks.Add(single);
+            }
+            else
+            {
+                // 변속곡/STOP 감지 시: 유효 BPM 변경·STOP 지점을 행(row) 기준으로 정렬해 유연하게 블록 분할
+                var bpmEvents = new SortedDictionary<int, double>();
+                bpmEvents[0] = baseBpm;
+                foreach (var bc in effectiveBpmChanges)
+                {
+                    double mBeats = measureStartBeat[bc.measure + 1] - measureStartBeat[bc.measure];
+                    double beatPos = measureStartBeat[bc.measure] + bc.frac * mBeats;
+                    double rowD = Math.Round(beatPos * split);
+                    if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
+                        continue;
+                    bpmEvents[(int)rowD] = bc.bpm;
                 }
 
-                blocks.Add(blk);
+                // STOP(09): 정지 위치의 노트는 정지 전에 처리하고, 다음 행(row + 1) 블록에 DelayMs를 누적한다.
+                var stopDelaysByRow = new SortedDictionary<int, double>();
+                if (stopChanges.Count > 0)
+                {
+                    stopChanges.Sort((a, b) =>
+                    {
+                        int cmp = a.measure.CompareTo(b.measure);
+                        if (cmp != 0) return cmp;
+                        cmp = a.frac.CompareTo(b.frac);
+                        return cmp != 0 ? cmp : a.order.CompareTo(b.order);
+                    });
+                    foreach (var st in stopChanges)
+                    {
+                        double mBeats = measureStartBeat[st.measure + 1] - measureStartBeat[st.measure];
+                        double beatPos = measureStartBeat[st.measure] + st.frac * mBeats;
+                        double rowD = Math.Round(beatPos * split);
+                        if (!double.IsFinite(rowD) || rowD < 0 || rowD + 1 >= totalRows)
+                            continue;
+                        int stopRow = (int)rowD;
+                        double bpmAtStop = baseBpm;
+                        foreach (var kv in bpmEvents)
+                        {
+                            if (kv.Key > stopRow) break;
+                            bpmAtStop = kv.Value;
+                        }
+                        double delayMs = (st.stopVal / 192.0) * (240000.0 / Math.Clamp(bpmAtStop, 0.1, 999.0));
+                        int targetRow = stopRow + 1;
+                        stopDelaysByRow[targetRow] = stopDelaysByRow.TryGetValue(targetRow, out double prevDelay)
+                            ? prevDelay + delayMs
+                            : delayMs;
+                    }
+                }
+
+                var splitRows = new SortedSet<int>(bpmEvents.Keys);
+                foreach (int stopTargetRow in stopDelaysByRow.Keys)
+                    splitRows.Add(stopTargetRow);
+
+                var blockStarts = new List<int>(splitRows);
+                double runningBpm = baseBpm;
+                for (int bi = 0; bi < blockStarts.Count; bi++)
+                {
+                    int startRow = blockStarts[bi];
+                    int endRow = (bi + 1 < blockStarts.Count) ? blockStarts[bi + 1] : totalRows;
+                    if (endRow <= startRow) continue;
+
+                    if (bpmEvents.TryGetValue(startRow, out double nextBpm))
+                        runningBpm = nextBpm;
+                    double blockDelay = bi == 0 ? safeOffsetMs : 0.0;
+                    if (stopDelaysByRow.TryGetValue(startRow, out double stopMs))
+                        blockDelay += stopMs;
+
+                    var blk = new ChartBlock
+                    {
+                        Bpm = (float)Math.Clamp(runningBpm, 0.1, 999.0),
+                        DelayMs = (float)blockDelay,
+                        Beat = 4,
+                        Split = split
+                    };
+                    blk.Rows.Capacity = endRow - startRow;
+
+                    for (int r = startRow; r < endRow; r++)
+                    {
+                        int off = r * laneCount;
+                        bool empty = true;
+                        for (int c = 0; c < laneCount; c++)
+                        {
+                            if (grid[off + c] != '.') { empty = false; break; }
+                        }
+                        blk.Rows.Add(empty ? emptyRow : new string(grid, off, laneCount));
+                    }
+
+                    blocks.Add(blk);
+                }
             }
 
             chart.Blocks = blocks;
