@@ -190,7 +190,7 @@ namespace PIURiseCustom
             try
             {
                 var log = pd?.mainLog;
-                if (log == null)
+                if (log == null || log.Count == 0)
                     return;
 
                 int removed = 0;
@@ -344,24 +344,28 @@ namespace PIURiseCustom
                 _stateProp = _currentProp = null;
                 _getState = null;
                 _setCurrent = null;
-                foreach (var nt in typeof(PlayBase).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
+                try
                 {
-                    if (nt.Name.Contains("CoShowNoMiss", StringComparison.OrdinalIgnoreCase))
+                    foreach (var nt in typeof(PlayBase).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
                     {
-                        var m = nt.GetMethod("MoveNext", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                        if (m != null)
+                        if (nt != null && nt.Name.Contains("CoShowNoMiss", StringComparison.OrdinalIgnoreCase))
                         {
-                            _stateField = nt.GetField("__1__state", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                            _currentField = nt.GetField("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                            _stateProp = nt.GetProperty("__1__state", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                            _currentProp = nt.GetProperty("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                            if (_stateProp == null && _stateField == null)
-                                return null;
-                            CompileAccessors(nt);
-                            return m;
+                            var m = nt.GetMethod("MoveNext", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                            if (m != null)
+                            {
+                                _stateField = nt.GetField("__1__state", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                                _currentField = nt.GetField("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                                _stateProp = nt.GetProperty("__1__state", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                                _currentProp = nt.GetProperty("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                                if (_stateProp == null && _stateField == null)
+                                    return null;
+                                CompileAccessors(nt);
+                                return m;
+                            }
                         }
                     }
                 }
+                catch { }
                 return null;
             }
 
