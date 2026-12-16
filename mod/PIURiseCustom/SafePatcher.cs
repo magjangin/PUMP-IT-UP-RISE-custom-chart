@@ -300,7 +300,8 @@ namespace PIURiseCustom
                 string acf = Path.Combine(steamApps.FullName, "appmanifest_2756930.acf");
                 if (!File.Exists(acf)) return null;
 
-                var m = Regex.Match(File.ReadAllText(acf), "\"buildid\"\\s*\"(\\d+)\"", RegexOptions.IgnoreCase);
+                string text = Util.DecodeSmart(Util.ReadAllBytesShared(acf));
+                var m = Regex.Match(text, "\"buildid\"\\s*\"(\\d+)\"", RegexOptions.IgnoreCase);
                 return m.Success ? m.Groups[1].Value : null;
             }
             catch
