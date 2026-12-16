@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.3.97";
+        public const string Version = "0.3.98";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -99,6 +99,16 @@ namespace PIURiseCustom
             // 게임이 중간에 명령을 끼워 넣으면 패치는 그대로 붙은 채 엉뚱한 명령을 막고 진짜 기록 전송은 통과시킬 수 있다.
             VerifyEnumLayout(typeof(NetCommand), ExpectedNetCommandNames, ExpectedNetCommandNames.Length,
                 "오프라인 스텁 응답·[OnlineGuard] 결과 전송 보류가 다른 명령에 적용될 수 있습니다. 고치기 전에는 온라인 계정으로 플레이하지 마세요");
+            // CUSTOM 탭 삽입 기준(ALLTUNES)이 업데이트로 바뀌었는지 확인한다
+            try
+            {
+                if (!System.Enum.IsDefined(typeof(Il2CppPIUUtil.CommonEnums.Channel), Il2CppPIUUtil.CommonEnums.Channel.ALLTUNES))
+                    Log?.Warning("[Build] CommonEnums.Channel.ALLTUNES 정의가 검증 빌드와 다릅니다 — CUSTOM 채널 탭 위치가 어긋날 수 있습니다");
+            }
+            catch (System.Exception ex)
+            {
+                Log?.Warning($"[Build] Channel 열거형 점검 실패(무시): {ex.GetType().Name}: {ex.Message}");
+            }
         }
 
         // 1.6.0 JUDGE에 정의된 이름 수(0~4 판정 + eZoneMax·eStepG~C·eLevel·eCorrect·eIncorrect·eDivTypeMax·eDivLocalTypeMax·eJudgeNone = 17).
