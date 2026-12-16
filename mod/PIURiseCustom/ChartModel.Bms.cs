@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -196,9 +197,12 @@ namespace PIURiseCustom
             if (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
                 chart.Warn($"[BMS Parser] '{fileName}' 행 수({totalRowsD:0})가 비정상적으로 커 상한 {MaxChartRows}행으로 제한");
 
-            // 그리드: 행마다 레인 수만큼의 char 배열 (마지막에 그대로 행 문자열로 만든다)
-            char[] grid = new char[totalRows * laneCount];
-            Array.Fill(grid, '.');
+            // 그리드: 행마다 레인 수만큼의 char 배열 (대형 BMS의 LOH 할당·Gen2 GC를 피하기 위해 ArrayPool 사용)
+            int gridLen = totalRows * laneCount;
+            char[] grid = ArrayPool<char>.Shared.Rent(gridLen);
+            try
+            {
+            Array.Fill(grid, '.', 0, gridLen);
 
             // 롱노트 페어링용: 키음 이름(홀드 시작/끝)
             var lnOpenRow = new int[laneCount];
@@ -325,9 +329,11 @@ namespace PIURiseCustom
                 }
 
                 // STOP(09): 정지 위치의 노트는 정지 전에 처리하고, 다음 행(row + 1) 블록에 DelayMs를 누적한다.
+                // bpmEvents와 stopChanges 모두 행 오름차순이므로 투포인터로 O(S + B)에 현재 BPM을 찾는다.
                 var stopDelaysByRow = new SortedDictionary<int, double>();
                 if (stopChanges.Count > 0)
                 {
+                    var bpmTimeline = new List<KeyValuePair<int, double>>(bpmEvents);
                     stopChanges.Sort((a, b) =>
                     {
                         int cmp = a.measure.CompareTo(b.measure);
@@ -335,6 +341,8 @@ namespace PIURiseCustom
                         cmp = a.frac.CompareTo(b.frac);
                         return cmp != 0 ? cmp : a.order.CompareTo(b.order);
                     });
+                    int bpmIdx = 0;
+                    double bpmAtStop = baseBpm;
                     foreach (var st in stopChanges)
                     {
                         double mBeats = measureStartBeat[st.measure + 1] - measureStartBeat[st.measure];
@@ -343,13 +351,14 @@ namespace PIURiseCustom
                         if (!double.IsFinite(rowD) || rowD < 0 || rowD + 1 >= totalRows)
                             continue;
                         int stopRow = (int)rowD;
-                        double bpmAtStop = baseBpm;
-                        foreach (var kv in bpmEvents)
+                        while (bpmIdx < bpmTimeline.Count && bpmTimeline[bpmIdx].Key <= stopRow)
                         {
-                            if (kv.Key > stopRow) break;
-                            bpmAtStop = kv.Value;
+                            bpmAtStop = bpmTimeline[bpmIdx].Value;
+                            bpmIdx++;
                         }
                         double delayMs = (st.stopVal / 192.0) * (240000.0 / Math.Clamp(bpmAtStop, 0.1, 999.0));
+                        if (!double.IsFinite(delayMs) || delayMs <= 0.0)
+                            continue;
                         int targetRow = stopRow + 1;
                         stopDelaysByRow[targetRow] = stopDelaysByRow.TryGetValue(targetRow, out double prevDelay)
                             ? prevDelay + delayMs
@@ -374,6 +383,10 @@ namespace PIURiseCustom
                     double blockDelay = bi == 0 ? safeOffsetMs : 0.0;
                     if (stopDelaysByRow.TryGetValue(startRow, out double stopMs))
                         blockDelay += stopMs;
+                    if (!double.IsFinite(blockDelay))
+                        blockDelay = 0.0;
+                    else
+                        blockDelay = Math.Clamp(blockDelay, -999999.0, 999999.0);
 
                     var blk = new ChartBlock
                     {
@@ -402,6 +415,11 @@ namespace PIURiseCustom
             chart.Blocks = blocks;
             chart.Msg($"[BMS Parser] '{fileName}' -> {laneCount}키, BPM={baseBpm}, Split={split}, 블록 {blocks.Count}개, 총 {totalRows}행 변환 완료");
             return chart;
+            }
+            finally
+            {
+                ArrayPool<char>.Shared.Return(grid);
+            }
         }
     }
 }

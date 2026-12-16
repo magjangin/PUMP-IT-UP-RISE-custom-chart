@@ -222,7 +222,7 @@ namespace PIURiseCustom
             warn = null;
             if (mask == 0) return;
             var parts = new List<string>(4);
-            if ((mask & IgnoredStop) != 0) parts.Add("STOP(09, 이후 노트 타이밍이 어긋날 수 있음)");
+            if ((mask & IgnoredStop) != 0) parts.Add("미정의 STOP(09) 토큰(정의 누락으로 정지 생략)");
             if ((mask & IgnoredP2) != 0) parts.Add("2P 레인(2x)");
             if ((mask & IgnoredLnChannel) != 0) parts.Add("표준 롱노트 채널(5x/6x, 키음 이름 방식만 지원)");
             if ((mask & IgnoredExtraLane) != 0) parts.Add("5키 밖 레인(15/17~19)");
