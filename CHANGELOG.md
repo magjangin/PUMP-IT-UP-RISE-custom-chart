@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.101] - 2026-12-16
+
+### 미디어·코루틴 탐색 안전성 (`CustomMediaPatches*.cs`, `GameplayOptionPatches.cs`, 81차 감사)
+- `CustomMediaPatches.Step_LoadBytes_Patch`에서 구성된 `Step_t`의 `pBlock`/`nBlock` 유효성을 덮어쓰기 전에 검증하고, `BGAPlayer.Load`·`EyeCatchUI.PreparePreviewVideo`에서 `FileUrl`이 빈 문자열일 때 안전하게 폴백하도록 가드를 추가했습니다.
+- `GameplayOptionPatches.PlayBase_CoShowNoMiss_MoveNext_Patch.TargetMethod`의 `GetNestedTypes` 탐색을 `try/catch`로 격리하고, `RemoveCustomSongsFromMainLog`에 `log.Count == 0` 조기 반환을 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.100] - 2026-12-16
 
 ### 자켓 원시 버퍼 검증 · IL2CPP 리스트 용량 최적화 (`SongTableInjectorPatches*.cs`, `CustomChannelPatches.cs`, 80차 감사)
