@@ -134,7 +134,7 @@ namespace PIURiseCustom
                         {
                             if (!_dbgJudgeActive) { _dbgJudge.gameObject.SetActive(true); _dbgJudgeActive = true; }
                             float jy = UToCanvasY(0f);
-                            if (float.IsNaN(_dbgLastJudgeY) || MathF.Abs(jy - _dbgLastJudgeY) > 0.25f)
+                            if (float.IsFinite(jy) && (float.IsNaN(_dbgLastJudgeY) || MathF.Abs(jy - _dbgLastJudgeY) > 0.25f))
                             {
                                 _dbgJudge.anchoredPosition = new Vector2(0f, jy);
                                 _dbgLastJudgeY = jy;
@@ -151,7 +151,7 @@ namespace PIURiseCustom
                                     ? 1f - (SaveCustomConfig.Sudden / 100f)
                                     : (SaveCustomConfig.FadeInStart - SaveCustomConfig.FadeInLength) / 100f;
                                 float sy = UToCanvasY(u);
-                                if (float.IsNaN(_dbgLastSuddenY) || MathF.Abs(sy - _dbgLastSuddenY) > 0.25f)
+                                if (float.IsFinite(sy) && (float.IsNaN(_dbgLastSuddenY) || MathF.Abs(sy - _dbgLastSuddenY) > 0.25f))
                                 {
                                     _dbgSudden.anchoredPosition = new Vector2(0f, sy);
                                     _dbgLastSuddenY = sy;
@@ -169,7 +169,7 @@ namespace PIURiseCustom
                                     ? SaveCustomConfig.Hidden / 100f
                                     : (SaveCustomConfig.FadeOutStart - SaveCustomConfig.FadeOutLength) / 100f;
                                 float hy = UToCanvasY(u);
-                                if (float.IsNaN(_dbgLastHiddenY) || MathF.Abs(hy - _dbgLastHiddenY) > 0.25f)
+                                if (float.IsFinite(hy) && (float.IsNaN(_dbgLastHiddenY) || MathF.Abs(hy - _dbgLastHiddenY) > 0.25f))
                                 {
                                     _dbgHidden.anchoredPosition = new Vector2(0f, hy);
                                     _dbgLastHiddenY = hy;

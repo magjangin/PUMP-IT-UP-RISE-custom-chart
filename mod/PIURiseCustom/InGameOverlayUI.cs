@@ -229,6 +229,8 @@ namespace PIURiseCustom
         /// </summary>
         private static Sprite CreateMaskSprite(int size, Func<float, float, float> alpha)
         {
+            if (size <= 0)
+                throw new ArgumentOutOfRangeException(nameof(size));
             var pixels = new Color32[size * size];
             for (int y = 0; y < size; y++)
             {
