@@ -76,7 +76,7 @@ namespace PIURiseCustom
 
                 try
                 {
-                    var list = new Il2CppSystem.Collections.Generic.List<uint>();
+                    var list = new Il2CppSystem.Collections.Generic.List<uint>(SaveCustomConfig.UnlockAllDlc ? _allDlcs.Length : 0);
                     if (SaveCustomConfig.UnlockAllDlc)
                     {
                         foreach (var id in _allDlcs)

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.99] - 2026-12-16
+
+### 비동기 네트워크 캡처 · 메모리 상한 방어 (`OfflineStubPatches*.cs`, 79차 감사)
+- `OfflineStubPatches.AppendCapture`의 디스크 기록을 스레드 풀(`Task.Run` + `_captureLock` 직렬화)로 분리해 온라인 응답 캡처 활성 시 메인 스레드 프레임 끊김을 제거했습니다.
+- `_sendSeen`·`_onlineGuardSeen`·`_unmodeledSeen` 중복 로깅 집합에 상한(`MaxSeenEntries = 512`)을 추가해 장시간 세션 메모리 누적을 방지하고, `CheckAllDLCStatus`의 IL2CPP 리스트 초기 용량을 지정했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.98] - 2026-12-16
 
 ### 업데이트 내성 · 공유 파일 읽기 (`SafePatcher.cs`, `Mod.cs`, 78차 감사)
