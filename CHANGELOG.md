@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.105] - 2026-12-16
+
+### UCS 오프셋 클램프 · BMS 헬퍼 인라인 (`ChartModel.cs`, `ChartModel.BmsHelpers.cs`, 85차 감사)
+- `ChartModel.ParseUcs`에서 빈 줄을 `ReadOnlySpan<char>`로 먼저 건너뛰고, 첫 블록에 `extraOffsetMs` 합산 후 `±999999ms` 상한 클램프를 일관 적용했습니다.
+- `ChartModel.BmsHelpers`의 고빈도 헬퍼(`IsValidBmsSlotKey`, `IsZeroToken`, `MapBmsChannelToPiuLane`)에 `AggressiveInlining`을 적용했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.104] - 2026-12-16
 
 ### 문서화 강화 · 20차 중간 동기화 (`docs/handover/rationale.md`, `AGENTS.md`, `README.md`, `verification-history.md`, `PROGRESS.md`, 84차 감사)
