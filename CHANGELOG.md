@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.88] - 2026-12-16
+
+### 오프라인 스텁 · WebSocket 차단 · 캡처 최적화 (`OfflineStubPatches*.cs`, 68차 감사)
+- `NetworkManager_InitMultiCon_Patch`에서 `_mc`가 이미 생성돼 있는 경우에도 `SetHost(OfflineMultiHost)`를 적용해, 실행 중 오프라인 전환 시 외부 WebSocket 접속 가능성을 원천 차단했습니다.
+- `OfflineStubPatches.BuildStubResponse`에 1.6.0 `NetCommand` 42종 중 누락됐던 4종(`trialDlcPlay`, `trialWorldMaxPlay`, `buyHighlight`, `tryampassConnect`)을 명시적으로 추가해 오프라인에서 불필요한 미확인 경고를 제거했습니다.
+- `AppendCapture`에 `GameRootDirectory` null/빈 문자열 가드를 추가하고, `StringBuilder` 초기 용량을 요청·응답 길이에 맞춰 사전 확보해 캡처 시 반복 재할당을 줄였습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.87] - 2026-12-16
 
 ### 업데이트 내성 · 안전성 (`SafePatcher.cs`, `Mod.cs`, 67차 감사)
