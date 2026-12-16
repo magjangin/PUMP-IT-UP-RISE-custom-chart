@@ -26,26 +26,38 @@ namespace PIURiseCustom
                 if (string.IsNullOrEmpty(root))
                     return;
                 string path = Path.Combine(root, "MelonLoader", "net_capture.jsonl");
-                lock (_captureLock)
+                // 메인 스레드에서 타임스탬프와 JSON 문자열만 만들고 파일 I/O는 스레드 풀로 넘겨 프레임 끊김을 막는다
+                int cap = 128 + (req?.Length ?? 0) + (res?.Length ?? 0);
+                var sb = new System.Text.StringBuilder(cap);
+                sb.Append("{\"ts\":"); AppendJsonString(sb, DateTime.UtcNow.ToString("O"));
+                sb.Append(",\"kind\":"); AppendJsonString(sb, kind);
+                sb.Append(",\"cmd\":"); AppendJsonString(sb, cmd);
+                sb.Append(",\"req\":"); AppendJsonString(sb, req);
+                sb.Append(",\"res\":"); AppendJsonString(sb, res);
+                sb.AppendLine("}");
+                string line = sb.ToString();
+
+                System.Threading.Tasks.Task.Run(() =>
                 {
-                    string dir = Path.GetDirectoryName(path);
-                    if (!string.IsNullOrEmpty(dir))
-                        Directory.CreateDirectory(dir);
-                    // 예전 수동 이스케이프는 역슬래시·제어문자를 처리하지 않아 JSONL이 깨졌다 → 단일 StringBuilder에 표준 JSON 문자열 인코딩으로 조립
-                    int cap = 128 + (req?.Length ?? 0) + (res?.Length ?? 0);
-                    var sb = new System.Text.StringBuilder(cap);
-                    sb.Append("{\"ts\":"); AppendJsonString(sb, DateTime.UtcNow.ToString("O"));
-                    sb.Append(",\"kind\":"); AppendJsonString(sb, kind);
-                    sb.Append(",\"cmd\":"); AppendJsonString(sb, cmd);
-                    sb.Append(",\"req\":"); AppendJsonString(sb, req);
-                    sb.Append(",\"res\":"); AppendJsonString(sb, res);
-                    sb.AppendLine("}");
-                    File.AppendAllText(path, sb.ToString(), Util.Utf8NoBom);
-                }
+                    try
+                    {
+                        lock (_captureLock)
+                        {
+                            string dir = Path.GetDirectoryName(path);
+                            if (!string.IsNullOrEmpty(dir))
+                                Directory.CreateDirectory(dir);
+                            File.AppendAllText(path, line, Util.Utf8NoBom);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Mod.Log?.Warning($"[NetCapture] 기록 실패: {ex.Message}");
+                    }
+                });
             }
             catch (Exception ex)
             {
-                Mod.Log?.Warning($"[NetCapture] 기록 실패: {ex.Message}");
+                Mod.Log?.Warning($"[NetCapture] 캡처 준비 실패: {ex.Message}");
             }
         }
 
@@ -235,24 +247,39 @@ namespace PIURiseCustom
             return why != null;
         }
 
+        private const int MaxSeenEntries = 512;
         private static readonly System.Collections.Generic.HashSet<NetCommand> _unmodeledSeen = new();
         private static readonly System.Collections.Generic.HashSet<NetCommand> _sendSeen = new();
         private static readonly System.Collections.Generic.HashSet<(NetCommand, string)> _onlineGuardSeen = new();
 
         private static bool FirstSeen(NetCommand cmd)
         {
-            lock (_sendSeen) return _sendSeen.Add(cmd);
+            lock (_sendSeen)
+            {
+                if (_sendSeen.Count >= MaxSeenEntries && !_sendSeen.Contains(cmd))
+                    return false;
+                return _sendSeen.Add(cmd);
+            }
         }
 
         private static bool FirstOnlineGuardSeen(NetCommand cmd, string why)
         {
-            lock (_onlineGuardSeen) return _onlineGuardSeen.Add((cmd, why ?? ""));
+            var key = (cmd, why ?? "");
+            lock (_onlineGuardSeen)
+            {
+                if (_onlineGuardSeen.Count >= MaxSeenEntries && !_onlineGuardSeen.Contains(key))
+                    return false;
+                return _onlineGuardSeen.Add(key);
+            }
         }
 
         private static void NoteUnmodeled(NetCommand cmd)
         {
             bool first;
-            lock (_unmodeledSeen) first = _unmodeledSeen.Add(cmd);
+            lock (_unmodeledSeen)
+            {
+                first = _unmodeledSeen.Count < MaxSeenEntries && _unmodeledSeen.Add(cmd);
+            }
             if (first)
                 Mod.Log?.Warning($"[OfflineStub] 응답 형식 미확인 명령 {cmd} → 빈 객체 {{}} 반환 (이 명령 직후 화면이 이상하면 응답 캡처 필요)");
         }
