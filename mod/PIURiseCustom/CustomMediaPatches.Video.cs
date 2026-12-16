@@ -23,7 +23,7 @@ namespace PIURiseCustom
                 try
                 {
                     var pack = CustomPackManager.Resolve(name, GetCurrentPlayType(), GetCurrentLevel());
-                    if (pack == null || string.IsNullOrEmpty(pack.BgaPath))
+                    if (pack == null || string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
                         return true;
 
                     __instance.NeedCommonBGA = false;
@@ -49,7 +49,7 @@ namespace PIURiseCustom
                 try
                 {
                     var pack = CustomPackManager.Resolve(name, GetCurrentPlayType(), GetCurrentLevel());
-                    if (pack == null || string.IsNullOrEmpty(pack.BgaPath))
+                    if (pack == null || string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
                         return true;
 
                     var vp = __instance._BGAPlayer;
@@ -161,7 +161,7 @@ namespace PIURiseCustom
                         return true;
                     }
 
-                    if (string.IsNullOrEmpty(pack.BgaPath))
+                    if (string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
                     {
                         _previewHandlers.Detach();
                         if (__instance.player != null)
