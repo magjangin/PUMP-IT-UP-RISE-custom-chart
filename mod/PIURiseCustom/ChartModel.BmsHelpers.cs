@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Runtime.CompilerServices;
 
 namespace PIURiseCustom
 {
@@ -71,6 +72,7 @@ namespace PIURiseCustom
             return NoteTap;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsValidBmsSlotKey(string key)
         {
             if (key.Length != 2 && key.Length != 3)
@@ -229,6 +231,7 @@ namespace PIURiseCustom
             warn = $"[BMS Parser] '{fileName}' 지원하지 않는 채널을 무시했습니다: {string.Join(", ", parts)}";
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsZeroToken(ReadOnlySpan<char> tok)
         {
             for (int k = 0; k < tok.Length; k++)
@@ -306,6 +309,7 @@ namespace PIURiseCustom
             return FallbackSplit;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int MapBmsChannelToPiuLane(char c0, char c1)
         {
             // 5키 전용 (에디터 좌→우 5레인: 16, 11, 12, 13, 14 -> 펌프 0~4: ↙ ↖ ◎ ↗ ↘)
