@@ -49,7 +49,7 @@ namespace PIURiseCustom
                         {
                             float noteMs = div.msStart + processingPos.Line * div.msPerLine;
                             float deltaMs = __instance.msCurTime - noteMs;
-                            if (Math.Abs(deltaMs) <= 220f) // Mathf.Abs는 IL2CPP 호출이라 판정마다 부르지 않는다
+                            if (float.IsFinite(deltaMs) && Math.Abs(deltaMs) <= 220f) // Mathf.Abs는 IL2CPP 호출이라 판정마다 부르지 않는다
                                 InGameOverlayUI.RecordJudgment(deltaMs, SaveCustomConfig.AllPerfect ? 0 : Grade, __instance.mTiming);
                         }
                     }
@@ -126,23 +126,23 @@ namespace PIURiseCustom
                 var buffers = am._buffers;
                 if (buffers != null && buffers.TryGetValue(AudioCategory.Note, out var noteDict) && noteDict != null)
                 {
-                        if (!string.IsNullOrEmpty(equipped) && noteDict.ContainsKey(equipped))
+                    if (!string.IsNullOrEmpty(equipped) && noteDict.ContainsKey(equipped))
+                    {
+                        _cachedNoteSfxKey = equipped;
+                        return _cachedNoteSfxKey;
+                    }
+
+                    if (!string.IsNullOrEmpty(_cachedNoteSfxKey) && noteDict.ContainsKey(_cachedNoteSfxKey))
+                        return _cachedNoteSfxKey;
+
+                    foreach (var kv in noteDict)
+                    {
+                        if (!string.IsNullOrEmpty(kv.Key))
                         {
-                            _cachedNoteSfxKey = equipped;
+                            _cachedNoteSfxKey = kv.Key;
+                            Mod.Log?.Msg($"[AutoPlay] 기본 노트 키음 자동 선택: {_cachedNoteSfxKey}");
                             return _cachedNoteSfxKey;
                         }
-
-                        if (!string.IsNullOrEmpty(_cachedNoteSfxKey) && noteDict.ContainsKey(_cachedNoteSfxKey))
-                            return _cachedNoteSfxKey;
-
-                        foreach (var kv in noteDict)
-                        {
-                            if (!string.IsNullOrEmpty(kv.Key))
-                            {
-                                _cachedNoteSfxKey = kv.Key;
-                                Mod.Log?.Msg($"[AutoPlay] 기본 노트 키음 자동 선택: {_cachedNoteSfxKey}");
-                                return _cachedNoteSfxKey;
-                            }
                     }
                 }
             }
@@ -160,7 +160,7 @@ namespace PIURiseCustom
                     return;
 
                 // Miss 제외, 롱노트 유지 틱(__3 == true) 제외, 동시치기 15ms 중복 방지
-                if ((int)__1 < 0 || (int)__1 > 3 || __3)
+                if ((uint)__1 > 3u || __3)
                     return;
 
                 float now = Time.unscaledTime;

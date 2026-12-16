@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.90] - 2026-12-16
+
+### 미디어 안전성 · 게임플레이 가드 (`CustomMediaPatches*.cs`, `GameplayOptionPatches.cs`, 70차 감사)
+- `CustomMediaPatches.cs`의 `ClearStage`에서 `_pendingCustomPack` 잔여 슬롯을 함께 비우고, `PrefetchAudio`·`GetAudioIl2Cpp`에 0바이트·부재 음원 파일 방어 가드를 추가해 FMOD 빈 버퍼 전달을 방지했습니다.
+- `CustomMediaPatches.Video.cs`의 `BGAPlayer.Load`·`EyeCatchUI.PreparePreviewVideo`에 `File.Exists` 선검사를 추가해 실행 중 BGA 파일 삭제·이동 시 불필요한 `VideoPlayer.Prepare` 오류 대기를 제거했습니다.
+- `GameplayOptionPatches.cs`의 `JudgeLine` 오차 계산에 `float.IsFinite(deltaMs)` 선검사를 추가하고, `JudgeStep_AutoPlaySfx`의 범위 검사를 `(uint)__1 > 3u` 단일 비교로 정리했으며 `ResolveNoteSfxKey` 들여쓰기를 정돈했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.89] - 2026-12-16
 
 ### 자켓 프리페치 · UI · 채널 안전성 (`SongTableInjectorPatches*.cs`, `CustomChannelPatches.cs`, 69차 감사)
