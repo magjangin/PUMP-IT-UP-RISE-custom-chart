@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.94] - 2026-12-16
+
+### 문서화 강화 · 최종 동기화 (`AGENTS.md`, `README.md`, `docs/handover/*`, `PROGRESS.md`, 74차 감사)
+- `AGENTS.md`, `README.md`, `docs/handover/pipeline-and-release.md`, `docs/handover/verification-history.md`, `PROGRESS.md`에 `v0.3.85`~`v0.3.94` 10회 연속 감사 개선 내역과 최신 버전 표기를 동기화했습니다.
+- `README.md`의 BMS 기능 설명과 문제 해결 표를 최신 `STOP(09)` 딜레이 블록 및 미정의 `#STOPxx` 토큰 경고 동작에 맞게 갱신했습니다.
+- `docs/handover/pipeline-and-release.md`에 `tools/release.ps1`의 `gh` CLI 설치·인증 사전 점검 절차를 반영했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` + `H:\pump it up hwa\Mods\` 배포 및 `PIURiseSkeleton`).
+
 ## [0.3.93] - 2026-12-16
 
 ### 스켈레톤 업데이트 내성 · 릴리즈 스크립트 사전 검증 (`PIURiseSkeleton/*`, `tools/release.ps1`, 73차 감사)
