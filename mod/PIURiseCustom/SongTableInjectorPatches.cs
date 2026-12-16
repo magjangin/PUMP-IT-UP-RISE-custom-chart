@@ -108,7 +108,8 @@ namespace PIURiseCustom
                     int sLv = pack.SingleLevel > 0 ? pack.SingleLevel : 10;
                     int dLv = pack.DoubleLevel > 0 ? pack.DoubleLevel : sLv;
 
-                    var singleList = new Il2CppSystem.Collections.Generic.List<int>();
+                    int singleCap = (pack.SingleLevels != null && pack.SingleLevels.Count > 0) ? pack.SingleLevels.Count : 1;
+                    var singleList = new Il2CppSystem.Collections.Generic.List<int>(singleCap);
                     if (pack.SingleLevels != null && pack.SingleLevels.Count > 0)
                     {
                         for (int i = 0; i < pack.SingleLevels.Count; i++)
@@ -124,8 +125,9 @@ namespace PIURiseCustom
                         ? pack.DoubleLevels
                         : (pack.SingleLevels != null && pack.SingleLevels.Count > 0 ? pack.SingleLevels : null);
 
-                    var halfDoubleList = new Il2CppSystem.Collections.Generic.List<int>();
-                    var doubleList = new Il2CppSystem.Collections.Generic.List<int>();
+                    int doubleCap = (srcDouble != null && srcDouble.Count > 0) ? srcDouble.Count : 1;
+                    var halfDoubleList = new Il2CppSystem.Collections.Generic.List<int>(doubleCap);
+                    var doubleList = new Il2CppSystem.Collections.Generic.List<int>(doubleCap);
                     if (srcDouble != null && srcDouble.Count > 0)
                     {
                         for (int i = 0; i < srcDouble.Count; i++)
