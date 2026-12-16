@@ -103,7 +103,9 @@ namespace PIURiseCustom
                 }
             }
 
-            // 3순위: 첫 번째 .ogg → .mp3 → .flac (용량 큰 파일 우선, 파일당 FileInfo 1회만 조회)
+            // 3순위: 첫 번째 .ogg → .mp3 → .flac (후보가 1개뿐이면 FileInfo 디스크 조회를 생략)
+            if (audioNonWav.Count == 1)
+                return audioNonWav[0];
             string bestOgg = null;
             long bestOggLen = -1;
             string bestAny = null;
@@ -174,12 +176,12 @@ namespace PIURiseCustom
             return null;
         }
 
-        private static bool ReadExact(Stream fs, byte[] buf, int count)
+        private static bool ReadExact(Stream fs, Span<byte> buf)
         {
             int read = 0;
-            while (read < count)
+            while (read < buf.Length)
             {
-                int n = fs.Read(buf, read, count - read);
+                int n = fs.Read(buf.Slice(read));
                 if (n <= 0) return false;
                 read += n;
             }
@@ -190,13 +192,14 @@ namespace PIURiseCustom
         {
             width = 0;
             height = 0;
+            if (string.IsNullOrEmpty(path)) return false;
             try
             {
                 using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 if (fs.Length < 24) return false;
 
-                byte[] header = new byte[24];
-                if (!ReadExact(fs, header, 24)) return false;
+                Span<byte> header = stackalloc byte[24];
+                if (!ReadExact(fs, header)) return false;
 
                 // PNG: 89 50 4E 47 0D 0A 1A 0A + IHDR(49 48 44 52), width@16..19 height@20..23 (big-endian)
                 if (header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47 &&
