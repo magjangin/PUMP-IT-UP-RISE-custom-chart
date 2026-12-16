@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -141,11 +142,13 @@ namespace PIURiseCustom
         // 부팅 때 낮은 우선순위 스레드로 음원·차트·이미지를 한 번 읽어 두면 OS 파일 캐시에 올라가, 그 첫 읽기도 메모리 복사 속도가 된다.
         // 데이터를 들고 있지 않으므로(읽고 버림) 모드 메모리는 늘지 않는다. 영상(BGA)은 크고 VideoPlayer가 스트리밍하므로 제외.
         private const long WarmCacheBudgetBytes = 512L * 1024 * 1024;
+        private static int _warmGeneration;
         private static string _warmCacheSummary; // 예열 스레드가 끝나면 채움 → 메인 스레드(OnUpdate)에서 원자적으로 한 번 출력
         internal static string WarmCacheSummary => System.Threading.Volatile.Read(ref _warmCacheSummary);
 
         private static void WarmFileCacheInBackground()
         {
+            int gen = System.Threading.Interlocked.Increment(ref _warmGeneration);
             var paths = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             void Add(string path) { if (!string.IsNullOrEmpty(path) && seen.Add(path)) paths.Add(path); }
@@ -160,7 +163,7 @@ namespace PIURiseCustom
 
             try
             {
-                var t = new System.Threading.Thread(() => WarmFiles(paths))
+                var t = new System.Threading.Thread(() => WarmFiles(paths, gen))
                 {
                     IsBackground = true,
                     Priority = System.Threading.ThreadPriority.BelowNormal,
@@ -171,27 +174,43 @@ namespace PIURiseCustom
             catch { } // 예열은 최적화일 뿐 — 실패해도 기능에는 영향 없음
         }
 
-        private static void WarmFiles(List<string> paths)
+        private static void WarmFiles(List<string> paths, int gen)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            byte[] buf = new byte[65536];
+            byte[] buf = ArrayPool<byte>.Shared.Rent(65536);
             long total = 0;
             int files = 0, skipped = 0;
-            foreach (string path in paths)
+            try
             {
-                try
+                foreach (string path in paths)
                 {
-                    using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
-                    if (total + fs.Length > WarmCacheBudgetBytes) { skipped++; continue; }
-                    int n;
-                    while ((n = fs.Read(buf, 0, buf.Length)) > 0)
-                        total += n;
-                    files++;
+                    if (System.Threading.Volatile.Read(ref _warmGeneration) != gen)
+                        return;
+                    try
+                    {
+                        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
+                        if (total + fs.Length > WarmCacheBudgetBytes) { skipped++; continue; }
+                        int n;
+                        while ((n = fs.Read(buf, 0, buf.Length)) > 0)
+                        {
+                            if (System.Threading.Volatile.Read(ref _warmGeneration) != gen)
+                                return;
+                            total += n;
+                        }
+                        files++;
+                    }
+                    catch { skipped++; }
                 }
-                catch { skipped++; }
             }
-            System.Threading.Volatile.Write(ref _warmCacheSummary,
-                $"[hwa] 파일 캐시 예열 완료 — {files}개 {total / 1024} KB, {sw.ElapsedMilliseconds}ms (건너뜀 {skipped}개, 상한 {WarmCacheBudgetBytes / (1024 * 1024)} MB)");
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buf);
+            }
+            if (System.Threading.Volatile.Read(ref _warmGeneration) == gen)
+            {
+                System.Threading.Volatile.Write(ref _warmCacheSummary,
+                    $"[hwa] 파일 캐시 예열 완료 — {files}개 {total / 1024} KB, {sw.ElapsedMilliseconds}ms (건너뜀 {skipped}개, 상한 {WarmCacheBudgetBytes / (1024 * 1024)} MB)");
+            }
         }
 
         /// <summary>예열 결과를 메인 스레드에서 한 번만 로그로 남긴다(백그라운드 스레드 로깅 회피).</summary>

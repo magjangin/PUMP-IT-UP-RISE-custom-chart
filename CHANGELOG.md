@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.97] - 2026-12-16
+
+### 파일 캐시 예열 풀링·취소 · 메타데이터 Span 최적화 (`CustomPackManager*.cs`, 77차 감사)
+- `CustomPackManager.WarmFiles`의 64KB 읽기 버퍼를 `ArrayPool<byte>.Shared`로 전환하고, `_warmGeneration` 세대 번호로 재스캔 시 이전 예열 스레드를 즉시 중단해 동시 디스크 I/O 경합을 방지했습니다.
+- `CustomPackManager.Metadata.cs`의 `ScanHeaderLines` 헤더 파싱을 `ReadOnlySpan<char>` 기반으로 전환해 `#PLAYLEVEL`·`:Mode=`·빈 헤더 줄의 불필요한 문자열 할당을 제거했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.96] - 2026-12-16
 
 ### Step_t 구성 최적화 · 곡 ID 표 경로 가드 (`CustomChartParsers.cs`, `CustomPack.cs`, 76차 감사)
