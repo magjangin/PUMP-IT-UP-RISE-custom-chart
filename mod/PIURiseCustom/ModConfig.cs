@@ -22,22 +22,40 @@ namespace PIURiseCustom
         public static MelonPreferences_Entry<float> CustomChartOffsetMs;
         public static MelonPreferences_Entry<string> CustomRootFolder;
 
+        private static string _cachedBaseDir;
+        private static string _cachedRawRoot;
+        private static string _cachedResolvedRoot;
+
         public static string ResolvedCustomRoot
         {
             get
             {
                 string baseDir = MelonEnvironment.GameRootDirectory ?? "";
+                string rawVal = CustomRootFolder?.Value;
+                if (_cachedResolvedRoot != null &&
+                    string.Equals(_cachedBaseDir, baseDir, System.StringComparison.Ordinal) &&
+                    string.Equals(_cachedRawRoot, rawVal, System.StringComparison.Ordinal))
+                {
+                    return _cachedResolvedRoot;
+                }
+
                 string fallback = Path.Combine(baseDir, "hwa");
+                string resolved;
                 try
                 {
-                    string val = CustomRootFolder?.Value?.Trim().Trim('"').Trim();
+                    string val = rawVal?.Trim().Trim('"').Trim();
                     string path = string.IsNullOrWhiteSpace(val)
                         ? fallback
                         : (Path.IsPathRooted(val) ? val : Path.Combine(baseDir, val));
                     // 따옴표·앞뒤 공백·"..\" 상대 경로를 정규화해 로그와 스캔 경로가 같은 문자열이 되게 한다(v0.3.26)
-                    return Path.GetFullPath(path);
+                    resolved = Path.GetFullPath(path);
                 }
-                catch { return fallback; }
+                catch { resolved = fallback; }
+
+                _cachedBaseDir = baseDir;
+                _cachedRawRoot = rawVal;
+                _cachedResolvedRoot = resolved;
+                return resolved;
             }
         }
 
