@@ -223,7 +223,7 @@ namespace PIURiseCustom
 
         private static void RegisterPack(CustomPack pack, bool isCatalogSong)
         {
-            if (pack == null || !pack.HasPlayableMedia)
+            if (pack == null || !pack.HasPlayableMedia || string.IsNullOrEmpty(pack.SongId))
                 return;
 
             _bySongId[pack.SongId] = pack;
@@ -261,6 +261,8 @@ namespace PIURiseCustom
         /// </summary>
         private static string[] GetFilesSorted(string dir)
         {
+            if (string.IsNullOrEmpty(dir))
+                return Array.Empty<string>();
             try
             {
                 var files = Directory.GetFiles(dir);
@@ -276,6 +278,8 @@ namespace PIURiseCustom
 
         private static string[] GetDirectoriesSorted(string dir)
         {
+            if (string.IsNullOrEmpty(dir))
+                return Array.Empty<string>();
             try
             {
                 var dirs = Directory.GetDirectories(dir);

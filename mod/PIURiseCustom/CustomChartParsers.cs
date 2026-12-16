@@ -256,6 +256,7 @@ namespace PIURiseCustom
             };
 
             var ilBlocks = new Il2CppReferenceArray<Block>(blocks.Count);
+            string emptyRowPattern = new string('.', laneCount);
             float curTimeMs = 0f;
 
             for (int bi = 0; bi < blocks.Count; bi++)
@@ -288,7 +289,6 @@ namespace PIURiseCustom
 
                 var lineList = new Il2CppSystem.Collections.Generic.List<Il2CppReferenceArray<Note>>(rowCount);
 
-                string emptyRowPattern = new string('.', laneCount);
                 for (int ri = 0; ri < rowCount; ri++)
                 {
                     string rowStr = rows[ri];

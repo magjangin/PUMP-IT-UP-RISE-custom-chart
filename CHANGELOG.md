@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.106] - 2026-12-16
+
+### 팩 스캐너 가드 · BuildStep 멀티블록 할당 정리 (`CustomPackManager.cs`, `CustomChartParsers.cs`, 86차 감사)
+- `CustomChartParsers.BuildStep`의 `emptyRowPattern` 생성을 블록 루프 바깥으로 이동해 다중 변속 블록 차트에서 블록당 문자열 재할당을 제거했습니다.
+- `CustomPackManager.RegisterPack`에 `SongId` 빈 문자열 가드를, `GetFilesSorted`·`GetDirectoriesSorted`에 빈 `dir` 조기 반환 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.105] - 2026-12-16
 
 ### UCS 오프셋 클램프 · BMS 헬퍼 인라인 (`ChartModel.cs`, `ChartModel.BmsHelpers.cs`, 85차 감사)
