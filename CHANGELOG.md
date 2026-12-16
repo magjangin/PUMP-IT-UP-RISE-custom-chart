@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.104] - 2026-12-16
+
+### 문서화 강화 · 20차 중간 동기화 (`docs/handover/rationale.md`, `AGENTS.md`, `README.md`, `verification-history.md`, `PROGRESS.md`, 84차 감사)
+- `docs/handover/rationale.md`에 `v0.3.85`~`v0.3.103`의 버퍼 풀링·Zero-Copy·비동기 캡처·세대 취소·스켈레톤 격리 패치 설계 근거를 추가했습니다.
+- `AGENTS.md`, `README.md`, `docs/handover/pipeline-and-release.md`, `docs/handover/verification-history.md`, `PROGRESS.md`의 버전 및 감사 이력을 `v0.3.104`로 동기화했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.103] - 2026-12-16
 
 ### 설정 템플릿 캐싱 · PNG 인라인 · 순차 읽기 최적화 (`SaveCustomConfig.cs`, `PngDecoder.cs`, `Util.cs`, `CustomMarathonPatches.cs`, 83차 감사)
