@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.109] - 2026-12-16
+
+### 자켓 캐시 빠른 경로 · GAMESTART 레벨 일관성 (`SongTableInjectorPatches*.cs`, 89차 감사)
+- `SongTableInjectorPatches.PrefetchCatalogJackets`에 빈 목록·항목 null 가드를 추가하고, `LoadOrGetJacket` 캐시 조회 시 관리 `is not null` 선행 검사를 보강했습니다.
+- `MainStation_GAMESTART_Patch`의 `OrigLevel`을 `LastCustomSelectedLevel`과 동일한 양수 보정(`playLevel > 0 ? playLevel : 10`)으로 통일했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.108] - 2026-12-16
 
 ### 오프라인 쓰기 명령 캐시 상한 · 멀티 차단 진단 통일 (`OfflineStubPatches*.cs`, 88차 감사)
