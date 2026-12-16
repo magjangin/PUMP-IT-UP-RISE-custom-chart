@@ -184,7 +184,7 @@ namespace PIURiseCustom
                 return;
             if (ModConfig.OverridePreviewAudio?.Value == true)
                 PrefetchAudio(pack.PreviewBgmPath ?? pack.BgmPath);
-            if (!string.IsNullOrEmpty(pack.ChartPath))
+            if (!string.IsNullOrEmpty(pack.ChartPath) && File.Exists(pack.ChartPath))
                 CustomChartParsers.Prefetch(pack.ChartPath, ModConfig.CustomChartOffsetMs?.Value ?? 0f);
             // 곡을 고르면 로딩 커튼에 쓸 16:9 썸네일(없으면 자켓)도 미리 풀어 둔다(v0.3.12)
             SongTableInjectorPatches.PrefetchHoverImage(pack.LoadingThumbnailPath ?? pack.JacketPath);
