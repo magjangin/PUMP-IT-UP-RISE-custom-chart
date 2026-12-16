@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.102] - 2026-12-16
+
+### 노트 비주얼·오버레이 경계 방어 및 미세 최적화 (`NoteVisualPatches*.cs`, `InGameOverlayUI*.cs`, 82차 감사)
+- `NoteVisualPatches.InitLaneChaosMultipliers`를 `Random.Shared`로 전환하고, `ApplyVisuals`의 `NoteSway` 진폭이 0에 가까울 때 삼각함수·IL2CPP 위치 갱신을 생략하도록 최적화했습니다.
+- `InGameOverlayUI.CreateMaskSprite`에 `size <= 0` 가드를 추가하고, `LaneCoverDebug` 진단선 갱신 좌표(`jy`/`sy`/`hy`)에 `float.IsFinite` 검사를 추가해 `NaN` 좌표 전달을 차단했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.101] - 2026-12-16
 
 ### 미디어·코루틴 탐색 안전성 (`CustomMediaPatches*.cs`, `GameplayOptionPatches.cs`, 81차 감사)
