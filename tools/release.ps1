@@ -56,6 +56,12 @@ if ($Publish) {
     if ($fetchMainExit -ne 0) { Fail "origin/main 조회 실패" }
     $local = (git rev-parse HEAD).Trim(); $remote = (git rev-parse origin/main).Trim()
     if ($local -ne $remote) { Fail "main이 origin/main과 다릅니다(pull 또는 push 먼저)." }
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail "GitHub CLI(gh)가 설치되어 있지 않습니다." }
+    $ErrorActionPreference = "Continue"
+    gh auth status *> $null
+    $ghAuthExit = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    if ($ghAuthExit -ne 0) { Fail "gh CLI 인증이 만료되었거나 로그인되어 있지 않습니다('gh auth login' 먼저 실행)." }
 }
 
 # 2. 빌드

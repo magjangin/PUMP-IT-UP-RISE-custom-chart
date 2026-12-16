@@ -1,10 +1,13 @@
+using System;
 using HarmonyLib;
 using Il2Cpp;
 using Il2CppPIUMobileStepDLL;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(PIURiseSkeleton.Mod), "PIURiseSkeleton", "0.1.0", "magjangin")]
+[assembly: MelonInfo(typeof(PIURiseSkeleton.Mod), "PIURiseSkeleton", PIURiseSkeleton.Mod.Version, "magjangin")]
 [assembly: MelonGame("ANDAMIRO", "PUMP IT UP RISE")]
+// 업데이트 내성: 훅 1개가 깨져도 나머지 진단 훅이 유지되도록 일괄 PatchAll 대신 클래스별로 격리 적용한다
+[assembly: HarmonyDontPatchAll]
 
 namespace PIURiseSkeleton
 {
@@ -12,6 +15,7 @@ namespace PIURiseSkeleton
     // 이 게임은 온라인 기록·멀티 기능이 있어 값을 바꾸는 패치는 기록 오염 위험이 있다(docs\hooks.md 참고).
     public class Mod : MelonMod
     {
+        public const string Version = "0.1.1";
         internal static MelonLogger.Instance Log;
         // JUDGE 0 Perfect, 1 Great, 2 Good, 3 Bad, 4 Miss
         internal static readonly int[] JudgeCounts = new int[5];
@@ -19,7 +23,28 @@ namespace PIURiseSkeleton
         public override void OnInitializeMelon()
         {
             Log = LoggerInstance;
-            Log?.Msg("PIURiseSkeleton loaded (read-only hooks: MainStage.Start, PUMPPlayer.JudgeStep_PostProcess, MainStage.SaveResult)");
+            int applied = 0;
+            Type[] patches =
+            {
+                typeof(MainStage_Start_Patch),
+                typeof(PUMPPlayer_JudgeStep_PostProcess_Patch),
+                typeof(MainStage_SaveResult_Patch)
+            };
+            foreach (var p in patches)
+            {
+                try
+                {
+                    var patched = HarmonyInstance?.CreateClassProcessor(p).Patch();
+                    if (patched == null || patched.Count == 0)
+                        throw new InvalidOperationException("대상 메서드 0개");
+                    applied++;
+                }
+                catch (Exception ex)
+                {
+                    Log?.Warning($"[PIURiseSkeleton] 패치 적용 실패({p.Name}): {ex.GetType().Name}: {ex.Message}");
+                }
+            }
+            Log?.Msg($"PIURiseSkeleton v{Version} loaded ({applied}/{patches.Length} read-only hooks applied)");
         }
 
         // PIURiseCustom과 같은 Mods\ 폴더에 두면 같은 메서드에 판정 집계 훅이 두 벌 걸리고 로그가 섞인다(AGENTS.md 빌드 명령 주석).
