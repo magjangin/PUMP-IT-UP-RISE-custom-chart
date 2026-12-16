@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.108] - 2026-12-16
+
+### 오프라인 쓰기 명령 캐시 상한 · 멀티 차단 진단 통일 (`OfflineStubPatches*.cs`, 88차 감사)
+- `OfflineStubPatches.IsUnknownWriteCommand`의 `_unknownWriteCache`에 상한(`MaxSeenEntries = 512`)을 적용하고 `Enum.GetName` 우선 조회로 미정의 정수 값의 불필요한 문자열화를 방지했습니다.
+- `NetworkManager_InitMultiCon_Patch`에서 기존 `_mc`의 호스트를 로컬로 덮어쓸 때도 1회 진단 로그가 남도록 통일했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.107] - 2026-12-16
 
 ### 사전 JIT 최적화 · 종료 정리 (`SafePatcher.cs`, `Mod.cs`, 87차 감사)
