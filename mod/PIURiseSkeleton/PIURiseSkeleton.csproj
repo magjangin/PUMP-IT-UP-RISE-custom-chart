@@ -13,6 +13,9 @@
     <MLDir>$(GamePath)\MelonLoader</MLDir>
     <!-- dotnet build -p:Deploy=true 일 때만 게임 Mods\ 로 복사 -->
     <Deploy Condition="'$(Deploy)' == ''">false</Deploy>
+    <ModVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Mod.cs')), 'public const string Version = "([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value)</ModVersion>
+    <Version Condition="'$(ModVersion)' != ''">$(ModVersion)</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
