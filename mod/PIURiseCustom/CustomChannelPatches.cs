@@ -99,8 +99,10 @@ namespace PIURiseCustom
                                 int x = px + dx;
                                 int y = py - dy;
                                 // 그림자
-                                if (x + 2 < w && y - 2 >= 0)
-                                    pixels[(y - 2) * w + (x + 2)] = shadow;
+                                int sx = x + 2;
+                                int sy = y - 2;
+                                if (sx >= 0 && sx < w && sy >= 0 && sy < h)
+                                    pixels[sy * w + sx] = shadow;
                                 if (x >= 0 && x < w && y >= 0 && y < h)
                                     pixels[y * w + x] = fg;
                             }
@@ -109,13 +111,12 @@ namespace PIURiseCustom
                 }
             }
 
-            tex.SetPixels32(pixels);
-            tex.Apply(false, false);
-            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-
             Sprite spr;
             try
             {
+                tex.SetPixels32(pixels);
+                tex.Apply(false, false);
+                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             }
             catch
