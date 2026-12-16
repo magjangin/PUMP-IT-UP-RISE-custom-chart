@@ -133,7 +133,7 @@ namespace PIURiseCustom
 
         private static Il2CppSystem.Collections.Generic.List<SongListContent> BuildCustomContentList(Mk2SongLoader loader)
         {
-            var result = new Il2CppSystem.Collections.Generic.List<SongListContent>();
+            var result = new Il2CppSystem.Collections.Generic.List<SongListContent>(CustomPackManager.CatalogSongs.Count);
             if (loader == null || loader._contents == null)
                 return result;
 

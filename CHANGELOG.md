@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.100] - 2026-12-16
+
+### 자켓 원시 버퍼 검증 · IL2CPP 리스트 용량 최적화 (`SongTableInjectorPatches*.cs`, `CustomChannelPatches.cs`, 80차 감사)
+- `SongTableInjectorPatches.TextureFromDecoded`에서 네이티브 `LoadRawTextureData` 호출 전 `img.Rgba` 길이와 `width * height * 4` 경계를 검증해 버퍼 불일치로 인한 네이티브 메모리 침범을 원천 차단했습니다.
+- `SongTableInjectorPatches.InjectIntoTable`과 `CustomChannelPatches.BuildCustomContentList`의 IL2CPP 리스트 초기 용량을 사전 지정해 곡 테이블·채널 구성 시 불필요한 배열 재할당을 줄였습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.99] - 2026-12-16
 
 ### 비동기 네트워크 캡처 · 메모리 상한 방어 (`OfflineStubPatches*.cs`, 79차 감사)
