@@ -257,7 +257,7 @@ namespace PIURiseCustom
                             _origTitleFontSize[tmpId] = origSize;
                         }
 
-                        if (_marqueeDisabledTmps.Add(tmpId))
+                        if (_marqueeDisabledTmps.Add(tmpId) && titleTmp.gameObject != null)
                         {
                             var behaviours = titleTmp.gameObject.GetComponents<MonoBehaviour>();
                             if (behaviours != null)
