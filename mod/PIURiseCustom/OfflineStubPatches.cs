@@ -217,17 +217,21 @@ namespace PIURiseCustom
             {
                 if (_unknownWriteCache.TryGetValue(cmd, out bool cached))
                     return cached;
-                string name = cmd.ToString();
+                string name = Enum.GetName(typeof(NetCommand), cmd);
                 bool write = false;
-                foreach (string verb in WriteVerbPrefixes)
+                if (!string.IsNullOrEmpty(name))
                 {
-                    if (name.StartsWith(verb, StringComparison.OrdinalIgnoreCase))
+                    foreach (string verb in WriteVerbPrefixes)
                     {
-                        write = true;
-                        break;
+                        if (name.StartsWith(verb, StringComparison.OrdinalIgnoreCase))
+                        {
+                            write = true;
+                            break;
+                        }
                     }
                 }
-                _unknownWriteCache[cmd] = write;
+                if (_unknownWriteCache.Count < MaxSeenEntries)
+                    _unknownWriteCache[cmd] = write;
                 if (write)
                     Mod.Log?.Warning($"[OnlineGuard] 목록에 없는 쓰기 명령 {name}을(를) 결과 전송으로 간주합니다(커스텀 곡·AutoPlay·AllPerfect일 때만 보류) — 게임 업데이트로 생긴 명령이면 docs/hooks.md §5-6 목록 점검");
                 return write;
