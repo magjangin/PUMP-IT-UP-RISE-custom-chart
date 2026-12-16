@@ -54,6 +54,8 @@ namespace PIURiseCustom
 
         public static string RelativeKey(string root, string dir)
         {
+            if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(dir))
+                return ".";
             string rel = Path.GetRelativePath(root, dir).Replace(Path.DirectorySeparatorChar, '/');
             return string.IsNullOrEmpty(rel) ? "." : rel;
         }
@@ -87,6 +89,8 @@ namespace PIURiseCustom
 
         public string GetOrAssign(string key)
         {
+            if (string.IsNullOrEmpty(key))
+                key = ".";
             // 손으로 고친 표에서 두 폴더가 같은 번호를 가리키면 뒤쪽 폴더에 새 번호를 준다
             if (_byKey.TryGetValue(key, out int id) && _usedThisScan.Add(id))
                 return id.ToString();

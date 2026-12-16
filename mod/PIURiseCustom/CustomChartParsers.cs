@@ -104,6 +104,9 @@ namespace PIURiseCustom
                 {
                     if (!task.IsFaulted && !task.IsCanceled)
                     {
+                        // LRU 갱신: 재플레이 중인 현재 곡이 FIFO 순번으로 먼저 밀리지 않게 뒤로 보낸다
+                        _cacheOrder.Remove(key);
+                        _cacheOrder.Add(key);
                         reused = true;
                         return task;
                     }
@@ -114,7 +117,27 @@ namespace PIURiseCustom
 
                 if (background)
                 {
-                    task = Task.Run(() => ChartModel.Parse(path, extraOffsetMs));
+                    Task<ParsedChart> bgTask = null;
+                    bgTask = Task.Run(() =>
+                    {
+                        try
+                        {
+                            return ChartModel.Parse(path, extraOffsetMs);
+                        }
+                        catch
+                        {
+                            lock (_cacheLock)
+                            {
+                                if (_cache.TryGetValue(key, out var cur) && ReferenceEquals(cur, bgTask))
+                                {
+                                    _cache.Remove(key);
+                                    _cacheOrder.Remove(key);
+                                }
+                            }
+                            throw;
+                        }
+                    });
+                    task = bgTask;
                 }
                 else
                 {

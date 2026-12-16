@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.86] - 2026-12-16
+
+### 파서 캐시 · 스캔 병목 · 스레드 안전성 (`CustomChartParsers.cs`, `CustomPack.cs`, `CustomPackManager*.cs`, 66차 감사)
+- `CustomChartParsers` 캐시 히트 시 `_cacheOrder`를 LRU로 갱신해 반복 재플레이 곡이 먼저 방출되지 않도록 개선하고, 백그라운드 프리페치 실패 시 캐시 슬롯에서 즉시 제거하도록 보강했습니다.
+- `CustomPackManager.FlushWarmCacheLog`를 `Volatile`/`Interlocked.Exchange` 원자적 소비로 교체해 재스캔 경합 시 로그 유실을 방지했습니다.
+- `CustomPackManager.Metadata.cs`의 `TryReadImageDimensions`를 `stackalloc byte[24]` 무할당 읽기로 전환하고 빈 경로 가드를 추가했으며, `FindBgm`에서 음원 후보가 1개일 때 불필요한 `FileInfo` 디스크 조회를 생략했습니다.
+- `SongIdRegistry.RelativeKey` 및 `GetOrAssign`에 `null`/빈 문자열 방어 가드를 추가했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.85] - 2026-12-16
 
 ### BMS 파서 개선 · 병목 해결 · 구조 정리 (`ChartModel.Bms.cs`, `ChartModel.BmsHelpers.cs`, 65차 감사)
