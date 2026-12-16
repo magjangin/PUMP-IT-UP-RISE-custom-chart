@@ -285,6 +285,9 @@ namespace PIURiseCustom
                         parsed = CustomChartParsers.LoadFromFile(pack.ChartPath, ModConfig.CustomChartOffsetMs?.Value ?? 0f);
                     }
 
+                    if (parsed == null || parsed.pBlock == null || parsed.nBlock <= 0)
+                        throw new InvalidDataException("구성된 Step_t 블록이 비어 있습니다.");
+
                     // 원본 템플릿의 pParam 등 메타데이터를 유지한 채 노트 블록만 교체
                     var orig = __instance.mStep;
                     orig.nNote = parsed.nNote;

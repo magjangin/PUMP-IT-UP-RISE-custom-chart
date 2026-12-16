@@ -59,8 +59,10 @@ namespace PIURiseCustom
                         return true;
                     }
 
-                    __instance.NeedCommonBGA = false;
                     string fileUrl = FileUrl(pack.BgaPath);
+                    if (string.IsNullOrEmpty(fileUrl))
+                        return true;
+                    __instance.NeedCommonBGA = false;
                     var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
                     vp.source = VideoSource.Url;
                     vp.url = fileUrl;
@@ -181,6 +183,11 @@ namespace PIURiseCustom
                     }
 
                     string fileUrl = FileUrl(pack.BgaPath);
+                    if (string.IsNullOrEmpty(fileUrl))
+                    {
+                        __instance._isVideoLoaded = true;
+                        return false;
+                    }
 
                     // 같은 영상이 이미 준비된 상태로 남아 있으면(같은 곡으로 다시 돌아옴 등) Stop → Prepare로 디코더를 다시 열지 않는다
                     if (vp.source == VideoSource.Url && vp.isPrepared &&
