@@ -337,17 +337,17 @@ namespace PIURiseCustom
                         mc.Init();
                         mc.SetHost(OfflineMultiHost);
                         __instance._mc = mc;
-
-                        if (!_multiBlockLogged)
-                        {
-                            _multiBlockLogged = true;
-                            Mod.Log?.Msg($"[OfflineStub] NetworkManager.InitMultiCon: 멀티 접속 대상을 {OfflineMultiHost}(로컬, 즉시 실패)로 교체 — 외부 서버 접속 안 함");
-                        }
                     }
                     else
                     {
                         // 온라인 상태에서 이미 생성된 _mc가 남아 있더라도 오프라인 전환 시 외부 서버로 나가지 않게 호스트를 로컬로 덮어쓴다
                         __instance._mc.SetHost(OfflineMultiHost);
+                    }
+
+                    if (!_multiBlockLogged)
+                    {
+                        _multiBlockLogged = true;
+                        Mod.Log?.Msg($"[OfflineStub] NetworkManager.InitMultiCon: 멀티 접속 대상을 {OfflineMultiHost}(로컬, 즉시 실패)로 교체 — 외부 서버 접속 안 함");
                     }
                     return true; // 원본 실행: 접속은 로컬에서 거부되고 게임이 접속 실패를 스스로 처리한다
                 }
