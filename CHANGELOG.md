@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.114] - 2026-12-16
+
+### 최종 문서 동기화 · 30회 연속 감사 마무리 (`AGENTS.md`, `README.md`, `docs/handover/*`, `PROGRESS.md`, 94차 감사)
+- `AGENTS.md`, `README.md`, `docs/handover/pipeline-and-release.md`, `docs/handover/verification-history.md`, `PROGRESS.md`에 `v0.3.105`~`v0.3.114`(85차~94차, 30회 연속 감사) 이력과 최신 버전(`v0.3.114`)을 최종 동기화했습니다.
+- `docs/handover/pipeline-and-release.md`에 `release.ps1`의 양 프로젝트 DLL 파일 버전 자동 대조 절차를 반영했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` + `H:\pump it up hwa\Mods\` 배포 및 `PIURiseSkeleton`).
+
 ## [0.3.113] - 2026-12-16
 
 ### 스켈레톤 종료 요약 · 릴리즈 산출물 대조 확장 (`PIURiseSkeleton/Mod.cs`, `tools/release.ps1`, 93차 감사)
