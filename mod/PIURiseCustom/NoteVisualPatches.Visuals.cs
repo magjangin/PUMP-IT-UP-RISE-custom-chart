@@ -131,33 +131,36 @@ namespace PIURiseCustom
                 if (needSway)
                 {
                     float ampWorld = SaveCustomConfig.NoteSwayAmplitude / 100f; // PPU = 100
-                    float phase = (id * 0.37f) + (noteSplit * 0.9f);
-                    float wave = MathF.Sin(_frameTime * SaveCustomConfig.NoteSwaySpeed * MathF.PI * 2f + phase);
-
-                    float damp = 1f;
-                    if (SaveCustomConfig.NoteSwayDamping && hasParent && hasPlayBase)
+                    if (ampWorld > 0.0001f)
                     {
-                        if (!_frameCurTimeValid)
+                        float phase = (id * 0.37f) + (noteSplit * 0.9f);
+                        float wave = MathF.Sin(_frameTime * SaveCustomConfig.NoteSwaySpeed * MathF.PI * 2f + phase);
+
+                        float damp = 1f;
+                        if (SaveCustomConfig.NoteSwayDamping && hasParent && hasPlayBase)
                         {
-                            var player = playBase._player;
-                            if (player != null)
+                            if (!_frameCurTimeValid)
                             {
-                                _frameCurTimeMs = player.msCurTime;
-                                _frameCurTimeValid = true;
+                                var player = playBase._player;
+                                if (player != null)
+                                {
+                                    _frameCurTimeMs = player.msCurTime;
+                                    _frameCurTimeValid = true;
+                                }
+                            }
+                            if (_frameCurTimeValid)
+                            {
+                                float remainSec = (parentLine._judgeTime - _frameCurTimeMs) / 1000f;
+                                float dampTime = SaveCustomConfig.NoteSwayDampingTime;
+                                if (dampTime > 0.001f && remainSec < dampTime)
+                                    damp = Clamp01(remainSec / dampTime);
                             }
                         }
-                        if (_frameCurTimeValid)
-                        {
-                            float remainSec = (parentLine._judgeTime - _frameCurTimeMs) / 1000f;
-                            float dampTime = SaveCustomConfig.NoteSwayDampingTime;
-                            if (dampTime > 0.001f && remainSec < dampTime)
-                                damp = Clamp01(remainSec / dampTime);
-                        }
-                    }
 
-                    lp.x = origX + wave * ampWorld * damp;
-                    if (!needChaos)
-                        tr.localPosition = lp;
+                        lp.x = origX + wave * ampWorld * damp;
+                        if (!needChaos)
+                            tr.localPosition = lp;
+                    }
                 }
 
                 // 2. NoteSpeedChaos (매 프레임 origY로 먼저 복원 후 배율 적용 → 누적 폭주 방지)

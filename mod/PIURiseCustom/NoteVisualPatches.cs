@@ -80,7 +80,7 @@ namespace PIURiseCustom
 
         private static void InitLaneChaosMultipliers()
         {
-            var rng = new System.Random(Environment.TickCount);
+            var rng = System.Random.Shared;
             float min = SaveCustomConfig.NoteSpeedChaosMin;
             float max = SaveCustomConfig.NoteSpeedChaosMax;
             for (int i = 0; i < _laneChaosMult.Length; i++)
