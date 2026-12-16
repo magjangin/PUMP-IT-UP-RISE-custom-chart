@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.96] - 2026-12-16
+
+### Step_t 구성 최적화 · 곡 ID 표 경로 가드 (`CustomChartParsers.cs`, `CustomPack.cs`, 76차 감사)
+- `CustomChartParsers.BuildStep`에서 빈 행 고속 경로를 분리하고 `PackedFor`에 `AggressiveInlining`을 적용해 Il2Cpp 노트 배열 구성 시 문자별 분기 비용을 줄였습니다.
+- `SongIdRegistry.FilePath`에 `SaveCustomConfig.ConfigDir` 빈 문자열 방어 가드를 추가해 `Load`·`SaveIfChanged`의 빈 경로 예외를 차단했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.95] - 2026-12-16
 
 ### BMS 분할 탐색 최적화 · 경계 가드 (`ChartModel.BmsHelpers.cs`, `ChartModel.Bms.cs`, 75차 감사)
