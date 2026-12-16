@@ -320,6 +320,8 @@ namespace PIURiseCustom
                 bpmEvents[0] = baseBpm;
                 foreach (var bc in effectiveBpmChanges)
                 {
+                    if ((uint)bc.measure + 1u >= (uint)measureStartBeat.Length)
+                        continue;
                     double mBeats = measureStartBeat[bc.measure + 1] - measureStartBeat[bc.measure];
                     double beatPos = measureStartBeat[bc.measure] + bc.frac * mBeats;
                     double rowD = Math.Round(beatPos * split);
@@ -345,6 +347,8 @@ namespace PIURiseCustom
                     double bpmAtStop = baseBpm;
                     foreach (var st in stopChanges)
                     {
+                        if ((uint)st.measure + 1u >= (uint)measureStartBeat.Length)
+                            continue;
                         double mBeats = measureStartBeat[st.measure + 1] - measureStartBeat[st.measure];
                         double beatPos = measureStartBeat[st.measure] + st.frac * mBeats;
                         double rowD = Math.Round(beatPos * split);
