@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.110] - 2026-12-16
+
+### 프리페치 선검사 · 게임플레이 훅 선행 필터 (`CustomMediaPatches.cs`, `GameplayOptionPatches.cs`, 90차 감사)
+- `CustomMediaPatches.PrefetchPack`에서 차트 프리페치 전 `File.Exists`를 확인해 실행 중 삭제·이동된 파일의 불필요한 백그라운드 예외 생성을 방지했습니다.
+- `GameplayOptionPatches.PUMPPlayer_JudgeNote_AllPerfect_Patch`에서 관리 조건(`AllPerfect`·`grade` 범위)을 `note != null`(IL2CPP 호출)보다 먼저 평가해 일반 플레이의 판정 경로 오버헤드를 줄였습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.109] - 2026-12-16
 
 ### 자켓 캐시 빠른 경로 · GAMESTART 레벨 일관성 (`SongTableInjectorPatches*.cs`, 89차 감사)
