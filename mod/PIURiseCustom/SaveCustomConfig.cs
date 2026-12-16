@@ -16,8 +16,15 @@ namespace PIURiseCustom
     /// </summary>
     internal static class SaveCustomConfig
     {
-        public static string ConfigDir => Path.Combine(MelonEnvironment.GameRootDirectory, "SaveCustomKey");
-        public static string ConfigPath => Path.Combine(ConfigDir, "config.txt");
+        public static string ConfigDir
+        {
+            get
+            {
+                string root = MelonEnvironment.GameRootDirectory;
+                return string.IsNullOrEmpty(root) ? string.Empty : Path.Combine(root, "SaveCustomKey");
+            }
+        }
+        public static string ConfigPath => string.IsNullOrEmpty(ConfigDir) ? string.Empty : Path.Combine(ConfigDir, "config.txt");
 
         private static DateTime _lastWriteUtc = DateTime.MinValue;
         private static long _lastLength = -1;
@@ -160,6 +167,8 @@ LaneCoverDebug=0
         {
             try
             {
+                if (string.IsNullOrEmpty(ConfigPath))
+                    return;
                 if (!string.IsNullOrEmpty(ConfigDir))
                     Directory.CreateDirectory(ConfigDir);
                 if (!File.Exists(ConfigPath))
@@ -262,7 +271,7 @@ LaneCoverDebug=0
 
         public static void ReloadIfChanged(bool force = false)
         {
-            if (!File.Exists(ConfigPath))
+            if (string.IsNullOrEmpty(ConfigPath) || !File.Exists(ConfigPath))
                 return;
 
             try

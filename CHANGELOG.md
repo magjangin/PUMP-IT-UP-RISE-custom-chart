@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.92] - 2026-12-16
+
+### PNG Zero-Copy · 스캔 버퍼 풀링 · 설정/마라톤 가드 (`PngDecoder.cs`, `Util.cs`, `SaveCustomConfig.cs`, `CustomMarathonPatches.cs`, 72차 감사)
+- `PngDecoder.Decode`에서 단일 `IDAT` 청크 PNG는 `MemoryStream` 버퍼 복사 없이 원본 배열 슬라이스를 직접 읽도록 Zero-Copy 최적화하고, `IHDR` 이전 `PLTE`/`tRNS`/`IDAT` 청크가 나타나는 손상 파일을 거부하도록 보강했습니다.
+- `Util.ReadFirstLinesSmart`를 `ArrayPool<byte>.Shared` + `DecodeSmart(ReadOnlySpan<byte>)` 경로로 전환해 부팅 스캔 시 차트당 최대 64KB 힙 할당을 제거하고, 미사용 `StrictUtf8` 정적 필드를 정리했습니다.
+- `SaveCustomConfig.ConfigDir`·`ConfigPath`에 `GameRootDirectory` null/빈 문자열 방어 가드를 추가하고, `CustomMarathonPatches.StartNextMarathonSong` 실패 경로의 `_resultShownTime` 초기화를 일관되게 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.91] - 2026-12-16
 
 ### 노트 비주얼 · 오버레이 UI 성능/안전성 (`NoteVisualPatches*.cs`, `InGameOverlayUI*.cs`, 71차 감사)
