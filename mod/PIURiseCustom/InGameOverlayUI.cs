@@ -22,6 +22,7 @@ namespace PIURiseCustom
             public Image Img;
             public Color BaseColor; // 생성/갱신 시 색을 기억 → 매 프레임 페이드에서 img.color getter(IL2CPP 호출)를 읽지 않는다
             public float Time;
+            public float LastAlpha; // 고주사율 환경에서 알파 변화가 미미할 때 불필요한 Image.color 세터·UI 리빌드를 건너뛴다
             public bool Active; // SetActive 상태를 관리 쪽에 기억 → 매 프레임 틱마다 gameObject.activeSelf(IL2CPP 호출 2회)를 읽지 않는다
         }
 
@@ -165,6 +166,7 @@ namespace PIURiseCustom
                         t.Img.gameObject.SetActive(true);
                     _ticks[slot].BaseColor = col;
                     _ticks[slot].Time = Time.unscaledTime;
+                    _ticks[slot].LastAlpha = col.a;
                     _ticks[slot].Active = true;
                 }
             }
@@ -194,11 +196,11 @@ namespace PIURiseCustom
             {
                 DestroyOrphanSprite(ref _sprWhite);
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                tex.SetPixels32(White2x2Pixels);
-                tex.Apply();
-                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 try
                 {
+                    tex.SetPixels32(White2x2Pixels);
+                    tex.Apply();
+                    tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                     _sprWhite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 }
                 catch
@@ -240,12 +242,12 @@ namespace PIURiseCustom
             }
 
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            tex.SetPixels32(pixels);
-            tex.Apply();
-            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
             Sprite sp;
             try
             {
+                tex.SetPixels32(pixels);
+                tex.Apply();
+                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             }
             catch
@@ -287,6 +289,8 @@ namespace PIURiseCustom
 
             EnsureSprites();
 
+            try
+            {
             _canvasObj = new GameObject("PIURiseCustom_OverlayCanvas");
             var canvas = _canvasObj.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -381,6 +385,12 @@ namespace PIURiseCustom
                 _dbgJudge = CreateImage("DbgJudge", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.red).rectTransform;
                 _dbgSudden = CreateImage("DbgSudden", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.cyan).rectTransform;
                 _dbgHidden = CreateImage("DbgHidden", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.green).rectTransform;
+            }
+            }
+            catch
+            {
+                DestroyCanvas();
+                throw;
             }
         }
 

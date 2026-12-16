@@ -110,7 +110,14 @@ namespace PIURiseCustom
             return mult;
         }
 
-        private static string CustomNotesDir => Path.Combine(MelonEnvironment.GameRootDirectory, "CustomNotes");
+        private static string CustomNotesDir
+        {
+            get
+            {
+                string root = MelonEnvironment.GameRootDirectory;
+                return string.IsNullOrEmpty(root) ? null : Path.Combine(root, "CustomNotes");
+            }
+        }
         private static DateTime _customNotesDirStamp = DateTime.MinValue;
 
         // CustomNotes/ 폴더에 PNG를 넣거나 빼면(폴더 수정 시각이 바뀜) 다음 곡 시작 때 다시 읽는다(v0.3.33).
@@ -132,7 +139,10 @@ namespace PIURiseCustom
             DateTime stamp = DateTime.MinValue;
             if (!anyDead)
             {
-                try { stamp = Directory.Exists(CustomNotesDir) ? Directory.GetLastWriteTimeUtc(CustomNotesDir) : DateTime.MinValue; }
+                string dir = CustomNotesDir;
+                if (string.IsNullOrEmpty(dir))
+                    return;
+                try { stamp = Directory.Exists(dir) ? Directory.GetLastWriteTimeUtc(dir) : DateTime.MinValue; }
                 catch { return; }
                 if (stamp == _customNotesDirStamp)
                     return;
@@ -174,6 +184,8 @@ namespace PIURiseCustom
             _customSpritesLoaded = true;
 
             string dir = CustomNotesDir;
+            if (string.IsNullOrEmpty(dir))
+                return;
             if (!Directory.Exists(dir))
             {
                 try { Directory.CreateDirectory(dir); } catch { }
@@ -205,31 +217,29 @@ namespace PIURiseCustom
 
         private static Sprite LoadSpriteFromPng(string path)
         {
+            Texture2D tex = null;
             try
             {
                 byte[] bytes = Util.ReadAllBytesShared(path);
-                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (bytes == null || bytes.Length == 0)
+                    return null;
+                tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!ImageConversion.LoadImage(tex, bytes, false) || tex.width <= 0 || tex.height <= 0)
                 {
                     UnityEngine.Object.Destroy(tex);
                     return null;
                 }
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                Sprite sp;
-                try
-                {
-                    sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-                }
-                catch
-                {
-                    UnityEngine.Object.Destroy(tex);
-                    throw;
-                }
+                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 return sp;
             }
             catch
             {
+                if (tex != null)
+                {
+                    try { UnityEngine.Object.Destroy(tex); } catch { }
+                }
                 return null;
             }
         }
