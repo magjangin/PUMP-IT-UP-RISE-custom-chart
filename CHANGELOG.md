@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.89] - 2026-12-16
+
+### 자켓 프리페치 · UI · 채널 안전성 (`SongTableInjectorPatches*.cs`, `CustomChannelPatches.cs`, 69차 감사)
+- `SongTableInjectorPatches.JacketCache.cs`의 백그라운드 자켓 프리페치가 실패할 때 `_decodePending` 항목과 96MB RGBA 예산을 즉시 반환하도록 개선해 후속 곡 프리페치 차단을 방지했습니다.
+- `LoadOrGetJacket`에 빈 이미지 파일 및 텍스처 0 크기 가드를 추가하고, `SetSpriteIfChanged`에 관리 `is null` 빠른 경로를 추가했습니다.
+- `IngameSongInfoUI_OnShow_Patch`에 `titleTmp.gameObject` null 가드를 추가하고, `CustomChannelPatches.GetCustomChannelSprite`의 그림자 픽셀 4면 경계 검사 및 `Texture2D` 예외 해제 범위를 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.88] - 2026-12-16
 
 ### 오프라인 스텁 · WebSocket 차단 · 캡처 최적화 (`OfflineStubPatches*.cs`, 68차 감사)
