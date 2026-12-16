@@ -1,13 +1,24 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-10 (`v0.3.50`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-16 (`v0.3.94`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.50`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.94`)
 
+- **v0.3.85 ~ v0.3.94 (2026-12-16, 65차~74차 10회 연속 전수 감사)**:
+  - **v0.3.94 (74차)**: `AGENTS.md`·`README.md`·`pipeline-and-release.md`·`verification-history.md`·`PROGRESS.md` 전체 문서화 강화 및 최종 버전 동기화.
+  - **v0.3.93 (73차)**: `PIURiseSkeleton` `[assembly: HarmonyDontPatchAll]` 패치 클래스별 격리 적용(`v0.1.1`)·csproj DLL 파일 버전 연동, `tools/release.ps1` `-Publish` `gh` CLI 설치·인증 사전 점검 추가.
+  - **v0.3.92 (72차)**: `PngDecoder` 단일 `IDAT` Zero-Copy 디코딩·`IHDR` 이전 청크 거부, `Util.ReadFirstLinesSmart` `ArrayPool<byte>` 전환 및 미사용 `StrictUtf8` 청소, `SaveCustomConfig` `GameRootDirectory` null 가드, `CustomMarathonPatches` 실패 시 `_resultShownTime` 초기화.
+  - **v0.3.91 (71차)**: `NoteVisualPatches` `CustomNotesDir` null 가드·빈 파일/텍스처 해제·`SetSpriteAlphaIfChanged` `IsFinite` 방어, `InGameOverlayUI` 판정바 틱 `LastAlpha` 임계값 최적화·텍스처 예외 해제·`BuildCanvasIfNeeded` 실패 시 반쪽 캔버스 정리.
+  - **v0.3.90 (70차)**: `CustomMediaPatches` `ClearStage` `_pendingCustomPack` 정리·0바이트/부재 음원 가드·BGA `File.Exists` 선검사, `GameplayOptionPatches` `JudgeLine` `IsFinite(deltaMs)` 선검사 및 부호 없는 범위 검사.
+  - **v0.3.89 (69차)**: `SongTableInjectorPatches` 자켓 프리페치 실패 시 96MB RGBA 예산 즉시 반환·빈 이미지/0 크기 가드·`titleTmp.gameObject` 가드, `CustomChannelPatches` 그림자 4면 경계 검사·텍스처 예외 해제 확장.
+  - **v0.3.88 (68차)**: `OfflineStubPatches` `InitMultiCon` 기존 `_mc` 로컬 호스트 강제 덮어쓰기, 누락된 `NetCommand` 4종(`trialDlcPlay`·`trialWorldMaxPlay`·`buyHighlight`·`tryampassConnect`) 모델링, `AppendCapture` `GameRootDirectory` 가드·`StringBuilder` 용량 사전 확보.
+  - **v0.3.87 (67차)**: `SafePatcher.PrecompileHelperType` `TypeLoadException` 격리·`DescribeRoot` 근본 원인 메시지 포함·경로 null 가드, `Mod.cs` 부호 없는 판정 범위 검사 및 `Log?.` 통일.
+  - **v0.3.86 (66차)**: `CustomChartParsers` LRU 캐시 갱신·백그라운드 실패 슬롯 즉시 제거, `CustomPackManager` `Interlocked.Exchange` 원자적 예열 로그 소비·`TryReadImageDimensions` `stackalloc byte[24]`·단일 음원 `FileInfo` 생략, `SongIdRegistry` 빈 키 가드.
+  - **v0.3.85 (65차)**: 비변속 단일 블록 유지·유연한 변속 필터링·`STOP(09)` 딜레이 블록·대형 파일 분할 정식 릴리즈 반영, `ChartModel.Bms` `ArrayPool<char>` 그리드 전환(LOH 할당 제거)·`STOP` 투포인터 `O(S + B)` 최적화·`blockDelay` 상한 클램프·`IgnoredStop` 경고 문구 교정.
 - **v0.3.50 (2026-12-10)**: 30차 감사(문서) — 21~29차 변경을 인수인계 문서에 반영 — AGENTS 불변 규칙(통신 관문 fail-closed, 열거형 기대값 갱신, 버전 원본 `Mod.cs`), `hooks.md` §5 업데이트 절차 7단계에 열거형 기대값, `environment-and-offline.md`에 런타임 Invariant 모드, 플레이가 필요한 미실기 항목과 다음 할 일(4l) 정리. 원격 추적 브랜치 정리.
 - **v0.3.49 (2026-12-10)**: 29차 감사(실기 검증) — v0.3.48 실기 부팅(66/66·사전 JIT 450개·`NetCommand` 순서 점검 통과·CheckTicket)에서 v0.3.42의 `JUDGE … 값 12개가 끝에 추가됐습니다` 정보 줄이 오탐(1.6.0 `JUDGE` 이름 17개 중 0~4만 대조)임을 발견해, 전체 이름 수(`JUDGE` 17, `NetCommand` 42)와 비교하도록 수정하고 v0.3.49 재부팅으로 줄이 사라짐을 확인.
 - **v0.3.48 (2026-12-10)**: 28차 감사(도구) — DLL 파일 버전을 `Mod.cs` Version에서 자동으로 넣고(예전 1.0.0.0), `release.ps1`이 산출 DLL 파일 버전 대조·`PIURiseSkeleton` `-warnaserror` 빌드·CHANGELOG 본문 비어 있음 검사를 게시 전에 강제.

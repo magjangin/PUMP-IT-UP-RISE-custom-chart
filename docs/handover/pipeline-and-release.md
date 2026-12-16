@@ -55,7 +55,7 @@
 - **릴리스 스크립트 (`tools/release.ps1`, 게임 설치 PC에서 실행, v0.3.5~)**:
   1. `Mod.cs`의 `Version`과 `CHANGELOG.md` 최상단 `## [버전]`을 같이 올려 `main`에 머지.
   2. `.\tools\release.ps1` 실행 (버전 일치 확인 → Release 빌드 `-warnaserror` → `dist\PIURiseCustom.dll` + SHA256 + 노트 초안 생성).
-  3. `.\tools\release.ps1 -Publish` 실행 (`main`·깨끗한 트리·`origin/main` 일치 확인 → 태그 푸시 → `gh release create`).
+  3. `.\tools\release.ps1 -Publish` 실행 (`main`·깨끗한 트리·`origin/main` 일치 및 `gh` CLI 설치·인증 사전 확인 → 태그 푸시 → `gh release create`).
   - 같은 태그가 이미 있으면 중단한다.
   - `local` 원격이 있으면 `-Publish`가 `main`·태그도 함께 푸시한다.
   - 빌드에 게임 interop DLL이 필요하므로 클라우드·CI 환경에서는 빌드할 수 없다.
@@ -71,7 +71,7 @@
   - `[Build] …` 및 `[Build] … 파일 지문 일치` (v0.3.11~)
   - `[Patch] Harmony 패치 66/66개 적용 완료` (v0.3.20~; v0.3.9~v0.3.19는 65, v0.3.5~v0.3.8은 60, v0.3.3~v0.3.4는 61)
   - `[Patch] 사전 JIT 점검 통과 — 메서드 N개` (v0.3.6~)
-  - `PIURiseCustom v0.3.50 loaded`
+  - `PIURiseCustom v0.3.94 loaded`
   - `[hwa] 파일 캐시 예열 완료` (v0.3.11~, 부팅 직후 첫 프레임들)
   - `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` (v0.3.12~)
   - `[OfflineStub] SteamManager.CheckTicket 가로챔`
