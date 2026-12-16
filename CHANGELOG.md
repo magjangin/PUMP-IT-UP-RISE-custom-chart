@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.95] - 2026-12-16
+
+### BMS 분할 탐색 최적화 · 경계 가드 (`ChartModel.BmsHelpers.cs`, `ChartModel.Bms.cs`, 75차 감사)
+- `ChartModel.ChooseBeatSplit`에 직전 실패 노트 인덱스(witness) 우선 검사 및 소형 `stackalloc double[32]` 타이밍 버퍼를 도입해 5·7연음 등 비정규 리듬 BMS의 분할 탐색 비용과 힙 할당을 줄였습니다.
+- `ChartModel.Bms.cs`와 `ChooseBeatSplit`의 `measureStartBeat` 인덱싱에 부호 없는 범위 검사(`(uint)measure + 1u < Length`)를 추가해 경계 안전성을 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.94] - 2026-12-16
 
 ### 문서화 강화 · 최종 동기화 (`AGENTS.md`, `README.md`, `docs/handover/*`, `PROGRESS.md`, 74차 감사)
