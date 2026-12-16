@@ -15,7 +15,7 @@ namespace PIURiseSkeleton
     // 이 게임은 온라인 기록·멀티 기능이 있어 값을 바꾸는 패치는 기록 오염 위험이 있다(docs\hooks.md 참고).
     public class Mod : MelonMod
     {
-        public const string Version = "0.1.1";
+        public const string Version = "0.1.2";
         internal static MelonLogger.Instance Log;
         // JUDGE 0 Perfect, 1 Great, 2 Good, 3 Bad, 4 Miss
         internal static readonly int[] JudgeCounts = new int[5];
@@ -69,6 +69,12 @@ namespace PIURiseSkeleton
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
             Log?.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
+        }
+
+        public override void OnApplicationQuit()
+        {
+            var c = JudgeCounts;
+            Log?.Msg($"PIURiseSkeleton quit — last counts: Perfect {c[0]} / Great {c[1]} / Good {c[2]} / Bad {c[3]} / Miss {c[4]}");
         }
 
         internal static void ResetCounts()

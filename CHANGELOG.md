@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.113] - 2026-12-16
+
+### 스켈레톤 종료 요약 · 릴리즈 산출물 대조 확장 (`PIURiseSkeleton/Mod.cs`, `tools/release.ps1`, 93차 감사)
+- `PIURiseSkeleton/Mod.cs`에 `OnApplicationQuit` 마지막 판정 카운트 요약 로그를 추가했습니다(`v0.1.2`).
+- `tools/release.ps1`가 `PIURiseCustom.dll`뿐 아니라 `PIURiseSkeleton.dll`의 산출 파일 버전도 `PIURiseSkeleton/Mod.cs`의 `Version` 상수와 일치하는지 게시 전에 자동 검증하도록 확장했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.112] - 2026-12-16
 
 ### 색상 파싱 무할당 · 경로 정규화 캐싱 · PNG Span 판별 (`SaveCustomConfig.cs`, `ModConfig.cs`, `PngDecoder.cs`, 92차 감사)
