@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.93] - 2026-12-16
+
+### 스켈레톤 업데이트 내성 · 릴리즈 스크립트 사전 검증 (`PIURiseSkeleton/*`, `tools/release.ps1`, 73차 감사)
+- `PIURiseSkeleton/Mod.cs`에 `[assembly: HarmonyDontPatchAll]`과 패치 클래스별 격리 적용을 도입해, 게임 업데이트로 훅 1개가 깨져도 나머지 진단 훅이 유지되도록 강화했습니다(`v0.1.1`).
+- `PIURiseSkeleton.csproj`가 `Mod.cs`의 `Version` 상수를 읽어 산출 DLL 파일 버전에 반영하도록 맞췄습니다.
+- `tools/release.ps1`의 `-Publish` 사전 점검에 `gh` CLI 설치 및 `gh auth status` 인증 확인을 추가해 태그만 원격에 푸시되고 릴리즈 생성이 실패하는 반쪽 게시를 원천 차단했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.92] - 2026-12-16
 
 ### PNG Zero-Copy · 스캔 버퍼 풀링 · 설정/마라톤 가드 (`PngDecoder.cs`, `Util.cs`, `SaveCustomConfig.cs`, `CustomMarathonPatches.cs`, 72차 감사)
