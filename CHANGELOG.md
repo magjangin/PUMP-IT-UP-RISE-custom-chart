@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.112] - 2026-12-16
+
+### 색상 파싱 무할당 · 경로 정규화 캐싱 · PNG Span 판별 (`SaveCustomConfig.cs`, `ModConfig.cs`, `PngDecoder.cs`, 92차 감사)
+- `SaveCustomConfig.ParseColor`의 `R,G,B[,A]` 파싱을 `ReadOnlySpan<char>` 쉼표 분할로 전환해 `string.Split` 배열·문자열 할당을 제거했습니다.
+- `ModConfig.ResolvedCustomRoot`가 입력 경로(`GameRootDirectory`·`CustomRootFolder`)가 같을 때 정규화된 `Path.GetFullPath` 결과를 캐싱해 재사용하도록 최적화했습니다.
+- `PngDecoder.IsPng(ReadOnlySpan<byte>)` 오버로드를 추가해 슬라이스 기반 헤더 판별을 지원했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.111] - 2026-12-16
 
 ### 노트 비주얼·키뷰어 핫패스 인라인 최적화 (`NoteVisualPatches.Visuals.cs`, `InGameOverlayUI.Update.cs`, 91차 감사)
