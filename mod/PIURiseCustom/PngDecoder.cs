@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 
 namespace PIURiseCustom
 {
@@ -302,7 +303,7 @@ namespace PIURiseCustom
                             default: // 3 팔레트
                                 {
                                     int idx = Sample(raw, src, x, bitDepth);
-                                    if (idx * 3 + 2 >= palette.Length) return null;
+                                    if (idx < 0 || (uint)(idx * 3 + 2) >= (uint)palette.Length) return null;
                                     r = palette[idx * 3]; g = palette[idx * 3 + 1]; b = palette[idx * 3 + 2];
                                     if (paletteAlpha != null && idx < paletteAlpha.Length) a = paletteAlpha[idx];
                                 }
@@ -326,6 +327,7 @@ namespace PIURiseCustom
         }
 
         // 한 행 안에서 x번째 샘플(1/2/4/8/16비트) 원래 값
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int Sample(byte[] raw, int rowStart, int x, int bitDepth)
         {
             switch (bitDepth)
@@ -342,6 +344,7 @@ namespace PIURiseCustom
             }
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static byte ScaleTo8(int v, int bitDepth) => bitDepth switch
         {
             1 => (byte)(v * 255),

@@ -162,6 +162,14 @@ LaneCoverDebug=0
 ";
 
         private static readonly string[] DefaultTemplateLines = Util.SplitLines(DefaultTemplate);
+        private static readonly Dictionary<string, string> DefaultTemplateMap = BuildDefaultTemplateMap();
+
+        private static Dictionary<string, string> BuildDefaultTemplateMap()
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            ParseLines(DefaultTemplateLines, map);
+            return map;
+        }
 
         public static void InitAndLoad()
         {
@@ -284,9 +292,7 @@ LaneCoverDebug=0
 
                 // 기본 템플릿 값을 먼저 깔고 파일 값으로 덮는다(v0.3.6). 예전엔 "파일에 있는 키만" 덮어써서,
                 // 줄을 지운 항목은 기본값으로 돌아가지 않고 게임을 다시 켤 때까지 마지막 값이 남았다.
-                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                ParseLines(DefaultTemplateLines, map);
-                var known = new HashSet<string>(map.Keys, StringComparer.OrdinalIgnoreCase);
+                var map = new Dictionary<string, string>(DefaultTemplateMap, StringComparer.OrdinalIgnoreCase);
 
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 ParseLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
@@ -295,7 +301,7 @@ LaneCoverDebug=0
                 foreach (var kv in fileMap)
                 {
                     map[kv.Key] = kv.Value;
-                    if (!known.Contains(kv.Key)) unknown.Add(kv.Key);
+                    if (!DefaultTemplateMap.ContainsKey(kv.Key)) unknown.Add(kv.Key);
                 }
                 // 오타·다른 게임 전용 키는 조용히 무시되던 것을 한 줄로 알려준다(Sixtar Gate 공용 config라면 정상일 수 있음)
                 if (unknown.Count > 0)
