@@ -248,36 +248,49 @@ namespace PIURiseCustom
             double[] measureStartBeat)
         {
             int timingCount = bpmChanges.Count + stopChanges.Count;
-            double[] timingBeats = timingCount == 0 ? Array.Empty<double>() : new double[timingCount];
+            Span<double> timingBeats = timingCount <= 32 ? stackalloc double[timingCount] : new double[timingCount];
             int idx = 0;
             for (int i = 0; i < bpmChanges.Count; i++)
             {
                 var b = bpmChanges[i];
-                timingBeats[idx++] = measureStartBeat[b.measure] + b.frac * (measureStartBeat[b.measure + 1] - measureStartBeat[b.measure]);
+                if ((uint)b.measure + 1u < (uint)measureStartBeat.Length)
+                    timingBeats[idx++] = measureStartBeat[b.measure] + b.frac * (measureStartBeat[b.measure + 1] - measureStartBeat[b.measure]);
             }
             for (int i = 0; i < stopChanges.Count; i++)
             {
                 var st = stopChanges[i];
-                timingBeats[idx++] = measureStartBeat[st.measure] + st.frac * (measureStartBeat[st.measure + 1] - measureStartBeat[st.measure]);
+                if ((uint)st.measure + 1u < (uint)measureStartBeat.Length)
+                    timingBeats[idx++] = measureStartBeat[st.measure] + st.frac * (measureStartBeat[st.measure + 1] - measureStartBeat[st.measure]);
             }
+            ReadOnlySpan<double> timings = timingBeats.Slice(0, idx);
 
+            // 직전 후보에서 어긋난 노트 인덱스(witness)를 다음 후보에서 먼저 검사해 5·7연음 차트의 반복 순회를 줄인다
+            int witnessNote = -1;
             foreach (int s in SplitCandidates)
             {
+                if (witnessNote >= 0 && witnessNote < notes.Count)
+                {
+                    double wv = notes[witnessNote].Beat * s;
+                    if (Math.Abs(wv - Math.Round(wv)) > 1e-4)
+                        continue;
+                }
+
                 bool exact = true;
                 for (int i = 0; i < notes.Count; i++)
                 {
                     double v = notes[i].Beat * s;
                     if (Math.Abs(v - Math.Round(v)) > 1e-4)
                     {
+                        witnessNote = i;
                         exact = false;
                         break;
                     }
                 }
                 if (exact)
                 {
-                    for (int i = 0; i < timingBeats.Length; i++)
+                    for (int i = 0; i < timings.Length; i++)
                     {
-                        double v = timingBeats[i] * s;
+                        double v = timings[i] * s;
                         if (Math.Abs(v - Math.Round(v)) > 1e-4)
                         {
                             exact = false;
