@@ -72,10 +72,28 @@ namespace PIURiseCustom
                     if (_decodePendingBytes + bytes > JacketPrefetchBudgetBytes)
                         return false; // 상한을 넘는 것은 쓸 때 예전 방식으로 푼다
 
-                    var task = System.Threading.Tasks.Task.Run(() =>
+                    System.Threading.Tasks.Task<DecodedImage> task = null;
+                    task = System.Threading.Tasks.Task.Run(() =>
                     {
-                        try { return PngDecoder.TryDecode(Util.ReadAllBytesShared(path)); } // 편집기가 열어 둔 파일도 읽는다(v0.3.30)
-                        catch { return null; }
+                        DecodedImage decoded = null;
+                        try { decoded = PngDecoder.TryDecode(Util.ReadAllBytesShared(path)); } // 편집기가 열어 둔 파일도 읽는다(v0.3.30)
+                        catch { decoded = null; }
+                        if (decoded == null)
+                        {
+                            // 실패한 프리페치 항목이 96MB RGBA 예산을 계속 점유하지 않도록 즉시 반환한다
+                            lock (_decodeLock)
+                            {
+                                if (_decodePending.TryGetValue(path, out var cur) && ReferenceEquals(cur.Task, task))
+                                {
+                                    _decodePending.Remove(path);
+                                    _decodePendingBytes -= cur.Bytes;
+                                    if (_decodePendingBytes < 0) _decodePendingBytes = 0;
+                                    if (string.Equals(_hoverPrefetchPath, path, StringComparison.OrdinalIgnoreCase))
+                                        _hoverPrefetchPath = null;
+                                }
+                            }
+                        }
+                        return decoded;
                     });
                     _decodePending[path] = (task, bytes);
                     _decodePendingBytes += bytes;
@@ -185,11 +203,18 @@ namespace PIURiseCustom
                 {
                     sw.Restart();
                     byte[] bytes = Util.ReadAllBytesShared(jacketPath);
+                    if (bytes == null || bytes.Length == 0)
+                    {
+                        lock (_decodeLock) _jacketFailed.Add(jacketPath);
+                        Mod.Log?.Warning($"[CustomJacket] 빈 이미지 파일 ({jacketPath}) — 재시작 전까지 다시 시도하지 않음");
+                        return null;
+                    }
                     tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                     bool ok = ImageConversion.LoadImage(tex, new Il2CppStructArray<byte>(bytes), false);
-                    if (!ok)
+                    if (!ok || tex.width <= 0 || tex.height <= 0)
                     {
                         UnityEngine.Object.Destroy(tex);
+                        tex = null;
                         lock (_decodeLock) _jacketFailed.Add(jacketPath);
                         Mod.Log?.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
                         return null;
@@ -230,7 +255,7 @@ namespace PIURiseCustom
         // resetColor=false: 채널 탭 라벨처럼 게임이 정한 색(틴트)을 유지해야 하는 이미지용(v0.3.32, CustomChannelPatches 중복 도우미 통합)
         internal static void SetSpriteIfChanged(UnityEngine.UI.Image img, Sprite sprite, bool resetColor = true)
         {
-            if (img == null || sprite == null) return;
+            if (img is null || sprite is null || img == null || sprite == null) return;
             var cur = img.sprite;
             if (cur == null || cur.Pointer != sprite.Pointer)
             {
