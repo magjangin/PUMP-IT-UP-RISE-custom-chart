@@ -181,14 +181,22 @@ namespace PIURiseCustom
         }
 
         // 도우미 타입용: 실패를 모두 모으고 정상 메서드는 계속 JIT한다(v0.3.21).
+        // 게임 업데이트로 시그니처 내 interop 타입이 통째로 삭제돼 GetMethods/GetNestedTypes가 TypeLoadException을 던져도 전체 점검이 중단되지 않게 격리한다.
         private static void PrecompileHelperType(Type type, HashSet<Type> skip, List<string> failures, ref int prepared)
         {
             int count = 0;
-            WalkJittable(type, skip, (owner, m) =>
+            try
             {
-                try { RuntimeHelpers.PrepareMethod(m.MethodHandle); count++; }
-                catch (Exception ex) { failures.Add($"{owner.Name}.{m.Name}: {DescribeRoot(ex)}"); }
-            });
+                WalkJittable(type, skip, (owner, m) =>
+                {
+                    try { RuntimeHelpers.PrepareMethod(m.MethodHandle); count++; }
+                    catch (Exception ex) { failures.Add($"{owner.Name}.{m.Name}: {DescribeRoot(ex)}"); }
+                });
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"{type?.Name ?? "(null)"}: {DescribeRoot(ex)}");
+            }
             prepared += count;
         }
 
@@ -216,7 +224,7 @@ namespace PIURiseCustom
             if (ex == null) return string.Empty;
             var root = ex;
             while (root.InnerException != null) root = root.InnerException;
-            return root == ex ? $"{ex.GetType().Name}: {ex.Message}" : $"{ex.Message} ({root.GetType().Name})";
+            return root == ex ? $"{ex.GetType().Name}: {ex.Message}" : $"{ex.Message} -> {root.GetType().Name}: {root.Message}";
         }
 
         /// <summary>
@@ -253,7 +261,10 @@ namespace PIURiseCustom
         {
             try
             {
-                var fi = new FileInfo(Path.Combine(MelonEnvironment.GameRootDirectory, relativePath));
+                string root = MelonEnvironment.GameRootDirectory;
+                if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(relativePath))
+                    return -1;
+                var fi = new FileInfo(Path.Combine(root, relativePath));
                 return fi.Exists ? fi.Length : -1;
             }
             catch
@@ -280,7 +291,9 @@ namespace PIURiseCustom
             try
             {
                 // <steamapps>\common\<게임> → <steamapps>\appmanifest_2756930.acf
-                var gameDir = new DirectoryInfo(MelonEnvironment.GameRootDirectory);
+                string root = MelonEnvironment.GameRootDirectory;
+                if (string.IsNullOrEmpty(root)) return null;
+                var gameDir = new DirectoryInfo(root);
                 var steamApps = gameDir.Parent?.Parent;
                 if (steamApps == null) return null;
 
