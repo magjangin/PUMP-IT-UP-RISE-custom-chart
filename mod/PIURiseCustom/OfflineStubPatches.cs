@@ -17,26 +17,30 @@ namespace PIURiseCustom
     {
         private static bool IsOffline => SaveCustomConfig.OfflineMode;
         private static readonly object _captureLock = new();
-        private static string CaptureFilePath => Path.Combine(MelonEnvironment.GameRootDirectory, "MelonLoader", "net_capture.jsonl");
 
         private static void AppendCapture(string kind, string cmd, string req, string res)
         {
             try
             {
+                string root = MelonEnvironment.GameRootDirectory;
+                if (string.IsNullOrEmpty(root))
+                    return;
+                string path = Path.Combine(root, "MelonLoader", "net_capture.jsonl");
                 lock (_captureLock)
                 {
-                    string dir = Path.GetDirectoryName(CaptureFilePath);
+                    string dir = Path.GetDirectoryName(path);
                     if (!string.IsNullOrEmpty(dir))
                         Directory.CreateDirectory(dir);
                     // 예전 수동 이스케이프는 역슬래시·제어문자를 처리하지 않아 JSONL이 깨졌다 → 단일 StringBuilder에 표준 JSON 문자열 인코딩으로 조립
-                    var sb = new System.Text.StringBuilder(128);
+                    int cap = 128 + (req?.Length ?? 0) + (res?.Length ?? 0);
+                    var sb = new System.Text.StringBuilder(cap);
                     sb.Append("{\"ts\":"); AppendJsonString(sb, DateTime.UtcNow.ToString("O"));
                     sb.Append(",\"kind\":"); AppendJsonString(sb, kind);
                     sb.Append(",\"cmd\":"); AppendJsonString(sb, cmd);
                     sb.Append(",\"req\":"); AppendJsonString(sb, req);
                     sb.Append(",\"res\":"); AppendJsonString(sb, res);
                     sb.AppendLine("}");
-                    File.AppendAllText(CaptureFilePath, sb.ToString(), Util.Utf8NoBom);
+                    File.AppendAllText(path, sb.ToString(), Util.Utf8NoBom);
                 }
             }
             catch (Exception ex)
@@ -133,7 +137,7 @@ namespace PIURiseCustom
                 case NetCommand.getHighlightCurrency:
                     return "{\"GreenH\":0,\"PurpleH\":0,\"greenH\":0,\"purpleH\":0,\"green\":0,\"purple\":0,\"currency\":0}";
 
-                // 기록/로그 전송 계열은 전부 로컬 no-op
+                // 기록/로그 전송 및 온라인 전용 액션 계열은 전부 로컬 no-op
                 case NetCommand.setRankResult:
                 case NetCommand.playLog:
                 case NetCommand.setPlayerInfo:
@@ -149,6 +153,10 @@ namespace PIURiseCustom
                 case NetCommand.setBossClear:
                 case NetCommand.updateDailyQuestProgress:
                 case NetCommand.claimDailyQuestReward:
+                case NetCommand.trialDlcPlay:
+                case NetCommand.trialWorldMaxPlay:
+                case NetCommand.buyHighlight:
+                case NetCommand.tryampassConnect:
                     return "{}";
 
                 // 아직 실제 응답 형식을 모르는 명령: 빈 객체로 응답하되 처음 한 번만 경고해 다음 실기에서 눈에 띄게 한다
