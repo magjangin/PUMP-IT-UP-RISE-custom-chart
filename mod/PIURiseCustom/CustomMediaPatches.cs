@@ -41,6 +41,7 @@ namespace PIURiseCustom
 
         internal static void ClearStage()
         {
+            _pendingCustomPack = null;
             try { _bgaHandlers.Detach(); } catch { }
             try { _previewHandlers.Detach(); } catch { }
         }
@@ -96,7 +97,7 @@ namespace PIURiseCustom
             try
             {
                 var fi = new FileInfo(path);
-                if (!fi.Exists || fi.Length > AudioCacheMaxBytes)
+                if (!fi.Exists || fi.Length <= 0 || fi.Length > AudioCacheMaxBytes)
                     return;
                 if (FindAudioEntry(path, fi.Length, fi.LastWriteTimeUtc) != null)
                     return;
@@ -110,6 +111,8 @@ namespace PIURiseCustom
         private static Il2CppStructArray<byte> GetAudioIl2Cpp(string path, out string source)
         {
             var fi = new FileInfo(path);
+            if (!fi.Exists || fi.Length <= 0)
+                throw new InvalidDataException($"음원 파일이 없거나 비어 있습니다: {path}");
             long len = fi.Length;
             DateTime writeUtc = fi.LastWriteTimeUtc;
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -135,6 +138,8 @@ namespace PIURiseCustom
             }
             if (bytes == null || bytes.LongLength != len)
                 bytes = Util.ReadAllBytesShared(path); // 미리 읽기 실패, 또는 읽는 도중 파일이 바뀌어 길이가 다르면 다시 읽는다(v0.3.31)
+            if (bytes == null || bytes.Length == 0)
+                throw new InvalidDataException($"음원 파일 데이터가 비어 있습니다: {path}");
             double readMs = sw.Elapsed.TotalMilliseconds;
 
             sw.Restart();
