@@ -25,9 +25,11 @@ namespace PIURiseCustom
         {
             private static void Prefix(ref Note note, ref int grade)
             {
+                if (!SaveCustomConfig.AllPerfect || (uint)(grade - 1) > 2u)
+                    return;
                 try
                 {
-                    if (SaveCustomConfig.AllPerfect && note != null && grade >= 1 && grade <= 3)
+                    if (note != null)
                         grade = 0;
                 }
                 catch { }
@@ -475,7 +477,7 @@ namespace PIURiseCustom
         {
             private static void Postfix(MainStage __instance, ref bool __result)
             {
-                if (__result || __instance == null)
+                if (__result || __instance is null || __instance == null)
                     return;
 
                 try
