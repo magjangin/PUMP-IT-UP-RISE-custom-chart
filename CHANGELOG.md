@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0] - 2026-12-16
+
+### 마이너 버전 승격 · 버저닝 규칙 정립
+- 패치 번호가 50 이상을 넘으면 중간(마이너) 버전을 올리는 규칙(`0.3.x` → `0.4.0`)을 프로젝트 릴리스 규칙([AGENTS.md](AGENTS.md), [docs/handover/pipeline-and-release.md](docs/handover/pipeline-and-release.md))에 명문화하고 `v0.4.0`으로 승격했습니다.
+- `v0.3.85`~`v0.3.114` 30회 연속 전수 감사(BMS `ArrayPool`/witness/STOP 딜레이 블록, 차트 파서 LRU/빈 행 고속 경로, `SafePatcher`·`PIURiseSkeleton` 업데이트 내성 강화, 오프라인 비동기 캡처/WebSocket 차단, PNG Zero-Copy IDAT, 색상 Span 무할당 파싱 및 전 문서 동기화)를 포함한 정식 `0.4.0` 마일스톤 빌드입니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` + `H:\pump it up hwa\Mods\` 배포 및 `PIURiseSkeleton`).
+
 ## [0.3.114] - 2026-12-16
 
 ### 최종 문서 동기화 · 30회 연속 감사 마무리 (`AGENTS.md`, `README.md`, `docs/handover/*`, `PROGRESS.md`, 94차 감사)
