@@ -133,12 +133,13 @@ namespace PIURiseCustom
                         Mod.Log?.Warning($"[MainStation.GAMESTART] 템플릿 공식 곡을 찾지 못해 커스텀 곡({songID}) 우회를 적용할 수 없습니다");
                         return;
                     }
+                    int safeLevel = playLevel > 0 ? playLevel : 10;
                     __state = new GameStartState
                     {
                         OrigSongId = songID,
-                        OrigLevel = playLevel
+                        OrigLevel = safeLevel
                     };
-                    LastCustomSelectedLevel = playLevel > 0 ? playLevel : 10;
+                    LastCustomSelectedLevel = safeLevel;
                     songID = TemplateOfficialSongId;
                     playType = TemplateOfficialPlayType;
                     playLevel = TemplateOfficialLevel;
