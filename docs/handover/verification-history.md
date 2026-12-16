@@ -1,12 +1,15 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-16 (`v0.3.94`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-16 (`v0.3.104`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.94`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.3.104`)
+
+- **v0.3.95 ~ v0.3.104 (2026-12-16, 75차~84차 11~20차 심층 감사)**:
+  - BMS 분할 witness 최적화·`stackalloc` 타이밍 버퍼·경계 가드(`v0.3.95`), `BuildStep` 빈 행 고속 경로·`SongIdRegistry` 경로 가드(`v0.3.96`), 파일 캐시 예열 `ArrayPool`·세대 취소·헤더 Span 최적화(`v0.3.97`), `SafePatcher` 공유 ACF 읽기·`Channel.ALLTUNES` 검증(`v0.3.98`), 비동기 네트워크 캡처·중복 추적 상한(`v0.3.99`), 자켓 RGBA 버퍼 경계 검증·IL2CPP 리스트 용량 지정(`v0.3.100`), `Step`/BGA URL 가드·코루틴 탐색 격리(`v0.3.101`), 노트 흔들림 0진폭 생략·`Random.Shared`·오버레이 `NaN` 방어(`v0.3.102`), 설정 템플릿 1회 캐싱·PNG 인라인·순차 읽기(`v0.3.103`), 설계 근거(`rationale.md`) 및 문서 동기화(`v0.3.104`).
 
 - **v0.3.85 ~ v0.3.94 (2026-12-16, 65차~74차 10회 연속 전수 감사)**:
   - **v0.3.94 (74차)**: `AGENTS.md`·`README.md`·`pipeline-and-release.md`·`verification-history.md`·`PROGRESS.md` 전체 문서화 강화 및 최종 버전 동기화.
