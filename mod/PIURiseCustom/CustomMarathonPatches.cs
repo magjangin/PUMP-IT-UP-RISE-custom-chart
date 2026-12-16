@@ -209,6 +209,7 @@ namespace PIURiseCustom
                     Mod.Log?.Warning($"[Marathon] 다음 곡 {next.SongId}({next.Title})을 곡 표에서 찾지 못해 마라톤을 멈춥니다");
                     _playedIds.Clear();
                     _activeResultUI = null;
+                    _resultShownTime = -1f;
                     DestroyBanner();
                     return;
                 }
@@ -229,6 +230,7 @@ namespace PIURiseCustom
                 _playedIds.Clear();
                 _transitionTriggered = false;
                 _activeResultUI = null;
+                _resultShownTime = -1f;
                 DestroyBanner();
             }
         }
