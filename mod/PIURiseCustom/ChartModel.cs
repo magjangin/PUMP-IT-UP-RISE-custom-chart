@@ -113,10 +113,8 @@ namespace PIURiseCustom
 
             foreach (string rawLine in lines)
             {
-                if (rawLine == null) continue;
+                if (rawLine == null || rawLine.AsSpan().Trim().IsEmpty) continue;
                 string line = rawLine.Trim();
-                if (line.Length == 0)
-                    continue;
 
                 if (line[0] == ':')
                 {
@@ -196,9 +194,9 @@ namespace PIURiseCustom
             if (blocks.Count == 0)
                 throw new InvalidDataException("UCS 파일에 블록 데이터가 없습니다.");
 
-            // 첫 블록에만 사용자 공통 오프셋(extraOffsetMs) 적용
+            // 첫 블록에만 사용자 공통 오프셋(extraOffsetMs) 적용 (합산 결과도 상한 클램프)
             if (float.IsFinite(extraOffsetMs))
-                blocks[0].DelayMs += extraOffsetMs;
+                blocks[0].DelayMs = Math.Clamp(blocks[0].DelayMs + extraOffsetMs, -999999f, 999999f);
             var chart = new ParsedChart { LaneCount = laneCount, Blocks = blocks };
             if (capped)
                 chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 행 수가 상한 {MaxChartRows}행을 초과해 이후 행을 생략했습니다");
