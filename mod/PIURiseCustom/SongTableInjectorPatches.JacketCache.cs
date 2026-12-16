@@ -123,6 +123,10 @@ namespace PIURiseCustom
 
         private static Texture2D TextureFromDecoded(DecodedImage img)
         {
+            if (img == null || img.Rgba == null || img.Width <= 0 || img.Height <= 0 ||
+                img.Rgba.LongLength < (long)img.Width * img.Height * 4)
+                throw new InvalidDataException("디코딩된 RGBA 이미지 버퍼 크기가 올바르지 않습니다.");
+
             var tex = new Texture2D(img.Width, img.Height, TextureFormat.RGBA32, false);
             var handle = System.Runtime.InteropServices.GCHandle.Alloc(img.Rgba, System.Runtime.InteropServices.GCHandleType.Pinned);
             try
