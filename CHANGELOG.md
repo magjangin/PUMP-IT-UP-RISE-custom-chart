@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.103] - 2026-12-16
+
+### 설정 템플릿 캐싱 · PNG 인라인 · 순차 읽기 최적화 (`SaveCustomConfig.cs`, `PngDecoder.cs`, `Util.cs`, `CustomMarathonPatches.cs`, 83차 감사)
+- `SaveCustomConfig`에서 `DefaultTemplateMap`을 1회 파싱·캐싱해 `ReloadIfChanged` 핫리로드마다 기본 템플릿을 반복 파싱·`HashSet` 할당하지 않도록 최적화했습니다.
+- `PngDecoder`의 `Sample`·`ScaleTo8`에 `AggressiveInlining`을 적용하고 팔레트 인덱스 음수/상한 검사를 보강했습니다.
+- `Util.ReadAllBytesShared`에 `FileOptions.SequentialScan`을 지정해 순차 파일 읽기 효율을 높이고, `CustomMarathonPatches`를 `Random.Shared`로 전환했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.102] - 2026-12-16
 
 ### 노트 비주얼·오버레이 경계 방어 및 미세 최적화 (`NoteVisualPatches*.cs`, `InGameOverlayUI*.cs`, 82차 감사)
