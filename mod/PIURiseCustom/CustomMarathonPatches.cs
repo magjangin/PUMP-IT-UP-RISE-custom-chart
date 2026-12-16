@@ -17,7 +17,6 @@ namespace PIURiseCustom
     internal static class CustomMarathonPatches
     {
         private static readonly HashSet<string> _playedIds = new(StringComparer.OrdinalIgnoreCase);
-        private static readonly System.Random _rng = new();
 
         private static ResultUI _activeResultUI;
         private static float _resultShownTime = -1f;
@@ -79,7 +78,7 @@ namespace PIURiseCustom
             int seen = 0;
             foreach (var p in songs)
             {
-                if (p != null && !string.IsNullOrEmpty(p.SongId) && !_playedIds.Contains(p.SongId) && _rng.Next(++seen) == 0)
+                if (p != null && !string.IsNullOrEmpty(p.SongId) && !_playedIds.Contains(p.SongId) && System.Random.Shared.Next(++seen) == 0)
                     chosen = p;
             }
             return chosen;

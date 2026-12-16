@@ -65,7 +65,7 @@ namespace PIURiseCustom
         {
             if (string.IsNullOrEmpty(path))
                 throw new ArgumentException("파일 경로가 비어 있습니다.", nameof(path));
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.SequentialScan);
             long lenLong = fs.Length;
             if (lenLong == 0)
                 return Array.Empty<byte>();
@@ -100,7 +100,7 @@ namespace PIURiseCustom
             if (string.IsNullOrEmpty(path) || maxLines <= 0 || maxBytes <= 0)
                 return Array.Empty<string>();
 
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.SequentialScan);
             int toRead = (int)Math.Min(fs.Length, maxBytes);
             if (toRead <= 0)
                 return Array.Empty<string>();
