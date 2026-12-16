@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppPIUMobileStepDLL;
@@ -224,6 +225,7 @@ namespace PIURiseCustom
             return BuildStep(ChartModel.CreateEmpty(laneCount, bpm, durationSeconds), out _);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static uint PackedFor(char ch)
         {
             switch (ch)
@@ -286,17 +288,30 @@ namespace PIURiseCustom
 
                 var lineList = new Il2CppSystem.Collections.Generic.List<Il2CppReferenceArray<Note>>(rowCount);
 
+                string emptyRowPattern = new string('.', laneCount);
                 for (int ri = 0; ri < rowCount; ri++)
                 {
                     string rowStr = rows[ri];
                     int rowLen = rowStr?.Length ?? 0;
                     var noteArr = new Il2CppReferenceArray<Note>(laneCount);
-                    for (int c = 0; c < laneCount; c++)
+                    if (rowLen == 0 || (rowLen == laneCount && string.Equals(rowStr, emptyRowPattern, StringComparison.Ordinal)))
                     {
-                        // mExtra(+0x14)는 새 객체에서 이미 0이다. dw 한 번으로 mAttr·mVisualEffect·mBank_Param을 쓴다.
-                        var note = new Note();
-                        note.dw = PackedFor(c < rowLen ? rowStr[c] : '.');
-                        noteArr[c] = note;
+                        for (int c = 0; c < laneCount; c++)
+                        {
+                            var note = new Note();
+                            note.dw = DW_EMPTY;
+                            noteArr[c] = note;
+                        }
+                    }
+                    else
+                    {
+                        for (int c = 0; c < laneCount; c++)
+                        {
+                            // mExtra(+0x14)는 새 객체에서 이미 0이다. dw 한 번으로 mAttr·mVisualEffect·mBank_Param을 쓴다.
+                            var note = new Note();
+                            note.dw = PackedFor(c < rowLen ? rowStr[c] : '.');
+                            noteArr[c] = note;
+                        }
                     }
                     noteObjects += laneCount;
                     lineList.Add(noteArr);

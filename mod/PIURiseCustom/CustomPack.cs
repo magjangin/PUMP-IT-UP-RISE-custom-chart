@@ -45,7 +45,14 @@ namespace PIURiseCustom
     internal sealed class SongIdRegistry
     {
         private const int BaseId = 990000;
-        private static string FilePath => Path.Combine(SaveCustomConfig.ConfigDir, "song_ids.txt");
+        private static string FilePath
+        {
+            get
+            {
+                string dir = SaveCustomConfig.ConfigDir;
+                return string.IsNullOrEmpty(dir) ? string.Empty : Path.Combine(dir, "song_ids.txt");
+            }
+        }
 
         private readonly Dictionary<string, int> _byKey = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<int> _usedThisScan = new();
@@ -65,9 +72,10 @@ namespace PIURiseCustom
             var reg = new SongIdRegistry();
             try
             {
-                if (!File.Exists(FilePath))
+                string path = FilePath;
+                if (string.IsNullOrEmpty(path) || !File.Exists(path))
                     return reg;
-                foreach (string raw in Util.ReadAllLinesSmart(FilePath))
+                foreach (string raw in Util.ReadAllLinesSmart(path))
                 {
                     if (raw == null) continue;
                     string line = raw.Trim();
@@ -105,9 +113,11 @@ namespace PIURiseCustom
         public void SaveIfChanged()
         {
             if (!_changed) return;
+            string path = FilePath;
+            if (string.IsNullOrEmpty(path)) return;
             try
             {
-                string dir = Path.GetDirectoryName(FilePath);
+                string dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(dir))
                     Directory.CreateDirectory(dir);
                 var sb = new StringBuilder();
