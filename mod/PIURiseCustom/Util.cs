@@ -34,7 +34,6 @@ namespace PIURiseCustom
         // ===== 텍스트 인코딩 자동 판별 =====
         // UTF-8(BOM 유무) → 실패 시 CP949(EUC-KR) → Shift-JIS → Latin1 순으로 시도.
         // 한국어 info.txt·BMS 헤더가 EUC-KR로 저장돼도 제목/아티스트가 깨지지 않게 한다.
-        internal static readonly UTF8Encoding StrictUtf8 = new(false, true);
         internal static readonly UTF8Encoding Utf8NoBom = new(false, false);
         private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
         // 차트는 스레드 풀(CustomChartParsers.Prefetch)에서도 디코딩한다. 예전 "bool 플래그 → 등록" 방식은 한 스레드가 플래그만 세우고
@@ -105,49 +104,49 @@ namespace PIURiseCustom
             int toRead = (int)Math.Min(fs.Length, maxBytes);
             if (toRead <= 0)
                 return Array.Empty<string>();
-            byte[] buf = new byte[toRead];
-            int read = 0;
-            while (read < toRead)
+            byte[] buf = ArrayPool<byte>.Shared.Rent(toRead);
+            try
             {
-                int n = fs.Read(buf, read, toRead - read);
-                if (n <= 0) break;
-                read += n;
-            }
-            if (read != buf.Length)
-                Array.Resize(ref buf, read);
-
-            // 파일 끝이 아닌 중간에서 잘렸다면 UTF-16은 짝수 바이트 경계로, 그 외는 마지막 개행(없으면 UTF-8 경계)까지만 취해 문자 절단을 막는다
-            if (fs.Length > read && read > 0)
-            {
-                bool isUtf16 = read >= 2 && ((buf[0] == 0xFF && buf[1] == 0xFE) || (buf[0] == 0xFE && buf[1] == 0xFF));
-                if (isUtf16)
+                int read = 0;
+                while (read < toRead)
                 {
-                    if ((read & 1) != 0)
-                        Array.Resize(ref buf, read - 1);
+                    int n = fs.Read(buf, read, toRead - read);
+                    if (n <= 0) break;
+                    read += n;
                 }
-                else
+
+                // 파일 끝이 아닌 중간에서 잘렸다면 UTF-16은 짝수 바이트 경계로, 그 외는 마지막 개행(없으면 UTF-8 경계)까지만 취해 문자 절단을 막는다
+                int sliceLen = read;
+                if (fs.Length > read && read > 0)
                 {
-                    int cut = Array.LastIndexOf(buf, (byte)'\n');
-                    if (cut <= 0) cut = Array.LastIndexOf(buf, (byte)'\r');
-                    if (cut > 0)
+                    bool isUtf16 = read >= 2 && ((buf[0] == 0xFF && buf[1] == 0xFE) || (buf[0] == 0xFE && buf[1] == 0xFF));
+                    if (isUtf16)
                     {
-                        Array.Resize(ref buf, cut);
+                        if ((read & 1) != 0)
+                            sliceLen = read - 1;
                     }
                     else
                     {
-                        int safeLen = TrimIncompleteUtf8Tail(buf, read);
-                        if (safeLen != read)
-                            Array.Resize(ref buf, safeLen);
+                        int cut = Array.LastIndexOf(buf, (byte)'\n', read - 1, read);
+                        if (cut <= 0) cut = Array.LastIndexOf(buf, (byte)'\r', read - 1, read);
+                        if (cut > 0)
+                            sliceLen = cut;
+                        else
+                            sliceLen = TrimIncompleteUtf8Tail(buf, read);
                     }
                 }
-            }
 
-            string[] lines = SplitLines(DecodeSmart(buf));
-            if (lines.Length <= maxLines)
-                return lines;
-            var trimmed = new string[maxLines];
-            Array.Copy(lines, trimmed, maxLines);
-            return trimmed;
+                string[] lines = SplitLines(DecodeSmart(buf.AsSpan(0, sliceLen)));
+                if (lines.Length <= maxLines)
+                    return lines;
+                var trimmed = new string[maxLines];
+                Array.Copy(lines, trimmed, maxLines);
+                return trimmed;
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buf);
+            }
         }
 
         private static int TrimIncompleteUtf8Tail(byte[] buf, int len)
@@ -168,16 +167,19 @@ namespace PIURiseCustom
             return have < expected ? leadIdx : len;
         }
 
-        public static string DecodeSmart(byte[] bytes)
+        public static string DecodeSmart(byte[] bytes) =>
+            bytes == null || bytes.Length == 0 ? string.Empty : DecodeSmart(bytes.AsSpan());
+
+        public static string DecodeSmart(ReadOnlySpan<byte> bytes)
         {
-            if (bytes == null || bytes.Length == 0)
+            if (bytes.IsEmpty)
                 return string.Empty;
             if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-                return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+                return Encoding.UTF8.GetString(bytes.Slice(3));
             if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
-                return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
+                return Encoding.Unicode.GetString(bytes.Slice(2));
             if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
-                return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
+                return Encoding.BigEndianUnicode.GetString(bytes.Slice(2));
 
             if (TryDecodeUtf8Strict(bytes, out string utf8)) return utf8;
 
@@ -192,9 +194,9 @@ namespace PIURiseCustom
         /// UTF-8이 아님을 알아내, EUC-KR/Shift-JIS info.txt·BMS가 많은 팩은 부팅 스캔에서 파일마다 예외 1~2회를 치렀다.
         /// Utf8.ToUtf16(replaceInvalidSequences: false)은 같은 규칙(잘못된 바이트·과잉 표현·서로게이트 거부)으로 상태 코드만 돌려준다.
         /// </summary>
-        internal static bool TryDecodeUtf8Strict(byte[] bytes, out string result)
+        internal static bool TryDecodeUtf8Strict(ReadOnlySpan<byte> bytes, out string result)
         {
-            if (bytes == null || bytes.Length == 0)
+            if (bytes.IsEmpty)
             {
                 result = string.Empty;
                 return true;
@@ -218,7 +220,7 @@ namespace PIURiseCustom
             return false;
         }
 
-        private static bool TryDecodeCodePage(byte[] bytes, Lazy<Encoding> lazyEnc, out string result)
+        private static bool TryDecodeCodePage(ReadOnlySpan<byte> bytes, Lazy<Encoding> lazyEnc, out string result)
         {
             try
             {

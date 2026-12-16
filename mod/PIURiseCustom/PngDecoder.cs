@@ -49,10 +49,13 @@ namespace PIURiseCustom
             byte[] palette = null;   // RGB 트리플
             byte[] paletteAlpha = null;
             int keyR = -1, keyG = -1, keyB = -1; // tRNS 색 키(색 형식 0/2), 원래 비트 깊이 기준 값
-            // 압축 IDAT 합계는 파일 크기를 넘지 않는다 → 처음부터 그만큼 잡아 두 배씩 늘리며 복사하는 재할당(큰 PNG에서 LOH 여러 번)을 없앤다(v0.3.31)
-            using var idat = new MemoryStream((int)Math.Min(data.Length, MaxIdatBytes));
+            // 단일 IDAT PNG는 원본 data 슬라이스를 복사 없이(Zero-Copy) ZLibStream에 넘기고, 2번째 IDAT를 만날 때만 MemoryStream을 지연 생성한다
+            MemoryStream multiIdat = null;
+            int singleIdatOffset = -1, singleIdatLen = 0;
             long idatBytes = 0;
 
+            try
+            {
             int pos = 8;
             bool sawIhdr = false, sawEnd = false;
             while (pos + 8 <= data.Length)
@@ -75,10 +78,11 @@ namespace PIURiseCustom
                         sawIhdr = true;
                         break;
                     case 0x504C5445: // PLTE
-                        if (len == 0 || len > 768 || (len % 3) != 0) return null;
+                        if (!sawIhdr || len == 0 || len > 768 || (len % 3) != 0) return null;
                         palette = data.AsSpan(body, len).ToArray();
                         break;
                     case 0x74524E53: // tRNS
+                        if (!sawIhdr) return null;
                         if (colorType == 3)
                         {
                             if (len > 256) return null;
@@ -101,9 +105,24 @@ namespace PIURiseCustom
                         }
                         break;
                     case 0x49444154: // IDAT
+                        if (!sawIhdr) return null;
+                        if (len == 0) break;
                         idatBytes += len;
                         if (idatBytes > MaxIdatBytes) return null;
-                        idat.Write(data, body, len);
+                        if (singleIdatOffset < 0 && multiIdat == null)
+                        {
+                            singleIdatOffset = body;
+                            singleIdatLen = len;
+                        }
+                        else
+                        {
+                            if (multiIdat == null)
+                            {
+                                multiIdat = new MemoryStream((int)Math.Min(data.Length, MaxIdatBytes));
+                                multiIdat.Write(data, singleIdatOffset, singleIdatLen);
+                            }
+                            multiIdat.Write(data, body, len);
+                        }
                         break;
                     case 0x49454E44: // IEND
                         sawEnd = true;
@@ -113,7 +132,7 @@ namespace PIURiseCustom
                 pos = body + len + 4; // CRC는 검사하지 않는다(깨진 데이터는 inflate·길이 검사에서 걸린다)
             }
 
-            if (!sawIhdr || idat.Length == 0 || width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension)
+            if (!sawIhdr || idatBytes == 0 || width <= 0 || height <= 0 || width > MaxDimension || height > MaxDimension)
                 return null;
             if ((long)width * height > MaxPixels)
                 return null;
@@ -150,8 +169,12 @@ namespace PIURiseCustom
             byte[] raw = ArrayPool<byte>.Shared.Rent(rawLenInt);
             try
             {
-                idat.Position = 0;
-                using (var z = new ZLibStream(idat, CompressionMode.Decompress))
+                using Stream idatStream = multiIdat != null
+                    ? multiIdat
+                    : new MemoryStream(data, singleIdatOffset, singleIdatLen, writable: false);
+                multiIdat = null; // idatStream이 소유권 인수
+                idatStream.Position = 0;
+                using (var z = new ZLibStream(idatStream, CompressionMode.Decompress))
                 {
                     int read = 0;
                     while (read < rawLenInt)
@@ -294,6 +317,11 @@ namespace PIURiseCustom
             finally
             {
                 ArrayPool<byte>.Shared.Return(raw);
+            }
+            }
+            finally
+            {
+                multiIdat?.Dispose();
             }
         }
 
