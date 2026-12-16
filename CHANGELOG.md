@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.107] - 2026-12-16
+
+### 사전 JIT 최적화 · 종료 정리 (`SafePatcher.cs`, `Mod.cs`, 87차 감사)
+- `SafePatcher.WalkJittable`에서 `type.IsEnum` 열거형 타입을 조기 제외해 불필요한 리플렉션 순회를 생략했습니다.
+- `Mod.OnApplicationQuit`에서 `ClearAllStageSubsystems()`를 호출해 게임 종료 시 이벤트 핸들러·오버레이 리소스를 깔끔하게 정리하도록 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.106] - 2026-12-16
 
 ### 팩 스캐너 가드 · BuildStep 멀티블록 할당 정리 (`CustomPackManager.cs`, `CustomChartParsers.cs`, 86차 감사)
