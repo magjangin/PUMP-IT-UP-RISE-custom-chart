@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.87] - 2026-12-16
+
+### 업데이트 내성 · 안전성 (`SafePatcher.cs`, `Mod.cs`, 67차 감사)
+- `SafePatcher.PrecompileHelperType`의 `WalkJittable` 호출을 `try/catch`로 격리해, 게임 업데이트로 interop 타입 자체가 삭제되어 `GetMethods`/`GetNestedTypes`가 `TypeLoadException`을 던져도 나머지 도우미 사전 JIT 점검이 중단되지 않도록 강화했습니다.
+- `SafePatcher.DescribeRoot`가 중첩 예외의 근본 원인 메시지까지 함께 출력하도록 개선하고, `TryGetFileSize`·`TryReadSteamBuildId`에 `GameRootDirectory` null/빈 문자열 가드를 추가했습니다.
+- `Mod.cs`의 `PUMPPlayer_JudgeStep_PostProcess_Patch`를 단일 부호 없는 범위 검사(`(uint)j < (uint)Length`)로 통일하고, 부팅·씬 전환·열거형 검증 로깅을 모두 `Log?.` null-safe 호출로 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.86] - 2026-12-16
 
 ### 파서 캐시 · 스캔 병목 · 스레드 안전성 (`CustomChartParsers.cs`, `CustomPack.cs`, `CustomPackManager*.cs`, 66차 감사)

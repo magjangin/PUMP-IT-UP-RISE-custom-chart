@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.3.86";
+        public const string Version = "0.3.87";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -32,11 +32,11 @@ namespace PIURiseCustom
             CustomPackManager.EnsureSampleFoldersAndScan();
             // 자켓 PNG를 패치 적용(약 1초) 동안 스레드 풀에서 미리 푼다 — 선곡 리스트가 처음 그려질 때 메인 스레드 디코딩 제거(v0.3.12)
             try { SongTableInjectorPatches.PrefetchCatalogJackets(); }
-            catch (System.Exception ex) { Log.Warning($"[CustomJacket] 자켓 미리 디코딩 시작 실패(기존 방식으로 동작): {ex.Message}"); }
+            catch (System.Exception ex) { Log?.Warning($"[CustomJacket] 자켓 미리 디코딩 시작 실패(기존 방식으로 동작): {ex.Message}"); }
 
             SafePatcher.ApplyAll(HarmonyInstance);
 
-            Log.Msg($"PIURiseCustom v{Version} loaded | Offline={SaveCustomConfig.OfflineMode} | Custom={SaveCustomConfig.CustomEnabled} | Root={ModConfig.ResolvedCustomRoot} | Songs={CustomPackManager.CatalogSongs.Count} | Patches={SafePatcher.AppliedCount} (실패 {SafePatcher.FailedPatches.Count}, 노트 비주얼 훅은 MainStage.Start 때 필요 시 부착)");
+            Log?.Msg($"PIURiseCustom v{Version} loaded | Offline={SaveCustomConfig.OfflineMode} | Custom={SaveCustomConfig.CustomEnabled} | Root={ModConfig.ResolvedCustomRoot} | Songs={CustomPackManager.CatalogSongs.Count} | Patches={SafePatcher.AppliedCount} (실패 {SafePatcher.FailedPatches.Count}, 노트 비주얼 훅은 MainStage.Start 때 필요 시 부착)");
         }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -44,7 +44,7 @@ namespace PIURiseCustom
             ClearAllStageSubsystems();
             // 매 프레임 예외 경고는 씬마다 1회씩 다시 허용한다 — 첫 씬의 일시적 예외 하나로 이후 씬의 새 오류가 영영 묻히지 않게(v0.3.26)
             _overlayTickFailed = _marathonTickFailed = false;
-            Log.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
+            Log?.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
         }
 
         internal static void ClearAllStageSubsystems()
@@ -138,16 +138,16 @@ namespace PIURiseCustom
                 }
                 if (mismatches.Count > 0)
                 {
-                    Log.Warning($"[Build] {enumType.Name} 열거형 순서가 검증 빌드와 다릅니다: {string.Join(", ", mismatches)} — {impact}(docs/hooks.md §5)");
+                    Log?.Warning($"[Build] {enumType.Name} 열거형 순서가 검증 빌드와 다릅니다: {string.Join(", ", mismatches)} — {impact}(docs/hooks.md §5)");
                     return;
                 }
                 int count = System.Enum.GetNames(enumType).Length;
                 if (count != verifiedNameCount)
-                    Log.Msg($"[Build] {enumType.Name} 열거형 이름 수가 검증 빌드와 다릅니다({verifiedNameCount} → {count}, 대조한 0~{expected.Length - 1} 순서는 같음) — 새 값은 docs/hooks.md §5 점검");
+                    Log?.Msg($"[Build] {enumType.Name} 열거형 이름 수가 검증 빌드와 다릅니다({verifiedNameCount} → {count}, 대조한 0~{expected.Length - 1} 순서는 같음) — 새 값은 docs/hooks.md §5 점검");
             }
             catch (System.Exception ex)
             {
-                Log.Warning($"[Build] {enumType.Name} 열거형 점검 실패(무시): {ex.GetType().Name}: {ex.Message}");
+                Log?.Warning($"[Build] {enumType.Name} 열거형 점검 실패(무시): {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -192,7 +192,7 @@ namespace PIURiseCustom
         private static void Postfix(JUDGE __1)
         {
             int j = (int)__1;
-            if (j >= 0 && j < Mod.JudgeCounts.Length) Mod.JudgeCounts[j]++;
+            if ((uint)j < (uint)Mod.JudgeCounts.Length) Mod.JudgeCounts[j]++;
         }
     }
 
