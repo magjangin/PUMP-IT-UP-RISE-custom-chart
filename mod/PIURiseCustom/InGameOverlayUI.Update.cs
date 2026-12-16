@@ -58,10 +58,14 @@ namespace PIURiseCustom
                         }
                         else
                         {
-                            Color c = _ticks[i].BaseColor;
-                            float a = 1f - age / 2.5f;
-                            c.a = a < 0f ? 0f : a;
-                            img.color = c;
+                            float a = Math.Clamp(1f - age / 2.5f, 0f, 1f);
+                            if (MathF.Abs(a - _ticks[i].LastAlpha) > 0.004f)
+                            {
+                                Color c = _ticks[i].BaseColor;
+                                c.a = a;
+                                img.color = c;
+                                _ticks[i].LastAlpha = a;
+                            }
                         }
                     }
                 }

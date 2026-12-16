@@ -46,7 +46,7 @@ namespace PIURiseCustom
         // 관리 비교만 한다(v0.3.15). 파괴된 렌더러면 color 접근이 예외를 내고 ApplyVisuals의 try가 그 노트만 건너뛴다.
         private static void SetSpriteAlphaIfChanged(SpriteRenderer sr, float alpha)
         {
-            if (sr is null) return;
+            if (sr is null || !float.IsFinite(alpha)) return;
             Color c = sr.color;
             if (MathF.Abs(c.a - alpha) <= 0.002f) return;
             c.a = alpha;
