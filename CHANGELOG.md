@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.85] - 2026-12-16
+
+### BMS 파서 개선 · 병목 해결 · 구조 정리 (`ChartModel.Bms.cs`, `ChartModel.BmsHelpers.cs`, 65차 감사)
+- 비변속 곡 단일 블록 유지, 유효 BPM 변경 필터링(`FilterEffectiveBpmChanges`), `STOP(09)` 딜레이 블록 지원 및 대형 파일 `partial` 분할 리팩터링을 포함해 정식 릴리즈에 반영했습니다.
+- `ChartModel.Bms.cs`의 그리드 버퍼를 `ArrayPool<char>.Shared` 대여/반환으로 전환해 대형 BMS 파싱 시 LOH(85KB+) 할당 및 Gen2 GC 병목을 제거했습니다.
+- `STOP(09)` 지연 계산 시 매 정지마다 `bpmEvents`를 처음부터 순회하던 `O(S * B)` 루프를 정렬 리스트 투포인터 `O(S + B)`로 최적화하고, 누적 `blockDelay`에 `double.IsFinite` 및 `±999999ms` 상한 가드를 추가했습니다.
+- `ReportIgnoredChannels`의 `IgnoredStop` 경고 문구를 실제 동작(미정의 `#STOPxx` 토큰 누락)에 맞게 교정했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.84] - 2026-12-10
 
 ### 안전성 · 문서 동기화 (`PIURiseSkeleton/Mod.cs`, `AGENTS.md`, `README.md`, 64차 감사)
