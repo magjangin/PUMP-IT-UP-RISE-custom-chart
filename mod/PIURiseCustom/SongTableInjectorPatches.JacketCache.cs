@@ -31,11 +31,12 @@ namespace PIURiseCustom
         /// <summary>부팅 때: 목록에 나올 커스텀 곡 자켓을 백그라운드에서 미리 푼다(메인 스레드 전용 호출).</summary>
         internal static void PrefetchCatalogJackets()
         {
-            if (ModConfig.CustomEnabled?.Value != true || ModConfig.BackgroundImageDecode?.Value != true)
+            var songs = CustomPackManager.CatalogSongs;
+            if (ModConfig.CustomEnabled?.Value != true || ModConfig.BackgroundImageDecode?.Value != true || songs == null || songs.Count == 0)
                 return;
             int started = 0;
-            foreach (var p in CustomPackManager.CatalogSongs)
-                if (PrefetchImage(p.JacketPath)) started++;
+            foreach (var p in songs)
+                if (p != null && PrefetchImage(p.JacketPath)) started++;
             if (started > 0)
                 Mod.Log?.Msg($"[CustomJacket] 자켓 {started}개 백그라운드 디코딩 시작 (대기 중 RGBA {_decodePendingBytes / 1024} KB, 상한 {JacketPrefetchBudgetBytes / (1024 * 1024)} MB)");
         }
@@ -157,9 +158,9 @@ namespace PIURiseCustom
             {
                 if (_jacketCache.TryGetValue(jacketPath, out var cached))
                 {
-                    if (cached != null && cached.texture != null)
+                    if (cached is not null && cached != null && cached.texture != null)
                         return cached;
-                    if (cached != null)
+                    if (cached is not null && cached != null)
                     {
                         try { UnityEngine.Object.Destroy(cached); } catch { }
                     }
