@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.98] - 2026-12-16
+
+### 업데이트 내성 · 공유 파일 읽기 (`SafePatcher.cs`, `Mod.cs`, 78차 감사)
+- `SafePatcher.TryReadSteamBuildId`가 `appmanifest_2756930.acf`를 `Util.ReadAllBytesShared` 공유 읽기로 열도록 변경해 Steam 클라이언트가 매니페스트를 갱신하는 중에도 잠금 충돌 없이 빌드 번호를 읽도록 보강했습니다.
+- `Mod.VerifyJudgeEnumLayout`에 `CommonEnums.Channel.ALLTUNES` 정의 검증을 추가해 게임 업데이트로 채널 enum이 변경될 경우 부팅 시 조기 경고하도록 강화했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.97] - 2026-12-16
 
 ### 파일 캐시 예열 풀링·취소 · 메타데이터 Span 최적화 (`CustomPackManager*.cs`, 77차 감사)
