@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.111] - 2026-12-16
+
+### 노트 비주얼·키뷰어 핫패스 인라인 최적화 (`NoteVisualPatches.Visuals.cs`, `InGameOverlayUI.Update.cs`, 91차 감사)
+- `NoteVisualPatches.Visuals.cs`의 `Clamp01`에 `AggressiveInlining`을 적용하고 `ApplyVisuals`의 `Sudden`/`Hidden`/`LaneCoverDebug` 설정을 지역 변수에 한 번만 읽어 재사용하도록 정리했습니다.
+- `InGameOverlayUI.Update.cs`의 매 프레임 키뷰어 입력 조회 `IsBtnDown`에 `AggressiveInlining`을 적용했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.110] - 2026-12-16
 
 ### 프리페치 선검사 · 게임플레이 훅 선행 필터 (`CustomMediaPatches.cs`, `GameplayOptionPatches.cs`, 90차 감사)
