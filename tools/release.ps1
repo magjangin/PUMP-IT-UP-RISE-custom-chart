@@ -76,13 +76,22 @@ if (-not (Test-Path $dll)) { Fail "빌드 산출물이 없습니다: $dll" }
 $fileVer = (Get-Item $dll).VersionInfo.FileVersion
 if (-not $fileVer -or -not $fileVer.StartsWith("$version.")) { Fail "산출 DLL 파일 버전($fileVer)이 Mod.cs 버전($version)과 다릅니다." }
 
-# 읽기 전용 스켈레톤도 같은 interop으로 경고 없이 빌드되는지 확인한다(v0.3.48, 감사 기록의 "양 프로젝트 빌드"를 게시 전에 강제)
+# 읽기 전용 스켈레톤도 같은 interop으로 경고 없이 빌드되고 파일 버전이 맞는지 확인한다(v0.3.48, v0.3.113 확장)
 $skeleton = "mod\PIURiseSkeleton\PIURiseSkeleton.csproj"
 if (Test-Path $skeleton) {
     $skArgs = @("build", $skeleton, "-c", "Release", "-warnaserror")
     if ($GamePath) { $skArgs += "-p:GamePath=$GamePath" }
     & dotnet @skArgs
     if ($LASTEXITCODE -ne 0) { Fail "PIURiseSkeleton 빌드 실패 (경고도 오류로 취급합니다)." }
+    $skDll = "mod\PIURiseSkeleton\bin\Release\PIURiseSkeleton.dll"
+    $skCs = Get-Content "mod\PIURiseSkeleton\Mod.cs" -Raw -Encoding UTF8
+    if ((Test-Path $skDll) -and ($skCs -match 'public const string Version = "([0-9]+\.[0-9]+\.[0-9]+)"')) {
+        $skExpected = $Matches[1]
+        $skFileVer = (Get-Item $skDll).VersionInfo.FileVersion
+        if (-not $skFileVer -or -not $skFileVer.StartsWith("$skExpected.")) {
+            Fail "PIURiseSkeleton 산출 DLL 파일 버전($skFileVer)이 Mod.cs 버전($skExpected)과 다릅니다."
+        }
+    }
 }
 
 # 3. 패키지 — GitHub 릴리즈 에셋은 zip으로 묶지 않고 DLL 파일 자체를 올린다 (2026-12-01 규칙, AGENTS.md 참고)
