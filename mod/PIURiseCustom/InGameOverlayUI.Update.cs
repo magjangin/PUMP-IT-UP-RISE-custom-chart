@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Il2Cpp;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppPIUMobileStepDLL;
@@ -222,6 +223,7 @@ namespace PIURiseCustom
 
         // gim은 호출부(UpdateOverlay)가 Unity 비교(!= null)로 한 번 확인한 객체다. 여기서는 관리 비교(is null)만 해
         // 레인·키 테이블마다 Unity op_Equality(IL2CPP 호출)를 반복하지 않는다(프레임당 최대 35회 → 0회, v0.3.14).
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsBtnDown(GameInputManager gim, GameInputManager.BTN_MEMBER[] tbl, int idx)
         {
             if (gim is null || tbl is null || (uint)idx >= (uint)tbl.Length)

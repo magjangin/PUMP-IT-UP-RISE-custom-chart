@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Il2Cpp;
 using MelonLoader.Utils;
@@ -53,6 +54,7 @@ namespace PIURiseCustom
             sr.color = c;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float Clamp01(float v) => v < 0f ? 0f : (v > 1f ? 1f : v);
 
         private static void ApplyVisuals(SpliteScript note, LongSpliteScript longNote)
@@ -63,11 +65,14 @@ namespace PIURiseCustom
             bool needSway = SaveCustomConfig.NoteSway;
             // longNote는 일반 노트일 때 우리가 넘기는 관리 null이다 → Unity 비교(IL2CPP 호출) 대신 관리 비교(노트마다·프레임마다 불리는 경로)
             bool needChaos = SaveCustomConfig.NoteSpeedChaos && longNote is null;
-            bool needCover = SaveCustomConfig.Sudden > 0.01f || SaveCustomConfig.Hidden > 0.01f;
+            float suddenPct = SaveCustomConfig.Sudden;
+            float hiddenPct = SaveCustomConfig.Hidden;
+            bool needCover = suddenPct > 0.01f || hiddenPct > 0.01f;
             bool needFade = SaveCustomConfig.FadeIn || SaveCustomConfig.FadeOut;
             bool needCustom = SaveCustomConfig.CustomNotes;
+            bool needDebug = SaveCustomConfig.LaneCoverDebug;
 
-            if (!needSway && !needChaos && !needCover && !needFade && !needCustom && !SaveCustomConfig.LaneCoverDebug)
+            if (!needSway && !needChaos && !needCover && !needFade && !needCustom && !needDebug)
                 return;
 
             try
@@ -76,7 +81,7 @@ namespace PIURiseCustom
                 if (needCustom)
                     ApplyCustomNoteSprite(note, noteSplit);
 
-                if (!needSway && !needChaos && !needCover && !needFade && !SaveCustomConfig.LaneCoverDebug)
+                if (!needSway && !needChaos && !needCover && !needFade && !needDebug)
                     return;
 
                 var playBase = note._playBase ?? GameplayOptionPatches.ActivePlayBase;
@@ -239,9 +244,9 @@ namespace PIURiseCustom
                         float softU = SaveCustomConfig.LaneCoverSoftness / laneHeightPx;
 
                         // Sudden (스폰쪽 가림: u > 1 - Sudden/100)
-                        if (SaveCustomConfig.Sudden > 0.01f)
+                        if (suddenPct > 0.01f)
                         {
-                            float suddenEdge = 1f - (SaveCustomConfig.Sudden / 100f);
+                            float suddenEdge = 1f - (suddenPct / 100f);
                             float aSudden = softU <= 0.0001f
                                 ? (u > suddenEdge ? 0f : 1f)
                                 : 1f - Clamp01((u - (suddenEdge - softU * 0.5f)) / softU);
@@ -249,9 +254,9 @@ namespace PIURiseCustom
                         }
 
                         // Hidden (판정선쪽 가림: u < Hidden/100)
-                        if (SaveCustomConfig.Hidden > 0.01f)
+                        if (hiddenPct > 0.01f)
                         {
-                            float hiddenEdge = SaveCustomConfig.Hidden / 100f;
+                            float hiddenEdge = hiddenPct / 100f;
                             float aHidden = softU <= 0.0001f
                                 ? (u < hiddenEdge ? 0f : 1f)
                                 : Clamp01((u - (hiddenEdge - softU * 0.5f)) / softU);
