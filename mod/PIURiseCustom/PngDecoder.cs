@@ -30,8 +30,10 @@ namespace PIURiseCustom
         private const long MaxPixels = 64L * 1024 * 1024; // RGBA 256MB 상한
         private const long MaxIdatBytes = 64L * 1024 * 1024; // 압축 IDAT 총합 상한(악성/손상 OOM 방어)
 
-        public static bool IsPng(byte[] data) =>
-            data != null && data.Length >= 8 &&
+        public static bool IsPng(byte[] data) => data != null && IsPng(data.AsSpan());
+
+        public static bool IsPng(ReadOnlySpan<byte> data) =>
+            data.Length >= 8 &&
             data[0] == 0x89 && data[1] == 0x50 && data[2] == 0x4E && data[3] == 0x47 &&
             data[4] == 0x0D && data[5] == 0x0A && data[6] == 0x1A && data[7] == 0x0A;
 

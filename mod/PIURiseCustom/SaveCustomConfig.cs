@@ -550,34 +550,50 @@ LaneCoverDebug=0
                 }
             }
 
-            // R,G,B 또는 R,G,B,A (0..255 또는 0..1)
-            string[] parts = s.Split(',');
-            if (parts.Length == 3 || parts.Length == 4)
+            // R,G,B 또는 R,G,B,A (0..255 또는 0..1) — ReadOnlySpan 쉼표 분할로 배열·문자열 할당 제거
+            ReadOnlySpan<char> span = s.AsSpan();
+            int c1 = span.IndexOf(',');
+            if (c1 >= 0)
             {
-                if (float.TryParse(parts[0].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) && float.IsFinite(cr) &&
-                    float.TryParse(parts[1].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) && float.IsFinite(cg) &&
-                    float.TryParse(parts[2].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) && float.IsFinite(cb))
+                ReadOnlySpan<char> rest1 = span.Slice(c1 + 1);
+                int c2Rel = rest1.IndexOf(',');
+                if (c2Rel >= 0)
                 {
-                    bool scale255 = cr > 1f || cg > 1f || cb > 1f;
-                    float ca;
-                    if (parts.Length == 4)
-                    {
-                        // 알파만 잘못된 값도 조용히 넘기지 않고 "해석할 수 없는 값"에 모은다(v0.3.44)
-                        if (!float.TryParse(parts[3].AsSpan().Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
-                            return Invalid(key, raw, fallback);
-                        if (ca > 1f) scale255 = true;
-                    }
-                    else
-                    {
-                        ca = scale255 ? 255f : 1f;
-                    }
+                    ReadOnlySpan<char> p0 = span.Slice(0, c1).Trim();
+                    ReadOnlySpan<char> p1 = rest1.Slice(0, c2Rel).Trim();
+                    ReadOnlySpan<char> rest2 = rest1.Slice(c2Rel + 1);
+                    int c3Rel = rest2.IndexOf(',');
+                    bool hasAlpha = c3Rel >= 0;
+                    ReadOnlySpan<char> p2 = (hasAlpha ? rest2.Slice(0, c3Rel) : rest2).Trim();
+                    ReadOnlySpan<char> p3 = hasAlpha ? rest2.Slice(c3Rel + 1).Trim() : ReadOnlySpan<char>.Empty;
+                    bool extraComma = hasAlpha && p3.IndexOf(',') >= 0;
 
-                    float div = scale255 ? 255f : 1f;
-                    return new Color(
-                        Math.Clamp(cr / div, 0f, 1f),
-                        Math.Clamp(cg / div, 0f, 1f),
-                        Math.Clamp(cb / div, 0f, 1f),
-                        Math.Clamp(ca / div, 0f, 1f));
+                    if (!extraComma &&
+                        float.TryParse(p0, NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) && float.IsFinite(cr) &&
+                        float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) && float.IsFinite(cg) &&
+                        float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) && float.IsFinite(cb))
+                    {
+                        bool scale255 = cr > 1f || cg > 1f || cb > 1f;
+                        float ca;
+                        if (hasAlpha)
+                        {
+                            // 알파만 잘못된 값도 조용히 넘기지 않고 "해석할 수 없는 값"에 모은다(v0.3.44)
+                            if (!float.TryParse(p3, NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
+                                return Invalid(key, raw, fallback);
+                            if (ca > 1f) scale255 = true;
+                        }
+                        else
+                        {
+                            ca = scale255 ? 255f : 1f;
+                        }
+
+                        float div = scale255 ? 255f : 1f;
+                        return new Color(
+                            Math.Clamp(cr / div, 0f, 1f),
+                            Math.Clamp(cg / div, 0f, 1f),
+                            Math.Clamp(cb / div, 0f, 1f),
+                            Math.Clamp(ca / div, 0f, 1f));
+                    }
                 }
             }
 
