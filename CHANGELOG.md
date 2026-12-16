@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.91] - 2026-12-16
+
+### 노트 비주얼 · 오버레이 UI 성능/안전성 (`NoteVisualPatches*.cs`, `InGameOverlayUI*.cs`, 71차 감사)
+- `NoteVisualPatches.cs`의 `CustomNotesDir`에 `GameRootDirectory` null 가드를 추가하고, `LoadSpriteFromPng`에 빈 파일 조기 반환 및 `Texture2D` 예외 해제 범위를 보강했습니다.
+- `NoteVisualPatches.Visuals.cs`의 `SetSpriteAlphaIfChanged`에 `float.IsFinite(alpha)` 가드를 추가해 투영 이상 시 `NaN` 알파 전파를 차단했습니다.
+- `InGameOverlayUI.Update.cs`의 판정바 틱 페이드에 `LastAlpha` 임계값(`0.004f`) 비교와 `Math.Clamp`를 적용해 고주사율 환경의 불필요한 `Image.color` IL2CPP 호출·UI 리빌드를 줄였습니다.
+- `InGameOverlayUI.cs`의 `EnsureSprites`·`CreateMaskSprite` GPU 텍스처 예외 해제 범위를 넓히고, `BuildCanvasIfNeeded` 실패 시 반쪽 캔버스를 즉시 정리(`DestroyCanvas`)하도록 보강했습니다.
+
+### 검증
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` 및 `PIURiseSkeleton`).
+
 ## [0.3.90] - 2026-12-16
 
 ### 미디어 안전성 · 게임플레이 가드 (`CustomMediaPatches*.cs`, `GameplayOptionPatches.cs`, 70차 감사)
