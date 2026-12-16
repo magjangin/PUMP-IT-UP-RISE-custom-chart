@@ -203,7 +203,7 @@ namespace PIURiseCustom
         // 두 사전 JIT 경로가 같은 순회 규칙(메서드 → 생성자 → 중첩 타입, skip 제외)을 쓰도록 한 곳에 모은다(v0.3.26, 중복 제거).
         private static void WalkJittable(Type type, HashSet<Type> skip, Action<Type, MethodBase> visit)
         {
-            if (type == null || type.ContainsGenericParameters || typeof(Delegate).IsAssignableFrom(type) || type.IsInterface)
+            if (type == null || type.IsEnum || type.ContainsGenericParameters || typeof(Delegate).IsAssignableFrom(type) || type.IsInterface)
                 return;
 
             foreach (var m in type.GetMethods(AllDeclared))
