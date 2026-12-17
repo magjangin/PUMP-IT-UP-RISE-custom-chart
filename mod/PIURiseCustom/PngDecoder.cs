@@ -207,12 +207,19 @@ namespace PIURiseCustom
                                 for (int i = 0; i < stride; i++)
                                     raw[cur + i] = (byte)(raw[cur + i] + raw[prev + i]);
                             break;
-                        case 3: // Average
-                            for (int i = 0; i < stride; i++)
+                        case 3: // Average (y==0 및 i<bpp 분기를 루프 밖으로 분리해 바이트당 분기 2회 제거)
+                            if (y == 0)
                             {
-                                int left = i >= bpp ? raw[cur + i - bpp] : 0;
-                                int up = y > 0 ? raw[prev + i] : 0;
-                                raw[cur + i] = (byte)(raw[cur + i] + ((left + up) >> 1));
+                                for (int i = bpp; i < stride; i++)
+                                    raw[cur + i] = (byte)(raw[cur + i] + (raw[cur + i - bpp] >> 1));
+                            }
+                            else
+                            {
+                                int headEnd = Math.Min(bpp, stride);
+                                for (int i = 0; i < headEnd; i++)
+                                    raw[cur + i] = (byte)(raw[cur + i] + (raw[prev + i] >> 1));
+                                for (int i = bpp; i < stride; i++)
+                                    raw[cur + i] = (byte)(raw[cur + i] + ((raw[cur + i - bpp] + raw[prev + i]) >> 1));
                             }
                             break;
                         case 4: // Paeth

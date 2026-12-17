@@ -221,6 +221,19 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void MixedThreeDigitExtBpmAndHexBpm_UseRespectiveTokenLengths()
+        {
+            // #WAV/#BPM/#STOP이 3자리여도 채널 03(16진 BPM)은 항상 2자리 토큰으로 해석되어야 한다
+            var chart = ParseBms("#BPM 120\n#WAV001 a.wav\n#BPM001 180\n#STOP001 96\n#00011:001\n#00103:96\n#00208:001\n#00309:001\n");
+            Assert.Equal(4, chart.Blocks.Count);
+            Assert.Equal(120f, chart.Blocks[0].Bpm);
+            Assert.Equal(150f, chart.Blocks[1].Bpm); // 0x96 = 150
+            Assert.Equal(180f, chart.Blocks[2].Bpm);
+            Assert.Equal(180f, chart.Blocks[3].Bpm);
+            Assert.True(chart.Blocks[3].DelayMs > 0f);
+        }
+
+        [Fact]
         public void TabSeparatedHeaders_AreAccepted()
         {
             var rows = AllRows(ParseBms("#BPM\t120\n#WAV01\tholdstart.wav\n#WAV02\tholdend.wav\n#00011:0102\n"));

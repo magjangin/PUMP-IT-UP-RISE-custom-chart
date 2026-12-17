@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### 풀코스 4회차 — 리소스 누수·부팅 스캔 방어·PNG 필터 최적화 및 단위 테스트 보강 (`SongTableInjectorPatches.JacketCache.cs`, `CustomMediaPatches.cs`, `CustomPackManager.Metadata.cs`, `PngDecoder.cs`, `tests/`)
+- `SongTableInjectorPatches.TextureFromDecoded`에서 `tex.Apply(false, false)`까지 `try/catch`로 감싸 업로드·적용 실패 시 생성한 네이티브 `Texture2D`가 누수되지 않도록 보강했습니다.
+- `CustomMediaPatches.PrefetchAudio`의 백그라운드 `Task.Run` 내부 예외를 잡아 캐시 축출 시 미관찰 작업 예외(`UnobservedTaskException`)가 남지 않도록 정리했습니다.
+- `CustomPackManager.TryReadImageDimensions`의 JPEG 마커 스캔에 스텝·바이트 상한(`4096` 스텝 / `256 KB`)을 도입해 손상된 `.jpg` 파일이 부팅 스캔을 길게 지연시키는 경로를 차단했습니다.
+- `PngDecoder.Decode`의 Average(필터 3) 행 복원 루프에서 `y == 0`·`i < bpp` 경계 분기를 루프 밖으로 분리해 바이트당 분기 2회를 제거했습니다.
+- `tests/PIURiseCustom.Tests`에 PNG Average/Paeth 필터·RGB24 `tRNS` 색 키·BMS 3자리 `#BPM/#STOP`과 2자리 `03` 채널 혼용 회귀 테스트 3건을 추가했습니다(42 → 45개).
+
 ### 풀코스 3회차 — 오프라인·세이브 보호 내성 강화 및 마라톤/일시정지 엣지케이스 보강 (`OfflineStubPatches.cs`, `SafePatcher.cs`, `GameplayOptionPatches.cs`, `CustomMarathonPatches.cs`, `CustomChannelPatches.cs`)
 - `OfflineStubPatches.WriteVerbPrefixes`에 `upload`·`record`·`report`·`send`·`log`·`delete`·`remove` 접두사를 추가해, 향후 게임 업데이트로 신설되는 기록 전송 명령을 `[OnlineGuard]`가 자동으로 보류하도록 업데이트 내성을 보강했습니다. `AppendCapture`의 디렉터리 생성도 1회 캐싱해 반복 I/O를 줄였습니다.
 - `SafePatcher.ApplyAll`의 도우미 사전 JIT 점검이 `GameplayOptionPatches` 실패도 `[SaveGuard]` Error로 승격해 보고하도록 보강했습니다.

@@ -211,17 +211,29 @@ namespace PIURiseCustom
                     return width > 0 && height > 0;
                 }
 
-                // JPEG: FF D8 -> scan SOF0/SOF1/SOF2 markers
+                // JPEG: FF D8 -> scan SOF0/SOF1/SOF2 markers (손상 파일에서 수 MB 바이트 단위 스캔으로 부팅이 밀리지 않도록 상한을 둔다)
                 if (header[0] == 0xFF && header[1] == 0xD8)
                 {
+                    const int maxMarkerSteps = 4096;
+                    const long maxScanBytes = 256L * 1024;
+                    int steps = 0;
+                    long scanned = 0;
                     fs.Position = 2;
-                    while (fs.Position + 4 < fs.Length)
+                    while (fs.Position + 4 < fs.Length && ++steps <= maxMarkerSteps)
                     {
                         int b = fs.ReadByte();
                         if (b < 0) break;
-                        if (b != 0xFF) continue;
+                        if (b != 0xFF)
+                        {
+                            if (++scanned > maxScanBytes) break;
+                            continue;
+                        }
                         int marker = fs.ReadByte();
-                        while (marker == 0xFF) marker = fs.ReadByte();
+                        while (marker == 0xFF)
+                        {
+                            if (++scanned > maxScanBytes) { marker = -1; break; }
+                            marker = fs.ReadByte();
+                        }
                         if (marker < 0 || marker == 0xD9 || marker == 0xDA) break;
                         // 0x00(stuffed), 0x01(TEM), 0xD0..0xD8(RST/SOI)은 길이 필드가 없는 마커
                         if (marker == 0x00 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8))

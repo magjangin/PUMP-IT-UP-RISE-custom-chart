@@ -102,7 +102,11 @@ namespace PIURiseCustom
                 if (FindAudioEntry(path, fi.Length, fi.LastWriteTimeUtc) != null)
                     return;
                 var e = AddAudioEntry(path, fi.Length, fi.LastWriteTimeUtc);
-                e.Read = Task.Run(() => Util.ReadAllBytesShared(path)); // 다른 프로그램이 열어 둔 음원도 읽는다(v0.3.31)
+                e.Read = Task.Run(() =>
+                {
+                    try { return Util.ReadAllBytesShared(path); }
+                    catch { return null; }
+                }); // 다른 프로그램이 열어 둔 음원도 읽는다(v0.3.31). 캐시 축출 시 미관찰 예외(UnobservedTaskException) 방지
             }
             catch { }
         }

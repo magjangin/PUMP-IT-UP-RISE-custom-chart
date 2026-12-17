@@ -144,6 +144,50 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void AverageAndPaethFilters_AreReversed()
+        {
+            // 3×2 RGB24 (bpp=3):
+            // 0행 Average: px0=(10,20,30) → pred=0 → raw(10,20,30); px1=(15,25,35) → pred=(5,10,15) → raw(10,15,20); px2=(20,30,40) → pred=(7,12,17) → raw(13,18,23)
+            // 1행 Average: px0=(20,30,40) → pred=(5,10,15) → raw(15,20,25); px1=(30,40,50) → pred=((20+15)/2,(30+25)/2,(40+35)/2)=(17,27,37) → raw(13,13,13); px2=(40,50,60) → pred=((30+20)/2,(40+30)/2,(50+40)/2)=(25,35,45) → raw(15,15,15)
+            byte[] rawAvg =
+            {
+                3, 10, 20, 30,  10, 15, 20,  13, 18, 23,
+                3, 15, 20, 25,  13, 13, 13,  15, 15, 15
+            };
+            var img = PngDecoder.TryDecode(BuildPng(Ihdr(3, 2, 8, 2), rawAvg));
+            Assert.NotNull(img);
+            // 출력 0행 = PNG 1행, 출력 1행 = PNG 0행
+            Assert.Equal(new byte[]
+            {
+                20, 30, 40, 255,  30, 40, 50, 255,  40, 50, 60, 255,
+                10, 20, 30, 255,  15, 25, 35, 255,  20, 30, 40, 255
+            }, img.Rgba);
+
+            // 2×2 Gray8 Paeth: 0행 (10, 20) → raw(10, 10); 1행 (12, 22) → px0 pred=10 raw=2, px1 a=12 b=20 c=10 p=22 → pa=10 pb=2 pc=12 pred=20 raw=2
+            byte[] rawPaeth = { 4, 10, 10,  4, 2, 2 };
+            var pImg = PngDecoder.TryDecode(BuildPng(Ihdr(2, 2, 8, 0), rawPaeth));
+            Assert.NotNull(pImg);
+            Assert.Equal(new byte[]
+            {
+                12, 12, 12, 255,  22, 22, 22, 255,
+                10, 10, 10, 255,  20, 20, 20, 255
+            }, pImg.Rgba);
+        }
+
+        [Fact]
+        public void Rgb24_WithTrnsColorKey_MakesMatchingPixelTransparent()
+        {
+            byte[] raw = { 0, 1, 2, 3,  4, 5, 6 };
+            byte[] png = BuildPng(Ihdr(2, 1, 8, 2), raw, ms =>
+            {
+                Chunk(ms, "tRNS", new byte[] { 0, 1, 0, 2, 0, 3 });
+            });
+            var img = PngDecoder.TryDecode(png);
+            Assert.NotNull(img);
+            Assert.Equal(new byte[] { 1, 2, 3, 0,  4, 5, 6, 255 }, img.Rgba);
+        }
+
+        [Fact]
         public void PaletteWithoutPlte_FallsBack()
         {
             Assert.Null(PngDecoder.TryDecode(BuildPng(Ihdr(2, 1, 8, 3), new byte[] { 0, 0, 1 })));
