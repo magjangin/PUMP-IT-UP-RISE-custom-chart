@@ -8,6 +8,7 @@
 ## 설계 의도와 우회 사유 (Rationale)
 - 스켈레톤은 **읽기 전용 Postfix**만 건다.
 - 판정 관찰 지점으로 `JudgeNote`가 아니라 `JudgeStep_PostProcess`를 택한 이유: 판정 결과(JUDGE)가 확정된 뒤 집계하는 단일 지점이라 롱노트·라인 판정까지 한곳에서 잡힌다(의사코드 확인)
+- **순수 로직은 Il2Cpp 없는 파일에 둔다 (2026-12-17, 풀코스 1회차)**: `Util`을 `Util.cs`(Il2Cpp `Song`/`PlayerData` 헬퍼)와 `Util.Text.cs`(파일 읽기·인코딩 판별)로 나눴다. `tests/PIURiseCustom.Tests`는 interop DLL 없이 빌드돼야 하므로 `Util.Text.cs`·`ChartModel*.cs`·`PngDecoder.cs`를 소스 링크로 컴파일한다 — 이 파일들에 Il2Cpp/Unity/MelonLoader 참조를 넣으면 테스트 빌드가 깨진다. 게임 객체가 필요한 로직(`CustomChartParsers.BuildStep` 등)은 실기로만 검증한다.
 - 모드 배포는 `-p:Deploy=true`일 때만 Mods\로 복사 — 기본 빌드는 게임 폴더를 건드리지 않게 하려는 것
 - **패치 적용을 MelonLoader에 맡기지 않는 이유 (v0.3.1)**: 기본 `PatchAll`은 패치 클래스 하나가 실패하면(업데이트로 대상 메서드가 사라짐 등) 예외로 멈춰 뒤의 패치가 빠지거나 모드 초기화 자체가 실패한다. 그래서 `[assembly: HarmonyDontPatchAll]` + `SafePatcher.ApplyAll`이 `[HarmonyPatch]` 클래스마다 `CreateClassProcessor(t).Patch()`를 따로 try/catch로 적용한다. 실패한 패치 이름은 `[Patch] … 실패 N개: …` 로그로 남고 나머지 기능은 살아 있다
 - **IL2CPP Prefix 예외 = 원본 메서드 건너뜀**: Il2CppInterop 트램펄린은 패치 본문 예외를 삼키고 기본값을 반환한다. 즉 Prefix가 NRE를 내면 원본(`CacheSongTable`, `IngameSongInfoUI.OnShow`, `PlayBase.LoadStep` 등)도 실행되지 않는다. 그래서 게임 흐름의 관문에 걸린 Prefix는 전부 try/catch로 감싸고, `Song.ID` 같은 널 가능 접근은 `Util.SongId`/`Util.CurrentSongId`를 거친다

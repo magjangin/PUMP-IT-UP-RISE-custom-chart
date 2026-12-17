@@ -25,6 +25,9 @@ dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseCustom\PIU
 # 읽기 전용 스켈레톤 빌드 (Mods\에 PIURiseCustom과 동시 배치 금지)
 dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\PIURiseSkeleton.csproj" -c Release
 
+# 순수 로직 단위 테스트 (게임 interop 불필요 — 텍스트 디코딩·UCS/BMS 파서·PNG 디코더, release.ps1이 빌드 전에 자동 실행)
+dotnet test "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\tests\PIURiseCustom.Tests"
+
 # 릴리스 패키징·게시 (Mod.cs Version · CHANGELOG.md 동기화 후 main에서 실행; CI 불가)
 .\tools\release.ps1
 .\tools\release.ps1 -Publish
@@ -45,4 +48,5 @@ dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\P
 | 설계 의도·우회 사유 | [docs/handover/rationale.md](docs/handover/rationale.md) | `SafePatcher`, 사전 JIT, 마라톤·세이브, `MaxScore`, FMOD/PNG/BMS 최적화 |
 | 실패 사례 (Dead Ends) | [docs/handover/dead-ends.md](docs/handover/dead-ends.md) | PowerShell/REA 함정, 제네릭·`CancellationToken` 크래시, `DLCEntrys`·`MaxScore` 오진 |
 | 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.4.0 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
+| 단위 테스트 | [tests/PIURiseCustom.Tests](tests/PIURiseCustom.Tests) | `Util.Text.cs`·`ChartModel*.cs`·`PngDecoder.cs`를 링크해 xUnit으로 검사. 링크 파일에 Il2Cpp/Unity/MelonLoader 참조 추가 금지 |
 | 변경·진행 이력 | [CHANGELOG.md](CHANGELOG.md) / [PROGRESS.md](PROGRESS.md) | 버전별 변경 내역 및 세션별 진행 기록 |

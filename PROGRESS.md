@@ -83,6 +83,7 @@
 - [수정·빌드·릴리즈] 58. v0.3.95~v0.3.104 75차~84차 2단계 심층 감사·최적화·문서 동기화 (2026-12-16) — BMS witness 탐색·`BuildStep` 빈 행 고속 경로·예열 `ArrayPool`/세대 취소·공유 ACF/`Channel` 검증·비동기 캡처·RGBA 버퍼 검증·코루틴 탐색 격리·0진폭 생략·설정 템플릿 캐싱·`rationale.md` 보강. Release `-warnaserror` 경고 0/오류 0 및 10회 연속 릴리즈 게시 완료.
 - [수정·빌드·릴리즈] 59. v0.3.105~v0.3.114 85차~94차 3단계 최종 정밀 감사·인라인/무할당 최적화·문서 동기화 (2026-12-16) — UCS 오프셋 클램프·BMS/비주얼/키뷰어 `AggressiveInlining`·`SafePatcher` enum 생략·`Mod.OnApplicationQuit` 정리·오프라인 캐시 상한·자켓/판정 선행 필터·색상 Span 무할당 파싱·`ResolvedCustomRoot` 캐싱·`PIURiseSkeleton` 종료 요약(`v0.1.2`)·`release.ps1` 스켈레톤 DLL 버전 검증·전 문서 동기화 및 `H:\pump it up hwa\Mods\` 배포. 총 30회 연속(`v0.3.85`~`v0.3.114`) Release `-warnaserror` 경고 0/오류 0 및 GitHub 릴리즈 게시 완료.
 - [릴리즈·규칙] 60. v0.4.0 마이너 승격 및 버저닝 규칙 명문화 (2026-12-16) — 패치 번호 50 이상 시 마이너 버전 승격 규칙을 `AGENTS.md`·`pipeline-and-release.md`에 반영하고 `v0.4.0` 빌드·`Mods/` 배포·GitHub 릴리즈 게시 완료.
+- [수정·빌드·테스트] 61. 풀코스 1회차 (2026-12-17) — `Util.Text.cs` 분리 + `tests/PIURiseCustom.Tests` xUnit 42개(텍스트 디코딩·UCS/BMS 파서·PNG 디코더) + `release.ps1` 테스트 관문. ② 업데이트 내성·③ 병목: 이번 범위(Mod·SafePatcher·ModConfig·ChartModel·CustomChartParsers·PngDecoder·Util)에서 고칠 곳 없음(변경 없음). Release 빌드 경고 0/오류 0, 테스트 42/42
 
 ## 다음 세션 할 일
 4l. v0.3.41~v0.3.49 실기(부팅 외): `config.txt`에 `JudgmentBarSide=위` 같은 오타를 넣고 다음 곡에서 `[Config] 해석할 수 없는 값`에 모이고 판정바 위치가 그대로인지, `hwa/<앨범>/override/` 테스트 곡이 공식 곡을 덮어쓰지 않고 CUSTOM 탭 곡으로만 뜨는지, 무손실·산술 JPEG 자켓 폴더의 로딩 썸네일 선택
