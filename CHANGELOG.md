@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### 풀코스 3회차 — 오프라인·세이브 보호 내성 강화 및 마라톤/일시정지 엣지케이스 보강 (`OfflineStubPatches.cs`, `SafePatcher.cs`, `GameplayOptionPatches.cs`, `CustomMarathonPatches.cs`, `CustomChannelPatches.cs`)
+- `OfflineStubPatches.WriteVerbPrefixes`에 `upload`·`record`·`report`·`send`·`log`·`delete`·`remove` 접두사를 추가해, 향후 게임 업데이트로 신설되는 기록 전송 명령을 `[OnlineGuard]`가 자동으로 보류하도록 업데이트 내성을 보강했습니다. `AppendCapture`의 디렉터리 생성도 1회 캐싱해 반복 I/O를 줄였습니다.
+- `SafePatcher.ApplyAll`의 도우미 사전 JIT 점검이 `GameplayOptionPatches` 실패도 `[SaveGuard]` Error로 승격해 보고하도록 보강했습니다.
+- `GameplayOptionPatches.InGameUI_callMenu_AllowPause_Patch`의 `_showNoteEnd` 복구를 `Postfix`에서 `Finalizer`로 전환해 `callMenu` 예외 시에도 플래그가 영구 해제되지 않도록 보장했습니다.
+- `CustomMarathonPatches.StartNextMarathonSong`이 현재 `EInputType`과 더블 전용 팩(`SingleLevel == 0`)을 반영해 레벨을 선택하고, `DoReplay()` 직전에 마라톤 배너를 즉시 정리하도록 보강했습니다.
+- `CustomChannelPatches.GetCustomChannelSprite`에서 그림자 픽셀이 이미 그려진 전경 픽셀을 덮어쓰지 않도록 알파 가드를 추가했습니다.
+
 ### 풀코스 2회차 — 부팅 전용 설정 잠금 · 곡 ID 충돌 보호 (`SaveCustomConfig.cs`, `SongTableInjectorPatches.cs`, `ChartModelTests.cs`)
 - `SaveCustomConfig`의 부팅 전용 설정(`OfflineMode`·`CustomEnabled`·`UnlockAllDlc`) 잠금 기준을 `_loadedOnce`(첫 읽기 성공)에서 `_bootDone`(`InitAndLoad` 완료 `finally`)으로 전환해, 부팅 시 `config.txt` 잠금·생성 실패 뒤 다음 곡 핫리로드에서 오프라인 모드가 실행 중 해제되는 경로를 차단했습니다.
 - `SongTableInjectorPatches.InjectIntoTable`에 `IsForeignSongAt` 충돌 가드를 추가해, 향후 게임 업데이트로 동일 ID 공식 곡이 추가돼도 커스텀 곡이 기존 공식 곡을 조용히 덮어쓰지 않고 오류 로그로 안내하며 건너뛰도록 업데이트 내성을 보강했습니다.

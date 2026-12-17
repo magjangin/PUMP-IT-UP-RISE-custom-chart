@@ -98,10 +98,10 @@ namespace PIURiseCustom
                             {
                                 int x = px + dx;
                                 int y = py - dy;
-                                // 그림자
+                                // 그림자 (이미 그려진 전경 픽셀은 덮어쓰지 않음)
                                 int sx = x + 2;
                                 int sy = y - 2;
-                                if (sx >= 0 && sx < w && sy >= 0 && sy < h)
+                                if (sx >= 0 && sx < w && sy >= 0 && sy < h && pixels[sy * w + sx].a == 0)
                                     pixels[sy * w + sx] = shadow;
                                 if (x >= 0 && x < w && y >= 0 && y < h)
                                     pixels[y * w + x] = fg;
