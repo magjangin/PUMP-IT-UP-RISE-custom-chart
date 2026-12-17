@@ -29,7 +29,7 @@ namespace PIURiseCustom.Tests
             Assert.Equal(4, chart.Blocks[1].Beat); // 이전 블록에서 이어받음
             Assert.Equal(4, chart.Blocks[1].Split);
             Assert.Equal(3, chart.TotalRows);
-            Assert.Empty(chart.Logs.Where(l => l.Warn));
+            Assert.DoesNotContain(chart.Logs, l => l.Warn);
         }
 
         [Fact]
