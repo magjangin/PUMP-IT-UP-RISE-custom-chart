@@ -55,7 +55,7 @@
   - (참고: 2026-12-01부터 적용; v0.3.3~ 이전 릴리즈는 DLL·`CHANGELOG.md`·`README.md` zip이었음)
 - **릴리스 스크립트 (`tools/release.ps1`, 게임 설치 PC에서 실행, v0.3.5~)**:
   1. `Mod.cs`의 `Version`과 `CHANGELOG.md` 최상단 `## [버전]`을 같이 올려 `main`에 머지.
-  2. `.\tools\release.ps1` 실행 (버전 일치 확인 → 양 프로젝트 Release 빌드 `-warnaserror` 및 DLL 파일 버전 대조 → `dist\PIURiseCustom.dll` + SHA256 + 노트 초안 생성).
+  2. `.\tools\release.ps1` 실행 (버전 일치 확인 → 단위 테스트 `tests\PIURiseCustom.Tests`(2026-12-17~, 실패 시 중단) → 양 프로젝트 Release 빌드 `-warnaserror` 및 DLL 파일 버전 대조 → `dist\PIURiseCustom.dll` + SHA256 + 노트 초안 생성).
   3. `.\tools\release.ps1 -Publish` 실행 (`main`·깨끗한 트리·`origin/main` 일치 및 `gh` CLI 설치·인증 사전 확인 → 태그 푸시 → `gh release create`).
   - 같은 태그가 이미 있으면 중단한다.
   - `local` 원격이 있으면 `-Publish`가 `main`·태그도 함께 푸시한다.
