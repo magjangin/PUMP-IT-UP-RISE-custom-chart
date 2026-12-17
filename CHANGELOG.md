@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### 풀코스 2회차 — 부팅 전용 설정 잠금 · 곡 ID 충돌 보호 (`SaveCustomConfig.cs`, `SongTableInjectorPatches.cs`, `ChartModelTests.cs`)
+- `SaveCustomConfig`의 부팅 전용 설정(`OfflineMode`·`CustomEnabled`·`UnlockAllDlc`) 잠금 기준을 `_loadedOnce`(첫 읽기 성공)에서 `_bootDone`(`InitAndLoad` 완료 `finally`)으로 전환해, 부팅 시 `config.txt` 잠금·생성 실패 뒤 다음 곡 핫리로드에서 오프라인 모드가 실행 중 해제되는 경로를 차단했습니다.
+- `SongTableInjectorPatches.InjectIntoTable`에 `IsForeignSongAt` 충돌 가드를 추가해, 향후 게임 업데이트로 동일 ID 공식 곡이 추가돼도 커스텀 곡이 기존 공식 곡을 조용히 덮어쓰지 않고 오류 로그로 안내하며 건너뛰도록 업데이트 내성을 보강했습니다.
+- `ChartModelTests.cs`의 `xUnit2029` 경고를 `Assert.DoesNotContain`으로 정리했습니다.
+
 ### 풀코스 1회차 — 순수 로직 단위 테스트 도입 (`Util.Text.cs`, `tests/PIURiseCustom.Tests`, `tools/release.ps1`)
 - `Util.cs`의 파일 읽기·인코딩 판별(`ReadAllBytesShared`·`ReadAllLinesSmart`·`ReadFirstLinesSmart`·`DecodeSmart`·`SplitLines`)을 Il2Cpp 의존이 없는 `Util.Text.cs`로 분리했습니다(동작 변경 없음, `partial class`).
 - xUnit 테스트 프로젝트 `tests/PIURiseCustom.Tests`(42개)를 추가했습니다: UTF-8/UTF-16/CP949/Shift-JIS 판별·헤더 부분 읽기 경계, UCS 멀티블록·Double·헤더 오류/클램프, BMS 레인 매핑·Split 선택(4/12)·키음 이름 롱노트(2/3자리, 헤더 후치)·짝 없는 홀드·03/08 변속·STOP 지연·채널 02 마디 길이·미지원 채널 경고, PNG RGBA/팔레트+tRNS/필터/다중 IDAT/인터레이스·gAMA·손상 폴백.

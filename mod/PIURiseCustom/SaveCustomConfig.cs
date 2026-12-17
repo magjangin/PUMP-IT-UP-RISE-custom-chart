@@ -28,7 +28,11 @@ namespace PIURiseCustom
 
         private static DateTime _lastWriteUtc = DateTime.MinValue;
         private static long _lastLength = -1;
-        private static bool _loadedOnce;
+        // 부팅 로드(InitAndLoad)가 끝났는가. 부팅 전용 값(OfflineMode·CustomEnabled·UnlockAllDlc)의 "실행 중 변경 금지"는
+        // 읽기 성공 여부가 아니라 이 값으로 판정한다(풀코스 2회차). 예전엔 "첫 읽기 성공" 플래그로 판정해, 부팅 때 config.txt가 잠겨 있거나
+        // 만들지 못해 첫 읽기가 실패하면 그 플래그가 false로 남아, 다음 곡의 핫리로드가 OfflineMode=0을 실행 중에 그대로 적용했다
+        // (오프라인 토큰·커스텀 곡 목록이 부팅 때 정해진 채 온라인 통신이 열리는 경로). 이제 부팅 때 쓴 값(실패 시 기본값)을 끝까지 유지한다.
+        private static bool _bootDone;
 
         // ===== [기본 / 오프라인] =====
         public static bool OfflineMode { get; private set; } = true;
@@ -172,6 +176,18 @@ LaneCoverDebug=0
         }
 
         public static void InitAndLoad()
+        {
+            try
+            {
+                InitAndLoadCore();
+            }
+            finally
+            {
+                _bootDone = true;
+            }
+        }
+
+        private static void InitAndLoadCore()
         {
             try
             {
@@ -381,7 +397,6 @@ LaneCoverDebug=0
                 // 읽기에 성공한 뒤에만 수정 시각과 파일 크기를 기록한다(저장 중 잠긴 파일을 읽다 실패하면 다음 곡에서 다시 읽음)
                 _lastWriteUtc = writeUtc;
                 _lastLength = length;
-                _loadedOnce = true;
 
                 // 기존 ModConfig와 동기화
                 if (ModConfig.OfflineMode != null) ModConfig.OfflineMode.Value = OfflineMode;
@@ -446,7 +461,7 @@ LaneCoverDebug=0
 
         private static bool BootOnly(string key, bool requested, bool current)
         {
-            if (!_loadedOnce || requested == current)
+            if (!_bootDone || requested == current)
                 return requested;
             Mod.Log?.Warning($"[Config] {key}={(requested ? 1 : 0)} 변경은 게임을 다시 시작해야 적용됩니다(현재 {(current ? 1 : 0)} 유지)");
             return current;
