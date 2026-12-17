@@ -215,11 +215,12 @@ namespace PIURiseCustom
 
                 _transitionTriggered = true;
                 pd.Song = song;
-                int lv = next.SingleLevel > 0 ? next.SingleLevel : 10;
+                int lv = PickMarathonLevel(pd, next);
                 pd.SelectedLevel = lv;
                 SongTableInjectorPatches.LastCustomSelectedLevel = lv;
 
-                Mod.Log?.Msg($"[Marathon] 다음 곡 자동 진입: {next.Title} ({next.SongId})");
+                DestroyBanner();
+                Mod.Log?.Msg($"[Marathon] 다음 곡 자동 진입: {next.Title} ({next.SongId}, Lv.{lv})");
                 _activeResultUI.DoReplay();
                 _activeResultUI = null;
             }
@@ -232,6 +233,24 @@ namespace PIURiseCustom
                 _resultShownTime = -1f;
                 DestroyBanner();
             }
+        }
+
+        private static int PickMarathonLevel(PlayerData pd, CustomPack next)
+        {
+            bool preferDouble = false;
+            try
+            {
+                preferDouble = (int)pd.EInputType != 0;
+            }
+            catch { }
+
+            if (preferDouble && next.DoubleLevel > 0)
+                return next.DoubleLevel;
+            if (next.SingleLevel > 0)
+                return next.SingleLevel;
+            if (next.DoubleLevel > 0)
+                return next.DoubleLevel;
+            return 10;
         }
 
         private static void DestroyBanner()

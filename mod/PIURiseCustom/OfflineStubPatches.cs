@@ -17,6 +17,7 @@ namespace PIURiseCustom
     {
         private static bool IsOffline => SaveCustomConfig.OfflineMode;
         private static readonly object _captureLock = new();
+        private static bool _captureDirReady;
 
         private static void AppendCapture(string kind, string cmd, string req, string res)
         {
@@ -43,9 +44,13 @@ namespace PIURiseCustom
                     {
                         lock (_captureLock)
                         {
-                            string dir = Path.GetDirectoryName(path);
-                            if (!string.IsNullOrEmpty(dir))
-                                Directory.CreateDirectory(dir);
+                            if (!_captureDirReady)
+                            {
+                                string dir = Path.GetDirectoryName(path);
+                                if (!string.IsNullOrEmpty(dir))
+                                    Directory.CreateDirectory(dir);
+                                _captureDirReady = true;
+                            }
                             File.AppendAllText(path, line, Util.Utf8NoBom);
                         }
                     }
@@ -208,7 +213,7 @@ namespace PIURiseCustom
         // 업데이트 내성(v0.3.34): 게임 업데이트로 새 기록 전송 명령(예: setXxxResult)이 생기면 위 14종 목록에 없어 [OnlineGuard]를 지나쳤다.
         // 목록에 없는 명령도 이름이 쓰기 동사(set/add/update/claim/submit/save/post)로 시작하면 결과 전송으로 보고, 커스텀 곡·AutoPlay·AllPerfect일 때만 보류한다.
         // 공식 곡 일반 플레이에는 영향이 없다(ShouldWithholdResult가 false). 처음 만난 명령은 한 번 경고해 목록 갱신이 필요함을 알린다.
-        private static readonly string[] WriteVerbPrefixes = { "set", "add", "update", "claim", "submit", "save", "post" };
+        private static readonly string[] WriteVerbPrefixes = { "set", "add", "update", "claim", "submit", "save", "post", "upload", "record", "report", "send", "log", "delete", "remove" };
         private static readonly System.Collections.Generic.Dictionary<NetCommand, bool> _unknownWriteCache = new();
 
         private static bool IsUnknownWriteCommand(NetCommand cmd)

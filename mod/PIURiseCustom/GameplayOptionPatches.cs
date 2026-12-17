@@ -511,7 +511,7 @@ namespace PIURiseCustom
                 catch { }
             }
 
-            private static void Postfix(bool __state)
+            private static void Finalizer(bool __state)
             {
                 if (!__state)
                     return;

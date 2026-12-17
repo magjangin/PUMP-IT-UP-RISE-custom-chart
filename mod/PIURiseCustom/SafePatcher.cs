@@ -129,6 +129,7 @@ namespace PIURiseCustom
             // 한 도우미 타입 안의 모든 깨진 메서드를 한 번에 모아 보고하고, 정상 메서드는 계속 JIT한다(v0.3.21).
             var helperFailures = new List<string>();
             bool offlineHelperFailed = false;
+            bool saveGuardHelperFailed = false;
             var patchTypeSet = new HashSet<Type>(patchTypes);
             foreach (var type in allTypes)
             {
@@ -136,8 +137,13 @@ namespace PIURiseCustom
                     continue; // 중첩 타입은 바깥 타입에서 함께 처리, 패치 클래스는 위에서 처리
                 int before = helperFailures.Count;
                 PrecompileHelperType(type, patchTypeSet, helperFailures, ref preparedMethods);
-                if (helperFailures.Count > before && type == typeof(OfflineStubPatches))
-                    offlineHelperFailed = true;
+                if (helperFailures.Count > before)
+                {
+                    if (type == typeof(OfflineStubPatches))
+                        offlineHelperFailed = true;
+                    else if (type == typeof(GameplayOptionPatches))
+                        saveGuardHelperFailed = true;
+                }
             }
             sw.Stop();
 
@@ -153,6 +159,8 @@ namespace PIURiseCustom
                 else
                     Mod.Log?.Error("[OnlineGuard] 온라인 결과 보호 도우미가 게임 interop과 맞지 않습니다 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다.");
             }
+            if (saveGuardHelperFailed)
+                Mod.Log?.Error("[SaveGuard] 플레이 옵션·로컬 세이브 보호 도우미가 게임 interop과 맞지 않습니다 — 커스텀 곡·AutoPlay·AllPerfect 기록이 로컬 세이브/mainLog에 저장될 수 있습니다.");
         }
 
         private const BindingFlags AllDeclared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
