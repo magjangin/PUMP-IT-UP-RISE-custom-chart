@@ -174,6 +174,8 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 │  ├─ hooks.md               # 후킹 타깃, 전체 패치 목록, 업데이트 점검 절차
 │  ├─ offline_feasibility.md # 오프라인 스텁 설계 분석
 │  └─ handover/              # 환경·파이프라인·설계 의도·실패 사례·검증 이력 상세 문서
+├─ tests/
+│  └─ PIURiseCustom.Tests/   # 순수 로직 xUnit 테스트 (텍스트 디코딩·UCS/BMS 파서·PNG 디코더, 게임 없이 실행)
 ├─ tools/
 │  └─ release.ps1            # 빌드·SHA256·릴리즈 노트·GitHub 단일 DLL 릴리즈 게시 스크립트
 ├─ CHANGELOG.md              # 버전별 변경 사항

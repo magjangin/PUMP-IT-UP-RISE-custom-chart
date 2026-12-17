@@ -4,8 +4,9 @@
 
 .DESCRIPTION
   1) 버전 일치 확인: mod\PIURiseCustom\Mod.cs 의 Version == CHANGELOG.md 최상단 "## [버전]"
-  2) Release 빌드 (경고를 오류로 취급, 게임 폴더 배포 안 함) + 산출 DLL 파일 버전 == Mod.cs Version 확인 + PIURiseSkeleton 빌드 (v0.3.48)
-  3) dist\PIURiseCustom.dll (릴리즈 에셋은 zip이 아니라 DLL 자체, 2026-12-01 규칙) + SHA256 + 릴리즈 노트 초안(dist\release-notes-v<버전>.md)
+  2) 단위 테스트 tests\PIURiseCustom.Tests (순수 로직 회귀 검사, 2026-12-17)
+  3) Release 빌드 (경고를 오류로 취급, 게임 폴더 배포 안 함) + 산출 DLL 파일 버전 == Mod.cs Version 확인 + PIURiseSkeleton 빌드 (v0.3.48)
+  4) dist\PIURiseCustom.dll (릴리즈 에셋은 zip이 아니라 DLL 자체, 2026-12-01 규칙) + SHA256 + 릴리즈 노트 초안(dist\release-notes-v<버전>.md)
   -Publish: 위 + main 브랜치·깨끗한 작업 트리·origin/main과 같은지 확인 → 태그 v<버전> 푸시 → gh release create
 
 .EXAMPLE
@@ -64,7 +65,15 @@ if ($Publish) {
     if ($ghAuthExit -ne 0) { Fail "gh CLI 인증이 만료되었거나 로그인되어 있지 않습니다('gh auth login' 먼저 실행)." }
 }
 
-# 2. 빌드
+# 2. 단위 테스트 (풀코스 1회차, 2026-12-17) — 게임 interop 없이 도는 순수 로직(텍스트 디코딩·UCS/BMS 파서·PNG 디코더) 회귀 검사.
+#    실패하면 DLL을 만들기 전에 멈춘다. 테스트 프로젝트가 없는 옛 체크아웃은 건너뛴다.
+$tests = "tests\PIURiseCustom.Tests\PIURiseCustom.Tests.csproj"
+if (Test-Path $tests) {
+    & dotnet test $tests -c Release --nologo
+    if ($LASTEXITCODE -ne 0) { Fail "단위 테스트 실패 (dotnet test $tests)." }
+}
+
+# 3. 빌드
 $buildArgs = @("build", "mod\PIURiseCustom\PIURiseCustom.csproj", "-c", "Release", "-p:Deploy=false", "-warnaserror")
 if ($GamePath) { $buildArgs += "-p:GamePath=$GamePath" }
 & dotnet @buildArgs
@@ -94,7 +103,7 @@ if (Test-Path $skeleton) {
     }
 }
 
-# 3. 패키지 — GitHub 릴리즈 에셋은 zip으로 묶지 않고 DLL 파일 자체를 올린다 (2026-12-01 규칙, AGENTS.md 참고)
+# 4. 패키지 — GitHub 릴리즈 에셋은 zip으로 묶지 않고 DLL 파일 자체를 올린다 (2026-12-01 규칙, AGENTS.md 참고)
 New-Item -ItemType Directory -Force -Path "dist" | Out-Null
 $asset = "dist\PIURiseCustom.dll"
 Copy-Item $dll $asset -Force
@@ -134,7 +143,7 @@ if (-not $Publish) {
     exit 0
 }
 
-# 4. 게시
+# 5. 게시
 # Windows PowerShell 5.1은 Stop 모드에서 네이티브 명령의 stderr 출력(git push의 "To https://…" 같은 정상 진행 메시지)을
 # 오류로 바꿔 스크립트를 멈춘다(v0.3.5 첫 게시 때 태그만 올라가고 릴리즈 생성 전에 중단됨). 여기부터는 종료 코드로만 판정한다.
 $ErrorActionPreference = "Continue"
