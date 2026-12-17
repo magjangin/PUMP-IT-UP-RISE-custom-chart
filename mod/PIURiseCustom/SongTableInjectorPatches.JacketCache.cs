@@ -129,23 +129,26 @@ namespace PIURiseCustom
                 throw new InvalidDataException("디코딩된 RGBA 이미지 버퍼 크기가 올바르지 않습니다.");
 
             var tex = new Texture2D(img.Width, img.Height, TextureFormat.RGBA32, false);
-            var handle = System.Runtime.InteropServices.GCHandle.Alloc(img.Rgba, System.Runtime.InteropServices.GCHandleType.Pinned);
             try
             {
-                // Unity가 즉시 자기 버퍼로 복사하므로 고정은 이 호출 동안만 필요하다(Il2Cpp 배열을 따로 만들지 않는다)
-                tex.LoadRawTextureData(handle.AddrOfPinnedObject(), img.Rgba.Length);
+                var handle = System.Runtime.InteropServices.GCHandle.Alloc(img.Rgba, System.Runtime.InteropServices.GCHandleType.Pinned);
+                try
+                {
+                    // Unity가 즉시 자기 버퍼로 복사하므로 고정은 이 호출 동안만 필요하다(Il2Cpp 배열을 따로 만들지 않는다)
+                    tex.LoadRawTextureData(handle.AddrOfPinnedObject(), img.Rgba.Length);
+                }
+                finally
+                {
+                    handle.Free();
+                }
+                tex.Apply(false, false); // LoadImage(…, markNonReadable: false)와 같게 읽기 가능 상태 유지
+                return tex;
             }
             catch
             {
                 UnityEngine.Object.Destroy(tex);
                 throw;
             }
-            finally
-            {
-                handle.Free();
-            }
-            tex.Apply(false, false); // LoadImage(…, markNonReadable: false)와 같게 읽기 가능 상태 유지
-            return tex;
         }
 
         internal static Sprite LoadOrGetJacket(string jacketPath)
