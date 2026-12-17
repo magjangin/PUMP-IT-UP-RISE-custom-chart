@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    PIURiseCustom 순수 로직 단위 테스트 (풀코스 1회차, 2026-12-17).
+    게임 interop(Il2Cpp*.dll)·MelonLoader 없이 돌도록, 의존이 System뿐인 소스 파일만 링크해 함께 컴파일한다.
+    링크 대상 파일에 Il2Cpp/Unity/MelonLoader 참조가 생기면 이 프로젝트가 빌드되지 않으므로 그 코드는 다른 partial 파일로 옮길 것.
+    실행: dotnet test tests\PIURiseCustom.Tests
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>PIURiseCustom.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\mod\PIURiseCustom\Util.Text.cs" Link="Linked\Util.Text.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\ChartModel.cs" Link="Linked\ChartModel.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\ChartModel.Bms.cs" Link="Linked\ChartModel.Bms.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\ChartModel.BmsHelpers.cs" Link="Linked\ChartModel.BmsHelpers.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\PngDecoder.cs" Link="Linked\PngDecoder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### 풀코스 1회차 — 순수 로직 단위 테스트 도입 (`Util.Text.cs`, `tests/PIURiseCustom.Tests`, `tools/release.ps1`)
+- `Util.cs`의 파일 읽기·인코딩 판별(`ReadAllBytesShared`·`ReadAllLinesSmart`·`ReadFirstLinesSmart`·`DecodeSmart`·`SplitLines`)을 Il2Cpp 의존이 없는 `Util.Text.cs`로 분리했습니다(동작 변경 없음, `partial class`).
+- xUnit 테스트 프로젝트 `tests/PIURiseCustom.Tests`(42개)를 추가했습니다: UTF-8/UTF-16/CP949/Shift-JIS 판별·헤더 부분 읽기 경계, UCS 멀티블록·Double·헤더 오류/클램프, BMS 레인 매핑·Split 선택(4/12)·키음 이름 롱노트(2/3자리, 헤더 후치)·짝 없는 홀드·03/08 변속·STOP 지연·채널 02 마디 길이·미지원 채널 경고, PNG RGBA/팔레트+tRNS/필터/다중 IDAT/인터레이스·gAMA·손상 폴백.
+- `tools/release.ps1`이 DLL 빌드 전에 단위 테스트를 실행하고 실패하면 중단합니다.
+
+### 검증
+- Release 빌드 경고 0 / 오류 0 (`PIURiseCustom` + `H:\pump it up hwa\Mods\` 배포, `PIURiseSkeleton`), `dotnet test` 42/42 통과.
+
 ## [0.4.0] - 2026-12-16
 
 ### 마이너 버전 승격 · 버저닝 규칙 정립
