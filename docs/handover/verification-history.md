@@ -1,14 +1,20 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-16 (`v0.4.0`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-17 (`v0.4.1`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.4.0`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.4.1`)
 
-- **풀코스 1회차 (2026-12-17, 미릴리스)**: 순수 로직 단위 테스트 도입(`tests/PIURiseCustom.Tests` 42개, `Util.Text.cs` 분리, `release.ps1` 테스트 관문). 감사 범위 `Mod`·`SafePatcher`·`ModConfig`·`Util`·`ChartModel*`·`CustomChartParsers`·`PngDecoder` — 버그·내성·병목 변경 없음. 빌드 경고 0/오류 0, 테스트 42/42. 실기 미실시(게임 미실행).
+- **v0.4.1 (2026-12-17, 풀코스 1~5회차 정식 릴리즈)**:
+  - **1회차**: `Util.Text.cs` 분리, 순수 로직 xUnit 테스트 `tests/PIURiseCustom.Tests`(42개) 도입, `release.ps1` 테스트 관문 추가.
+  - **2회차**: `SaveCustomConfig` 부팅 전용 설정 잠금을 `_bootDone`(`finally`)으로 전환, `SongTableInjectorPatches.IsForeignSongAt` 공식 곡 ID 충돌 보호, `xUnit2029` 경고 제거.
+  - **3회차**: `OfflineStubPatches.WriteVerbPrefixes` 7종 확장·캡처 디렉터리 캐싱, `SafePatcher` `GameplayOptionPatches` 도우미 JIT 실패 `[SaveGuard]` Error 승격, `InGameUI_callMenu` `_showNoteEnd` `Finalizer` 복구, 마라톤 `EInputType`/더블 전용 팩 레벨 선택·배너 즉시 정리, `CUSTOM` 탭 그림자 알파 가드.
+  - **4회차**: `TextureFromDecoded` `tex.Apply` 예외 시 텍스처 누수 차단, `PrefetchAudio` 미관찰 예외 차단, JPEG 마커 스캔 상한(`4096` 스텝/`256 KB`), `PngDecoder` Average 필터 경계 분기 루프 분리, 단위 테스트 3건 추가(45개).
+  - **5회차**: `CustomChartParsers` 백그라운드 프리페치 `OnlyOnFaulted` 예외 관찰 처리, 전 문서 `v0.4.1` 동기화 및 릴리즈 발행.
+  - 검증: Release `-warnaserror` 빌드 경고 0/오류 0(`PIURiseCustom` + `H:\pump it up hwa\Mods\` 배포, `PIURiseSkeleton`), `dotnet test` 45/45 통과. 실기 미실시(게임 미실행).
 
 - **v0.4.0 (2026-12-16)**: 패치 번호 50 이상 시 마이너 승격 규칙(`0.3.x` → `0.4.0`) 정립·문서화 및 30회 연속 감사(`v0.3.85`~`v0.3.114`) 누적 마일스톤 정식 릴리즈.
 

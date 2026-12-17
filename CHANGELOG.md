@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.1] - 2026-12-17
+
+### 풀코스 5회차 — 차트 프리페치 미관찰 예외 차단 · 문서 동기화 · 릴리즈 (`CustomChartParsers.cs`, `Mod.cs`, `AGENTS.md`, `README.md`, `docs/handover/verification-history.md`)
+- `CustomChartParsers.GetOrStartParse`의 백그라운드 프리페치(`bgTask`)에 `OnlyOnFaulted` 관찰 컨티뉴에이션을 붙여, 선곡 중 깨진 차트에 커서를 올렸다 넘어가도 `UnobservedTaskException`이 GC 파이널라이저에 남지 않도록 보강했습니다(`LoadFromFile` 대기자는 기존과 동일하게 원본 예외 수신).
+- 버전 번호를 `v0.4.1`로 갱신하고 `AGENTS.md`·`README.md`·`docs/handover/verification-history.md`·`CHANGELOG.md`를 동기화했습니다.
 
 ### 풀코스 4회차 — 리소스 누수·부팅 스캔 방어·PNG 필터 최적화 및 단위 테스트 보강 (`SongTableInjectorPatches.JacketCache.cs`, `CustomMediaPatches.cs`, `CustomPackManager.Metadata.cs`, `PngDecoder.cs`, `tests/`)
 - `SongTableInjectorPatches.TextureFromDecoded`에서 `tex.Apply(false, false)`까지 `try/catch`로 감싸 업로드·적용 실패 시 생성한 네이티브 `Texture2D`가 누수되지 않도록 보강했습니다.
@@ -27,7 +31,7 @@
 - `tools/release.ps1`이 DLL 빌드 전에 단위 테스트를 실행하고 실패하면 중단합니다.
 
 ### 검증
-- Release 빌드 경고 0 / 오류 0 (`PIURiseCustom` + `H:\pump it up hwa\Mods\` 배포, `PIURiseSkeleton`), `dotnet test` 42/42 통과.
+- Release `-warnaserror` 빌드 경고 0 / 오류 0 (`PIURiseCustom` + `H:\pump it up hwa\Mods\` 배포, `PIURiseSkeleton`), `dotnet test` 45/45 통과.
 
 ## [0.4.0] - 2026-12-16
 

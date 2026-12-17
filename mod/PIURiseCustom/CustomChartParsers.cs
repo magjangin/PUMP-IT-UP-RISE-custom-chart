@@ -138,6 +138,9 @@ namespace PIURiseCustom
                             throw;
                         }
                     });
+                    // 프리페치 호출자가 반환 Task를 버려도 깨진 차트 예외가 UnobservedTaskException으로 GC에 남지 않게 관찰 처리(LoadFromFile 대기자는 그대로 예외 수신)
+                    bgTask.ContinueWith(static t => _ = t.Exception,
+                        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
                     task = bgTask;
                 }
                 else
