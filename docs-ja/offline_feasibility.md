@@ -1,11 +1,11 @@
-[한국어](offline_feasibility.md) · [English](offline_feasibility.en.md) · [日本語](offline_feasibility.ja.md) · [简体中文](offline_feasibility.zh-CN.md)
+[한국어](../docs/offline_feasibility.md) · [English](../docs-en/offline_feasibility.md) · [日本語](../docs-ja/offline_feasibility.md) · [简体中文](../docs-zh-CN/offline_feasibility.md)
 
 > このドキュメントは韓国語版の翻訳です。
 
 # オフライン版実現可能性の検討（静的解析のみ、2026-11-22）
 
 > [!NOTE]
-> **現行実装状態（v0.3.50 / 2026-12-06）:** 本文書は 2026-11-22 初期静的解析の記録であり、§5 の Steam・DLC に関する記述は執筆当時の基準です。その後、`OfflineStubPatches.cs` にサーバースタブ（10 種）だけでなく Steam 初期化・DLC ローカル処理（`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`、v0.3.9・v0.3.13 `UnlockAllDlc`）、マルチプレイローカル遮断（`InitMultiCon`、v0.3.2）、`OfflineMode=0` オンライン保護（`[OnlineGuard]` 14 種、v0.3.5・v0.3.20・v0.3.24）が実装されました。最新の実装詳細は [handover/environment-and-offline.md](handover/environment-and-offline.md) および [docs/hooks.ja.md](hooks.ja.md) §4 を参照してください。
+> **現行実装状態（v0.3.50 / 2026-12-06）:** 本文書は 2026-11-22 初期静的解析の記録であり、§5 の Steam・DLC に関する記述は執筆当時の基準です。その後、`OfflineStubPatches.cs` にサーバースタブ（10 種）だけでなく Steam 初期化・DLC ローカル処理（`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`、v0.3.9・v0.3.13 `UnlockAllDlc`）、マルチプレイローカル遮断（`InitMultiCon`、v0.3.2）、`OfflineMode=0` オンライン保護（`[OnlineGuard]` 14 種、v0.3.5・v0.3.20・v0.3.24）が実装されました。最新の実装詳細は [handover/environment-and-offline.md](../docs/handover/environment-and-offline.md) および [docs-ja/hooks.md](hooks.md) §4 を参照してください。
 
 > ゲームサーバーには接続していない。サーバー応答は直接観測していない。**確認** = 擬似コードやファイルで確認したもの、**推定** = 解釈。
 

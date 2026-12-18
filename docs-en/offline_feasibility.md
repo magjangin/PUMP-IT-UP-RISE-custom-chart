@@ -1,11 +1,11 @@
-[한국어](offline_feasibility.md) · [English](offline_feasibility.en.md) · [日本語](offline_feasibility.ja.md) · [简体中文](offline_feasibility.zh-CN.md)
+[한국어](../docs/offline_feasibility.md) · [English](../docs-en/offline_feasibility.md) · [日本語](../docs-ja/offline_feasibility.md) · [简体中文](../docs-zh-CN/offline_feasibility.md)
 
 > This is a translation of the Korean document.
 
 # Offline Version Feasibility Review (Static Analysis Only, 2026-11-22)
 
 > [!NOTE]
-> **Current Implementation Status (v0.3.50 / 2026-12-06):** This document is the initial 2026-11-22 static analysis note, and the Steam/DLC remarks in §5 reflect the time of writing. Subsequently, `OfflineStubPatches.cs` implemented not only server stubs (10 hooks) but also local Steam init / DLC handling (`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`, v0.3.9 & v0.3.13 `UnlockAllDlc`), local multiplayer blocking (`InitMultiCon`, v0.3.2), and `OfflineMode=0` online protection (`[OnlineGuard]` 14 commands, v0.3.5, v0.3.20, v0.3.24). See [handover/environment-and-offline.md](handover/environment-and-offline.md) and [docs/hooks.en.md](hooks.en.md) §4 for current details.
+> **Current Implementation Status (v0.3.50 / 2026-12-06):** This document is the initial 2026-11-22 static analysis note, and the Steam/DLC remarks in §5 reflect the time of writing. Subsequently, `OfflineStubPatches.cs` implemented not only server stubs (10 hooks) but also local Steam init / DLC handling (`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`, v0.3.9 & v0.3.13 `UnlockAllDlc`), local multiplayer blocking (`InitMultiCon`, v0.3.2), and `OfflineMode=0` online protection (`[OnlineGuard]` 14 commands, v0.3.5, v0.3.20, v0.3.24). See [handover/environment-and-offline.md](../docs/handover/environment-and-offline.md) and [docs-en/hooks.md](hooks.md) §4 for current details.
 
 > The game server was not contacted, so server responses were not directly observed. **Confirmed** = seen in pseudocode or files, **Inferred** = interpretation.
 

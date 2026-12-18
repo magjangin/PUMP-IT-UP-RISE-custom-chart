@@ -104,7 +104,7 @@
 1. 用 v0.3.2 重测自制曲 1 局（选曲 → 游玩 → 结算）（v0.3.1 日志仅到选曲·试听为止，无游玩记录）— 确认 BMS Split=4 判定·滚动、试听→正式游玩音频缓存、键位显示器
 2. `.ucs` 多块（变速）谱面实机验证
 3. ~~确认分值表常量~~ **已完成 (2026-11-23)** — 直接从 `global-metadata.dat` 读取 `dump.cs` 所记 `Metadata offset` (`0x97E3F0` / `0x97E570`)。`int[6]` `21A1F6B9...` = `{1000, 1000, 500, 100, -200, -500}`，`float[5]` `9EC6817D...` = `{1, 0.7, 0.3, 0.1, 0}`。无需 Cpp2IL·运行时
-4. 决定是否锁定版本：当前 AutoUpdateBehavior 0（自动更新）。若发生更新请遵循 [docs/hooks.zh-CN.md](docs/hooks.zh-CN.md) §5 流程
+4. 决定是否锁定版本：当前 AutoUpdateBehavior 0（自动更新）。若发生更新请遵循 [docs-zh-CN/hooks.md](docs-zh-CN/hooks.md) §5 流程
 4b. v0.3.3 实机：`NoteSway=1` 进入曲目 → `[NoteVisual] … 붙였습니다` + 晃动正常，再改 `NoteSway=0` → `… 뗐습니다` + 音符正常
 5. （可选）v0.3.2 已在代码中加入 `NoteVisualPatches` 对象池防护·`MaxScore` 防重，可实机确认效果（`AGENTS.md` §7）
 6. （可选）追踪 `float[5]` `(1, 0.7, 0.3, 0.1, 0)` 的使用处（`_scoreJudge` @`0x164` 调用方）
