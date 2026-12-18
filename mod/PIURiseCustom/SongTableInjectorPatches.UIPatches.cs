@@ -118,7 +118,7 @@ namespace PIURiseCustom
                 catch (Exception ex)
                 {
                     __state = null;
-                    Mod.Log?.Warning($"[MainStation.GAMESTART] 전처리 오류(원본 그대로 진행): {ex.Message}");
+                    Mod.Log?.Error($"[MainStation.GAMESTART] 전처리 오류(원본 그대로 진행): {ex}");
                 }
             }
 
@@ -157,8 +157,7 @@ namespace PIURiseCustom
                 {
                     var db = PIUDataBase.Instance;
                     var pd = PlayerData.Instance;
-                    if (db != null && pd != null && db.songTable != null &&
-                        db.songTable.TryGetValue(__state.OrigSongId, out var origSong) && origSong != null)
+                    if (db != null && pd != null && TryGetSongSafe(db.songTable, __state.OrigSongId, out var origSong))
                     {
                         pd.Song = origSong;
                         pd.SelectedLevel = __state.OrigLevel;
@@ -177,7 +176,7 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    Mod.Log?.Warning($"[MainStation.GAMESTART] 복원 실패: {ex.Message}");
+                    Mod.Log?.Error($"[MainStation.GAMESTART] 복원 실패: {ex}");
                 }
             }
         }

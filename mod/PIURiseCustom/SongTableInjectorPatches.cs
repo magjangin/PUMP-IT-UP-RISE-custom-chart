@@ -62,7 +62,8 @@ namespace PIURiseCustom
                 {
                     unlocked = candidate.LockValue == 0;
                     var levels = candidate.Levels;
-                    if (levels != null && levels.TryGetValue(Song.STEP.Single, out var sList) && sList != null && sList.Count > 0)
+                    var sList = (levels != null && levels.ContainsKey(Song.STEP.Single)) ? levels[Song.STEP.Single] : null;
+                    if (sList != null && sList.Count > 0)
                     {
                         hasSingle = true;
                         firstSingleLv = sList[0];
@@ -192,6 +193,20 @@ namespace PIURiseCustom
         }
 
         /// <summary>
+        /// Il2CppSystem.Collections.Generic.Dictionary&lt;string, Song&gt;.TryGetValue는 Song(비블리터블 값 형식)을 out 인자로 넘길 때
+        /// Il2CppInterop이 8바이트 IntPtr 슬롯에 구조체 전체를 덮어써 coreclr.dll 0xc0000005 크래시를 유발할 수 있다.
+        /// ContainsKey + 인덱서(get_Item, 힙 박싱 반환)로 안전하게 조회한다.
+        /// </summary>
+        internal static bool TryGetSongSafe(Il2CppSystem.Collections.Generic.Dictionary<string, Song> table, string songId, out Song song)
+        {
+            song = null;
+            if (table == null || string.IsNullOrEmpty(songId) || !table.ContainsKey(songId))
+                return false;
+            song = table[songId];
+            return song != null;
+        }
+
+        /// <summary>
         /// table에 pack.SongId 항목이 이미 있고 그것이 이 모드가 넣은 곡이 아니면 true. 같은 실행에서 표가 다시 캐시될 때는
         /// 직전에 우리가 넣은 곡(ID·ParentID·제목·아티스트가 팩과 같음)이 들어 있으므로 덮어써도 된다. 읽기 실패는 "충돌 아님"으로 본다(예전 동작 유지).
         /// </summary>
@@ -199,7 +214,7 @@ namespace PIURiseCustom
         {
             try
             {
-                if (!table.TryGetValue(pack.SongId, out var existing) || existing == null)
+                if (!TryGetSongSafe(table, pack.SongId, out var existing))
                     return false;
                 return !(string.Equals(existing.ParentID, pack.SongId, StringComparison.Ordinal) &&
                          string.Equals(existing.TitleEng, pack.Title, StringComparison.Ordinal) &&
@@ -235,12 +250,15 @@ namespace PIURiseCustom
                 try
                 {
                     int total = __instance._contents != null ? __instance._contents.Count : -1;
-                    int allTunes = (__instance._channelCache != null &&
-                                    __instance._channelCache.TryGetValue(Il2CppPIUUtil.CommonEnums.Channel.ALLTUNES, out var allList) &&
-                                    allList != null)
-                        ? allList.Count
-                        : -1;
+                    var allList = (__instance._channelCache != null &&
+                                   __instance._channelCache.ContainsKey(Il2CppPIUUtil.CommonEnums.Channel.ALLTUNES))
+                        ? __instance._channelCache[Il2CppPIUUtil.CommonEnums.Channel.ALLTUNES]
+                        : null;
+                    int allTunes = allList != null ? allList.Count : -1;
                     Mod.Log?.Msg($"[SongInjector] CacheSongTable 완료: _contents={total}, ALLTUNES={allTunes}");
+                    // 첫 커스텀 곡의 오디오·차트를 미리 백그라운드 선읽기해 첫 선곡 프리뷰 진입 시 메인 스레드 디스크 읽기 렉 제거
+                    if (ModConfig.CustomEnabled?.Value == true && CustomPackManager.CatalogSongs.Count > 0)
+                        CustomMediaPatches.PrefetchPack(CustomPackManager.CatalogSongs[0]);
                 }
                 catch (Exception ex)
                 {

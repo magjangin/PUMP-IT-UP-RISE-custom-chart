@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.2] - 2026-12-18
+
+### 1.7.0 대응 · 인게임 크래시 수정 · 크래시 빨간 로그 · 병목 개선 (`OfflineStubPatches.cs`, `SongTableInjectorPatches.cs`, `SongTableInjectorPatches.UIPatches.cs`, `CustomMarathonPatches.cs`, `CustomChannelPatches.cs`, `GameplayOptionPatches.cs`, `NoteVisualPatches.cs`, `CustomMediaPatches.Video.cs`, `Mod.cs`, `SafePatcher.cs`)
+- **1.7.0 오프라인 스텁 대응**: `State_000_Loading`에서 새로 연결된 `getSkillUpBossSongs` 응답을 `{"ok":true,"stages":[]}`로 수정하고, 1.7.0 신규 `NetCommand`(`getSkillUpStepOwn` → `{"ok":true,"steps":[]}`, `buySkillUpShopItem` → `{"ok":true}`)를 이름 매칭으로 처리해 1.6.0·1.7.0 양쪽에서 단일 DLL로 경고·예외 없이 부팅되도록 보강했습니다.
+- **인게임 진입 `coreclr.dll 0xc0000005` 크래시 수정**: `Il2CppSystem.Collections.Generic.Dictionary<string, Song>.TryGetValue`가 비블리터블 값 형식(`Song`)을 `out` 인자로 받을 때 스택을 덮어쓰던 문제를 `ContainsKey` + 인덱서(`TryGetSongSafe`)로 교체하고, 코드베이스 전체의 나머지 Il2Cpp `Dictionary.TryGetValue` 지점(`_channelCache`, `_buffers`, `candidate.Levels`)도 모두 동일 패턴으로 통일했습니다.
+- **크래시·예외 빨간 로그(`Log.Error`) 상시 감시**: `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException`, `UnityEngine.Application.logMessageReceived`(`Exception`/`Assert`, 씬당 중복 억제)를 등록하고 `MainStation_GAMESTART_Patch` 실패 로그를 `Error`로 승격했습니다.
+- **병목 제거**:
+  - `NoteVisualPatches`: `CustomNotes=1`이어도 `CustomNotes/`에 로드된 PNG 스킨이 0개이면(`_hasAnyCustomNoteSprite == false`) `SpliteScript.LateUpdate`/`LongSpliteScript.LateUpdate` 훅을 부착하지 않고 `SpliteScript.Init`도 즉시 반환해, 매 프레임 수천 회 발생하던 불필요한 IL2CPP↔Managed 트램펄린 호출을 제거했습니다.
+  - `CustomMediaPatches` / `SongTableInjectorPatches`: `CacheSongTable` 직후 첫 커스텀 곡을 백그라운드 선읽기하고 `EyeCatchUI.PreparePreviewVideo`에서도 `PrefetchPack`을 호출해, 첫 선곡 프리뷰 진입 시 메인 스레드에서 발생하던 ~70ms 동기 디스크 읽기 렉을 제거했습니다.
+- **빌드 지문·열거형 검증 갱신**: `SafePatcher`와 `Mod.ExpectedNetCommandNames`가 1.7.0 (`27467199`, `GameAssembly 77085696`, `metadata 17898844`, `NetCommand` 44개)과 1.6.0 사본(`26399668`, `NetCommand` 42개)을 모두 실기 검증 빌드로 인식합니다.
+
+### 검증
+- Steam 1.7.0 (`27467199`) 실기 부팅 → 선곡 → 커스텀 차트 인게임 플레이 정상 확인.
+- 1.6.0·1.7.0 양쪽 interop 기준 Release `-warnaserror` 빌드 경고 0 / 오류 0, `dotnet test` 45/45 통과.
+
 ## [0.4.1] - 2026-12-17
 
 ### 풀코스 5회차 — 차트 프리페치 미관찰 예외 차단 · 문서 동기화 · 릴리즈 (`CustomChartParsers.cs`, `Mod.cs`, `AGENTS.md`, `README.md`, `docs/handover/verification-history.md`)

@@ -36,6 +36,7 @@ namespace PIURiseCustom
         // CustomNotes 스프라이트 캐시 (5키 기본 0..4: DL, UL, C, UR, DR)
         private static readonly Sprite[] _customLaneSprites = new Sprite[5];
         private static bool _customSpritesLoaded = false;
+        private static bool _hasAnyCustomNoteSprite = false;
 
         // LaneCoverDebug 오버레이용 화면 좌표
         internal static float LastJudgeScreenY = -1f;
@@ -162,6 +163,7 @@ namespace PIURiseCustom
                 catch { }
             }
             _customSpritesLoaded = false;
+            _hasAnyCustomNoteSprite = false;
             Mod.Log?.Msg(anyDead
                 ? "[CustomNotes] 캐시된 노트 스킨 텍스처가 회수되어 다시 읽습니다"
                 : "[CustomNotes] CustomNotes 폴더가 바뀌어 노트 스킨을 다시 읽습니다");
@@ -211,6 +213,7 @@ namespace PIURiseCustom
                 }
             }
 
+            _hasAnyCustomNoteSprite = loaded > 0;
             if (loaded > 0)
                 Mod.Log?.Msg($"[CustomNotes] {dir} 에서 {loaded}개 레인 노트 스킨 로드 완료");
         }
@@ -278,8 +281,8 @@ namespace PIURiseCustom
         {
             private static void Postfix(SpliteScript __instance)
             {
-                // 노트가 생길 때마다 불리는 상시 훅이다. CustomNotes가 꺼져 있으면 Unity 비교·Split 읽기(IL2CPP 호출)도 하지 않는다(v0.3.33)
-                if (!SaveCustomConfig.CustomNotes)
+                // 노트가 생길 때마다 불리는 상시 훅이다. CustomNotes가 꺼져 있거나 로드된 스킨 PNG가 0개면 IL2CPP 호출 없이 즉시 반환
+                if (!SaveCustomConfig.CustomNotes || (_customSpritesLoaded && !_hasAnyCustomNoteSprite))
                     return;
                 try
                 {
@@ -309,7 +312,7 @@ namespace PIURiseCustom
                     || SaveCustomConfig.NoteSpeedChaos
                     || SaveCustomConfig.Sudden > 0.01f || SaveCustomConfig.Hidden > 0.01f
                     || SaveCustomConfig.FadeIn || SaveCustomConfig.FadeOut
-                    || SaveCustomConfig.CustomNotes
+                    || (SaveCustomConfig.CustomNotes && _hasAnyCustomNoteSprite)
                     || SaveCustomConfig.LaneCoverDebug;
             }
 
