@@ -141,7 +141,14 @@ namespace PIURiseCustom
                     Mod.Log?.Error($"[OfflineStub] CheckTicket 스텁 오류: {ex}");
                 }
 
-                __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
+                try
+                {
+                    __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
+                }
+                catch (Exception ex)
+                {
+                    Mod.Log?.Warning($"[OfflineStub] Task.CompletedTask 반환 실패(무시): {ex.Message}");
+                }
                 return false;
             }
         }
@@ -361,6 +368,8 @@ namespace PIURiseCustom
             }
         }
 
+        private static bool _playLogGuardWarned;
+
         // 7. 인게임 시작/종료 시 서버 플레이 로그 전송 차단 (오프라인 모드, 커스텀 곡, 또는 AutoPlay/AllPerfect 활성 시)
         [HarmonyPatch(typeof(Il2CppPIUUtil.CommonUtil), nameof(Il2CppPIUUtil.CommonUtil.SetPlayLogAtServer))]
         internal static class CommonUtil_SetPlayLogAtServer_Patch
@@ -380,9 +389,14 @@ namespace PIURiseCustom
                         return false;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // 판정 실패 시 안전하게 전송 보류
+                    // 판정 실패 시 안전하게 전송 보류(fail-closed), 최초 1회는 원인 로그를 남겨 업데이트 회귀를 드러낸다
+                    if (!_playLogGuardWarned)
+                    {
+                        _playLogGuardWarned = true;
+                        Mod.Log?.Warning($"[OnlineGuard] SetPlayLogAtServer 판정 예외 → 안전하게 전송 보류(이후 생략): {ex.GetType().Name}: {ex.Message}");
+                    }
                     return false;
                 }
                 return true;
