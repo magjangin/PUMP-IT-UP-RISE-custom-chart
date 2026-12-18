@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.4.1";
+        public const string Version = "0.4.2";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -24,6 +24,7 @@ namespace PIURiseCustom
         {
             Log = LoggerInstance;
             PatchHarmony = HarmonyInstance;
+            InstallCrashLogging();
             SafePatcher.LogGameBuildInfo();
             VerifyJudgeEnumLayout();
 
@@ -44,12 +45,98 @@ namespace PIURiseCustom
             ClearAllStageSubsystems();
             // 매 프레임 예외 경고는 씬마다 1회씩 다시 허용한다 — 첫 씬의 일시적 예외 하나로 이후 씬의 새 오류가 영영 묻히지 않게(v0.3.26)
             _overlayTickFailed = _marathonTickFailed = false;
+            lock (_unityCrashLock) _seenUnityCrashes.Clear();
             Log?.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
         }
 
         public override void OnApplicationQuit()
         {
+            UninstallCrashLogging();
             ClearAllStageSubsystems();
+        }
+
+        private static bool _crashLoggingInstalled;
+        private static UnityEngine.Application.LogCallback _unityLogCallback;
+        private static readonly object _unityCrashLock = new();
+        private static readonly System.Collections.Generic.HashSet<string> _seenUnityCrashes = new();
+        private const int MaxUnityCrashLogsPerScene = 16;
+
+        /// <summary>
+        /// 처리되지 않은 .NET 예외·백그라운드 Task 예외·Unity Exception/Assert를 MelonLoader 빨간 오류 로그([ERROR])로 즉시 남긴다.
+        /// </summary>
+        private static void InstallCrashLogging()
+        {
+            if (_crashLoggingInstalled)
+                return;
+            _crashLoggingInstalled = true;
+            try
+            {
+                System.AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
+                System.Threading.Tasks.TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+                _unityLogCallback = new System.Action<string, string, UnityEngine.LogType>(OnUnityLogMessage);
+                UnityEngine.Application.add_logMessageReceived(_unityLogCallback);
+            }
+            catch (System.Exception ex)
+            {
+                Log?.Warning($"[Crash] 크래시 로거 등록 실패(무시): {ex.Message}");
+            }
+        }
+
+        private static void UninstallCrashLogging()
+        {
+            if (!_crashLoggingInstalled)
+                return;
+            _crashLoggingInstalled = false;
+            try { System.AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException; } catch { }
+            try { System.Threading.Tasks.TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException; } catch { }
+            try
+            {
+                if (_unityLogCallback != null)
+                {
+                    UnityEngine.Application.remove_logMessageReceived(_unityLogCallback);
+                    _unityLogCallback = null;
+                }
+            }
+            catch { }
+        }
+
+        private static void OnUnhandledException(object sender, System.UnhandledExceptionEventArgs e)
+        {
+            try
+            {
+                Log?.Error($"[Crash] 처리되지 않은 예외 (종료={e.IsTerminating}): {e.ExceptionObject}");
+            }
+            catch { }
+        }
+
+        private static void OnUnobservedTaskException(object sender, System.Threading.Tasks.UnobservedTaskExceptionEventArgs e)
+        {
+            try
+            {
+                Log?.Error($"[Crash] 백그라운드 Task 예외: {e.Exception}");
+                e.SetObserved();
+            }
+            catch { }
+        }
+
+        private static void OnUnityLogMessage(string condition, string stackTrace, UnityEngine.LogType type)
+        {
+            if (type != UnityEngine.LogType.Exception && type != UnityEngine.LogType.Assert)
+                return;
+            try
+            {
+                string key = condition ?? "(null)";
+                lock (_unityCrashLock)
+                {
+                    if (_seenUnityCrashes.Count >= MaxUnityCrashLogsPerScene || !_seenUnityCrashes.Add(key))
+                        return;
+                }
+                string msg = string.IsNullOrWhiteSpace(stackTrace)
+                    ? $"[Crash][Unity:{type}] {key}"
+                    : $"[Crash][Unity:{type}] {key}\n{stackTrace.TrimEnd()}";
+                Log?.Error(msg);
+            }
+            catch { }
         }
 
         internal static void ClearAllStageSubsystems()
@@ -120,7 +207,7 @@ namespace PIURiseCustom
         // 모드가 쓰는 건 0~4뿐이라 순서는 그 다섯만 대조하고, 이름 수는 "업데이트로 값이 늘거나 줄었나"를 알리는 데만 쓴다(v0.3.49).
         private const int VerifiedJudgeNameCount = 17;
 
-        // NetCommand 0~41의 이름(1.6.0 덤프 기준, il2cpp_dump/assembly-csharp.dump.cs).
+        // NetCommand 0~43의 이름(1.6.0: 0~41, 1.7.0: 42~43 추가).
         private static readonly string[] ExpectedNetCommandNames =
         {
             "checkPlayerInfoError", "setPlayerInfo", "getPlayerInfos", "setRankResult", "getRank",
@@ -131,7 +218,7 @@ namespace PIURiseCustom
             "getPlayerWorldMaxMissionList", "setWorldMaxMissionTry", "setWorldMaxMissionClear", "trialDlcPlay", "trialWorldMaxPlay",
             "playLog", "getHighlightOwnList", "buyHighlight", "getHighlightClearList", "setHighlightClear",
             "getDailyQuest", "updateDailyQuestProgress", "claimDailyQuestReward", "tryampassConnect", "getHighlightCurrency",
-            "setBossClear", "getSkillUpBossSongs"
+            "setBossClear", "getSkillUpBossSongs", "buySkillUpShopItem", "getSkillUpStepOwn"
         };
 
         /// <summary>
@@ -144,8 +231,10 @@ namespace PIURiseCustom
         {
             try
             {
+                int count = System.Enum.GetNames(enumType).Length;
+                int checkLen = System.Math.Min(expected.Length, count);
                 var mismatches = new System.Collections.Generic.List<string>();
-                for (int i = 0; i < expected.Length; i++)
+                for (int i = 0; i < checkLen; i++)
                 {
                     string actual = System.Enum.GetName(enumType, i);
                     if (!string.Equals(actual, expected[i], System.StringComparison.Ordinal))
@@ -156,9 +245,10 @@ namespace PIURiseCustom
                     Log?.Warning($"[Build] {enumType.Name} 열거형 순서가 검증 빌드와 다릅니다: {string.Join(", ", mismatches)} — {impact}(docs/hooks.md §5)");
                     return;
                 }
-                int count = System.Enum.GetNames(enumType).Length;
-                if (count != verifiedNameCount)
-                    Log?.Msg($"[Build] {enumType.Name} 열거형 이름 수가 검증 빌드와 다릅니다({verifiedNameCount} → {count}, 대조한 0~{expected.Length - 1} 순서는 같음) — 새 값은 docs/hooks.md §5 점검");
+                // NetCommand는 1.6.0(42개)과 1.7.0(44개) 모두 실기 검증됨
+                bool knownLegacyNetCommand = enumType == typeof(NetCommand) && count == 42;
+                if (count != verifiedNameCount && !knownLegacyNetCommand)
+                    Log?.Msg($"[Build] {enumType.Name} 열거형 이름 수가 검증 빌드와 다릅니다({verifiedNameCount} → {count}, 대조한 0~{checkLen - 1} 순서는 같음) — 새 값은 docs/hooks.md §5 점검");
             }
             catch (System.Exception ex)
             {

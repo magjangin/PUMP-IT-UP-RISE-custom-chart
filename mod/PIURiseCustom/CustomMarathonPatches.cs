@@ -202,7 +202,7 @@ namespace PIURiseCustom
             {
                 var db = PIUDataBase.Instance;
                 var pd = PlayerData.Instance;
-                if (db == null || pd == null || db.songTable == null || !db.songTable.TryGetValue(next.SongId, out var song) || song == null)
+                if (db == null || pd == null || !SongTableInjectorPatches.TryGetSongSafe(db.songTable, next.SongId, out var song))
                 {
                     // 예전엔 그냥 돌아가서, 자동 진행 타이머가 켜져 있으면 이 실패를 매 프레임 조용히 다시 시도했다(v0.3.11)
                     Mod.Log?.Warning($"[Marathon] 다음 곡 {next.SongId}({next.Title})을 곡 표에서 찾지 못해 마라톤을 멈춥니다");

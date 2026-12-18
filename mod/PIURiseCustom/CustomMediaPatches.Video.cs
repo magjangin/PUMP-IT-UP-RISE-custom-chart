@@ -163,6 +163,9 @@ namespace PIURiseCustom
                         return true;
                     }
 
+                    // UpdateSong보다 PreparePreviewVideo가 먼저 호출되는 경로에서도 오디오·차트 백그라운드 선읽기를 즉시 시작한다
+                    PrefetchPack(pack);
+
                     if (string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
                     {
                         _previewHandlers.Detach();

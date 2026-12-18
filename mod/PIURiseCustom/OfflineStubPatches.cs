@@ -138,8 +138,11 @@ namespace PIURiseCustom
                 case NetCommand.getDivisionChallengeLog:
                 case NetCommand.getPlayerWorldMaxMissionList:
                 case NetCommand.getDailyQuest:
-                case NetCommand.getSkillUpBossSongs:
                     return "[]";
+
+                // 1.7.0 State_000_Loading+<>c.<loadCallback>b__2_8: JObject.Parse 후 (bool)jo["ok"]·(JArray)jo["stages"] 순회
+                case NetCommand.getSkillUpBossSongs:
+                    return "{\"ok\":true,\"stages\":[]}";
 
                 case NetCommand.getHighlightOwnList:
                 case NetCommand.getHighlightClearList:
@@ -176,8 +179,18 @@ namespace PIURiseCustom
                 case NetCommand.tryampassConnect:
                     return "{}";
 
-                // 아직 실제 응답 형식을 모르는 명령: 빈 객체로 응답하되 처음 한 번만 경고해 다음 실기에서 눈에 띄게 한다
+                // 1.7.0+에서 추가된 명령 등 기준 빌드(1.6.0) interop 열거형에 없는 명령은 이름으로 매칭해
+                // 1.6.0과 1.7.0 양쪽에서 단일 DLL로 동작하게 한다.
                 default:
+                    switch (Enum.GetName(typeof(NetCommand), cmd))
+                    {
+                        // 1.7.0 State_000_Loading+<>c.<loadCallback>b__2_9: JObject.Parse 후 (bool)jo["ok"]·(JArray)jo["steps"] 순회
+                        case "getSkillUpStepOwn":
+                            return "{\"ok\":true,\"steps\":[]}";
+                        case "buySkillUpShopItem":
+                            return "{\"ok\":true}";
+                    }
+                    // 아직 실제 응답 형식을 모르는 명령: 빈 객체로 응답하되 처음 한 번만 경고해 다음 실기에서 눈에 띄게 한다
                     NoteUnmodeled(cmd);
                     return "{}";
             }

@@ -126,7 +126,8 @@ namespace PIURiseCustom
             try
             {
                 var buffers = am._buffers;
-                if (buffers != null && buffers.TryGetValue(AudioCategory.Note, out var noteDict) && noteDict != null)
+                var noteDict = (buffers != null && buffers.ContainsKey(AudioCategory.Note)) ? buffers[AudioCategory.Note] : null;
+                if (noteDict != null)
                 {
                     if (!string.IsNullOrEmpty(equipped) && noteDict.ContainsKey(equipped))
                     {

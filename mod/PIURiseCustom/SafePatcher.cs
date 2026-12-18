@@ -20,14 +20,17 @@ namespace PIURiseCustom
     /// </summary>
     internal static class SafePatcher
     {
-        // 실기 검증을 마친 빌드 (AGENTS.md 및 docs/handover/environment-and-offline.md). 다르면 경고만 하고 계속 진행한다.
-        internal const string VerifiedSteamBuildId = "26399668";
-        internal const string VerifiedGameVersion = "1.6.0";
-        // 게임 파일 지문(바이트 크기). Steam이 관리하지 않는 독립 사본(H:\pump it up hwa)은 appmanifest가 없어 buildid를 못 읽고,
-        // Application.version은 패치 업데이트에도 그대로일 수 있다 → 코드·메타데이터 파일 크기로 "같은 빌드인가"를 한 번 더 본다(v0.3.11).
-        // 새 빌드를 실기 검증하면 VerifiedSteamBuildId와 함께 갱신할 것(AGENTS.md 참고).
-        internal const long VerifiedGameAssemblySize = 76827648;
-        internal const long VerifiedMetadataSize = 17858588;
+        // 실기 검증을 마친 최신 빌드(1.7.0) + 이전 호환 빌드(1.6.0, 독립 사본 H:\pump it up hwa).
+        // 둘 중 어느 쪽에도 맞지 않으면 경고만 하고 계속 진행한다.
+        internal const string VerifiedSteamBuildId = "27467199";
+        internal const string VerifiedGameVersion = "1.7.0";
+        internal const long VerifiedGameAssemblySize = 77085696;
+        internal const long VerifiedMetadataSize = 17898844;
+
+        private const string LegacyVerifiedSteamBuildId = "26399668";
+        private const string LegacyVerifiedGameVersion = "1.6.0";
+        private const long LegacyVerifiedGameAssemblySize = 76827648;
+        private const long LegacyVerifiedMetadataSize = 17858588;
 
         internal static readonly List<string> FailedPatches = new();
         internal static int AppliedCount { get; private set; }
@@ -248,18 +251,27 @@ namespace PIURiseCustom
             long asmSize = TryGetFileSize("GameAssembly.dll");
             long metaSize = TryGetFileSize(Path.Combine(DataFolderName(), "il2cpp_data", "Metadata", "global-metadata.dat"));
 
-            bool buildMismatch = buildId != null && buildId != VerifiedSteamBuildId;
-            bool versionMismatch = appVersion != null && appVersion != VerifiedGameVersion;
-            // GameAssembly.dll·global-metadata.dat 둘 중 하나라도 없거나(-1) 크기가 다르면 불일치로 판정한다(경로·구조 변경 감지)
-            bool fileMismatch = asmSize != VerifiedGameAssemblySize || metaSize != VerifiedMetadataSize;
+            bool matchesPrimary =
+                (buildId == null || buildId == VerifiedSteamBuildId) &&
+                (appVersion == null || appVersion == VerifiedGameVersion) &&
+                asmSize == VerifiedGameAssemblySize && metaSize == VerifiedMetadataSize;
+            bool matchesLegacy =
+                (buildId == null || buildId == LegacyVerifiedSteamBuildId) &&
+                (appVersion == null || appVersion == LegacyVerifiedGameVersion) &&
+                asmSize == LegacyVerifiedGameAssemblySize && metaSize == LegacyVerifiedMetadataSize;
+            bool fileMatch = (asmSize == VerifiedGameAssemblySize && metaSize == VerifiedMetadataSize) ||
+                             (asmSize == LegacyVerifiedGameAssemblySize && metaSize == LegacyVerifiedMetadataSize);
 
             string fingerprint = asmSize < 0 && metaSize < 0
                 ? "파일 지문 읽기 실패"
-                : (fileMismatch ? $"파일 지문 불일치(GameAssembly {asmSize}, metadata {metaSize})" : "파일 지문 일치");
+                : (fileMatch ? "파일 지문 일치" : $"파일 지문 불일치(GameAssembly {asmSize}, metadata {metaSize})");
+            string matchedLabel = matchesLegacy
+                ? $"{LegacyVerifiedSteamBuildId} / {LegacyVerifiedGameVersion}"
+                : $"{VerifiedSteamBuildId} / {VerifiedGameVersion}";
             string info = $"[Build] Steam buildid={buildId ?? "(알 수 없음)"}, 게임 버전={appVersion ?? "(알 수 없음)"}, {fingerprint} " +
-                          $"(검증 빌드 {VerifiedSteamBuildId} / {VerifiedGameVersion})";
+                          $"(검증 빌드 {matchedLabel})";
 
-            if (buildMismatch || versionMismatch || fileMismatch)
+            if (!matchesPrimary && !matchesLegacy)
                 Mod.Log?.Warning(info + " — 검증되지 않은 빌드입니다. 패치 실패·오동작 시 AGENTS.md, docs/hooks.md를 참고하세요.");
             else
                 Mod.Log?.Msg(info);

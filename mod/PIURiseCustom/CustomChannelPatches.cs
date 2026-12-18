@@ -201,10 +201,16 @@ namespace PIURiseCustom
 
                 try
                 {
-                    if (__instance != null && __instance._channelCache != null && __instance._channelCache.TryGetValue(CUSTOM_CHANNEL, out var cached) && cached != null)
-                        __result = cached;
-                    else
-                        __result = BuildCustomContentList(__instance);
+                    if (__instance != null && __instance._channelCache != null && __instance._channelCache.ContainsKey(CUSTOM_CHANNEL))
+                    {
+                        var cached = __instance._channelCache[CUSTOM_CHANNEL];
+                        if (cached != null)
+                        {
+                            __result = cached;
+                            return false;
+                        }
+                    }
+                    __result = BuildCustomContentList(__instance);
                 }
                 catch (Exception ex)
                 {
