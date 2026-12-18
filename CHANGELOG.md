@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.3] - 2026-12-18
+
+### ISIL 1.6.0 vs 1.7.0 전수 감사 · 예외 격리·진단 로그 보강 (`OfflineStubPatches.Hooks.cs`, `SongTableInjectorPatches.UIPatches.cs`, `Mod.cs`, `AGENTS.md`)
+- **ISIL 1.6.0 vs 1.7.0 66개 훅 전수 비교**: `isil_dump/IsilDump`(1.6.0)과 `isil_dump/1.7.0/IsilDump`(1.7.0)을 대조해 66개 패치 대상의 시그니처 변경 0건, 본문 크기 변동 5건(`EyeCatchUI.UpdateSong` +195, `NewChannelListUI.InitializeListForBoxes` +236, `MainStation.CheckSongLock` +84, `IngameSongInfoUI.SetInfoData` +44, `MSListBox.UpdateLevels` -40)과 1.7.0 신규 메서드(`MainStation.CheckMultiSongLock`, `NetworkManager.BuySkillUpShopItem`/`GetSkillUpStepOwn`, `setBossClear` 시그니처 변경)를 확인했으며, 커스텀 곡·오프라인 스텁과 충돌하는 파괴적 변경이 없음을 검증했습니다.
+- **`CommonUtil.SetPlayLogAtServer` fail-closed 예외 관찰 로그 보강**: 판정 예외 시 조용히 `return false` 하던 경로에 최초 1회 `[OnlineGuard]` 경고 로그를 추가해, 향후 업데이트 회귀로 공식 온라인 플레이 로그가 숨어 차단되는 상황을 즉시 드러냅니다.
+- **`SteamManager.CheckTicket` `Task.CompletedTask` 예외 격리**: `__result = Task.CompletedTask` 대입을 `try/catch`로 감싸 런타임 변경 시에도 오프라인 관문(`return false`)이 명시적으로 유지되도록 보강했습니다.
+- **`IngameSongInfoUI.OnShow` Postfix 전체 예외 격리**: `try/catch` 밖에 있던 `CustomPackManager.ResolveBySongId(Util.CurrentSongId())` 호출을 예외 격리 내부로 이동해 로딩 커튼 UI 안전성을 높였습니다.
+
+### 검증
+- `dotnet test tests\PIURiseCustom.Tests` 45/45 통과, `PIURiseCustom` 및 `PIURiseSkeleton` Release 빌드 경고 0 / 오류 0.
+
 ## [0.4.2] - 2026-12-18
 
 ### 1.7.0 대응 · 인게임 크래시 수정 · 크래시 빨간 로그 · 병목 개선 (`OfflineStubPatches.cs`, `SongTableInjectorPatches.cs`, `SongTableInjectorPatches.UIPatches.cs`, `CustomMarathonPatches.cs`, `CustomChannelPatches.cs`, `GameplayOptionPatches.cs`, `NoteVisualPatches.cs`, `CustomMediaPatches.Video.cs`, `Mod.cs`, `SafePatcher.cs`)

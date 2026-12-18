@@ -213,7 +213,16 @@ namespace PIURiseCustom
                 if (ModConfig.CustomEnabled?.Value != true || __instance == null)
                     return;
 
-                var pack = CustomPackManager.ResolveBySongId(Util.CurrentSongId());
+                CustomPack pack;
+                try
+                {
+                    pack = CustomPackManager.ResolveBySongId(Util.CurrentSongId());
+                }
+                catch (Exception ex)
+                {
+                    Mod.Log?.Warning($"[IngameSongInfoUI] 현재 곡 팩 조회 실패(원본 유지): {ex.Message}");
+                    return;
+                }
                 if (pack == null)
                     return;
 
