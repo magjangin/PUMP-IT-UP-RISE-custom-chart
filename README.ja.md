@@ -1,6 +1,6 @@
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-> この文書は韓国語 README の翻訳です。リンク先のドキュメントは韓国語で書かれています。
+> この文書は韓国語 README の翻訳です。（`CHANGELOG.md` および `docs/handover/` は韓国語で書かれています。）
 
 # PUMP IT UP RISE Custom Chart Mod (`PIURiseCustom`)
 
@@ -137,7 +137,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 - Harmony パッチは **機能ごとに個別に適用** されます。アップデートで一部のメソッドが変わっても、その機能だけがオフになり残りは動作します。ログの `[Patch] … 실패`（「失敗」）の行に、オフになったパッチ名が表示されます。
 - オフライン遮断パッチが 1 つでも欠けると、`[Patch] 오프라인 스텁 패치 … 적용 실패`（「オフラインスタブパッチ … 適用失敗」）という **エラー** が表示されます。この行が表示されたら、修正されるまでオンラインアカウントでプレイしないでください。
 - アップデートでパッチコードが使うゲーム内部のフィールドが消えた場合は、起動時に事前に検出してそのパッチだけをオフにし、`[Patch] 적용 실패 … JIT 실패`（「適用失敗 … JIT 失敗」）の行で知らせます（v0.3.6）。
-- 確認手順とパッチごとの影響表: [docs/hooks.md](docs/hooks.md) §4・§5
+- 確認手順とパッチごとの影響表: [docs/hooks.ja.md](docs/hooks.ja.md) §4・§5
 
 ---
 
@@ -148,7 +148,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 | ログ・症状 | 意味 | 対処 |
 |---|---|---|
 | `[Build] … 검증되지 않은 빌드입니다`（「未検証のビルドです」） | ゲームがアップデートされた | 下の行を確認。問題がなければそのまま使用可能 |
-| `[Patch] … 적용 실패` / `JIT 실패`（「適用失敗」/「JIT 失敗」） | その機能だけがオフ（残りは動作） | [docs/hooks.md](docs/hooks.md) の §4 の表で影響する機能を確認 |
+| `[Patch] … 적용 실패` / `JIT 실패`（「適用失敗」/「JIT 失敗」） | その機能だけがオフ（残りは動作） | [docs/hooks.ja.md](docs/hooks.ja.md) の §4 の表で影響する機能を確認 |
 | `[Patch] 오프라인 스텁 패치 … 적용 실패`（エラー） | 一部の通信が実際のサーバーへ送られる可能性がある | 修正するまでオンラインアカウントでプレイしないこと |
 | `[OnlineGuard]` / `[SaveGuard] … 적용 실패`（エラー） | `OfflineMode=0` または `BlockSave=0` の状態で、カスタム／オート／オールパーフェクトの保護パッチが欠けている | 修正するまではオンラインプレイ・記録保存に注意 |
 | `[Config] 이 모드가 쓰지 않는 키 … 무시합니다`（「この MOD が使わないキー … 無視します」） | `config.txt` の誤字、または別ゲーム専用のキー | 誤字なら修正。Sixtar Gate の共通設定なら無視してよい |

@@ -1,6 +1,6 @@
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-> This is a translation of the Korean README. Linked documents are written in Korean.
+> This is a translation of the Korean README. (`CHANGELOG.md` and `docs/handover/` are written in Korean.)
 
 # PUMP IT UP RISE Custom Chart Mod (`PIURiseCustom`)
 
@@ -137,7 +137,7 @@ If `Il2CppAssemblies` is missing, the build stops right away with a message expl
 - Harmony patches are **applied separately per feature**. If an update changes some methods, only that feature is disabled and the rest keep working; the `[Patch] … 실패` ("failed") lines in the log name the disabled patches.
 - If even one of the offline blocking patches is missing, an **error** `[Patch] 오프라인 스텁 패치 … 적용 실패` ("offline stub patch … failed to apply") appears. If you see this line, do not play with your online account until it is fixed.
 - If an update removes a game-internal field that patch code uses, the mod filters it out ahead of time at boot, disables only that patch, and reports it with a `[Patch] 적용 실패 … JIT 실패` ("failed to apply … JIT failed") line (v0.3.6).
-- Checking procedure and per-patch impact table: [docs/hooks.md](docs/hooks.md) §4·§5
+- Checking procedure and per-patch impact table: [docs/hooks.en.md](docs/hooks.en.md) §4·§5
 
 ---
 
@@ -148,7 +148,7 @@ Find the `[PIURiseCustom]` lines in `<game folder>/MelonLoader/Latest.log` and m
 | Log / symptom | Meaning | What to do |
 |---|---|---|
 | `[Build] … 검증되지 않은 빌드입니다` ("unverified build") | The game has been updated | Check the lines below. If there are no problems, you can keep using it as is |
-| `[Patch] … 적용 실패` / `JIT 실패` ("failed to apply" / "JIT failed") | Only that feature is disabled (the rest keep working) | Check the affected feature in the §4 table of [docs/hooks.md](docs/hooks.md) |
+| `[Patch] … 적용 실패` / `JIT 실패` ("failed to apply" / "JIT failed") | Only that feature is disabled (the rest keep working) | Check the affected feature in the §4 table of [docs/hooks.en.md](docs/hooks.en.md) |
 | `[Patch] 오프라인 스텁 패치 … 적용 실패` (error) | Some communication may go out to the real servers | Do not play with your online account until it is fixed |
 | `[OnlineGuard]` / `[SaveGuard] … 적용 실패` (error) | With `OfflineMode=0` or `BlockSave=0`, the protection patches for custom/auto/All Perfect play are missing | Until it is fixed, be careful with online play and record saving |
 | `[Config] 이 모드가 쓰지 않는 키 … 무시합니다` ("key not used by this mod … ignored") | A typo in `config.txt`, or a key specific to another game | Fix it if it is a typo. If it is a shared Sixtar Gate setting, you can ignore it |
