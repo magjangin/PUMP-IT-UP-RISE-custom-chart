@@ -1,11 +1,11 @@
-[한국어](offline_feasibility.md) · [English](offline_feasibility.en.md) · [日本語](offline_feasibility.ja.md) · [简体中文](offline_feasibility.zh-CN.md)
+[한국어](../docs/offline_feasibility.md) · [English](../docs-en/offline_feasibility.md) · [日本語](../docs-ja/offline_feasibility.md) · [简体中文](../docs-zh-CN/offline_feasibility.md)
 
 > 本文档为韩语原版的翻译。
 
 # 离线版本可行性评估（仅静态分析，2026-11-22）
 
 > [!NOTE]
-> **现行实现状态（v0.3.50 / 2026-12-06）：** 本文为 2026-11-22 初期静态分析记录，§5 中关于 Steam·DLC 的表述基于撰写当时情况。此后 `OfflineStubPatches.cs` 不仅实现了服务器桩（10 项），还实现了 Steam 初始化·DLC 本地处理（`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`，v0.3.9·v0.3.13 `UnlockAllDlc`）、多人联机本地拦截（`InitMultiCon`，v0.3.2）以及 `OfflineMode=0` 在线保护（`[OnlineGuard]` 14 项，v0.3.5·v0.3.20·v0.3.24）。最新实现细节请参阅 [handover/environment-and-offline.md](handover/environment-and-offline.md) 与 [docs/hooks.zh-CN.md](hooks.zh-CN.md) §4。
+> **现行实现状态（v0.3.50 / 2026-12-06）：** 本文为 2026-11-22 初期静态分析记录，§5 中关于 Steam·DLC 的表述基于撰写当时情况。此后 `OfflineStubPatches.cs` 不仅实现了服务器桩（10 项），还实现了 Steam 初始化·DLC 本地处理（`SteamManager.InitManager`/`CheckUseSteam`/`GetIsUseSteam`/`CheckAllDLCStatus`/`IsDLCInstalled`，v0.3.9·v0.3.13 `UnlockAllDlc`）、多人联机本地拦截（`InitMultiCon`，v0.3.2）以及 `OfflineMode=0` 在线保护（`[OnlineGuard]` 14 项，v0.3.5·v0.3.20·v0.3.24）。最新实现细节请参阅 [handover/environment-and-offline.md](../docs/handover/environment-and-offline.md) 与 [docs-zh-CN/hooks.md](hooks.md) §4。
 
 > 未连接游戏服务器，未能直接观测服务器响应。**已确认** = 通过伪代码或文件看到的内容，**推测** = 推断。
 

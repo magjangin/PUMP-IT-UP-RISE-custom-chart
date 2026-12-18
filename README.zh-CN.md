@@ -137,7 +137,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 - Harmony 补丁 **按功能分别应用**。即使更新改变了部分方法，也只有该功能被关闭，其余功能照常运行；日志中的 `[Patch] … 실패`（“失败”）行会列出被关闭的补丁名称。
 - 只要缺少任何一个离线阻断补丁，就会出现 `[Patch] 오프라인 스텁 패치 … 적용 실패`（“离线桩补丁 … 应用失败”）**错误**。看到这一行时，在修复之前请不要使用在线账号游玩。
 - 如果更新删除了补丁代码所使用的游戏内部字段，模组会在启动时预先检测，只关闭该补丁，并通过 `[Patch] 적용 실패 … JIT 실패`（“应用失败 … JIT 失败”）行提示（v0.3.6）。
-- 检查流程和各补丁影响表：[docs/hooks.zh-CN.md](docs/hooks.zh-CN.md) §4·§5
+- 检查流程和各补丁影响表：[docs-zh-CN/hooks.md](docs-zh-CN/hooks.md) §4·§5
 
 ---
 
@@ -148,7 +148,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 | 日志·症状 | 含义 | 处理方法 |
 |---|---|---|
 | `[Build] … 검증되지 않은 빌드입니다`（“未经验证的构建”） | 游戏已更新 | 检查下面几行。如无问题可继续使用 |
-| `[Patch] … 적용 실패` / `JIT 실패`（“应用失败” / “JIT 失败”） | 仅该功能被关闭（其余正常运行） | 在 [docs/hooks.zh-CN.md](docs/hooks.zh-CN.md) §4 表中确认受影响的功能 |
+| `[Patch] … 적용 실패` / `JIT 실패`（“应用失败” / “JIT 失败”） | 仅该功能被关闭（其余正常运行） | 在 [docs-zh-CN/hooks.md](docs-zh-CN/hooks.md) §4 表中确认受影响的功能 |
 | `[Patch] 오프라인 스텁 패치 … 적용 실패`（错误） | 部分通信可能发往真实服务器 | 修复前不要使用在线账号游玩 |
 | `[OnlineGuard]` / `[SaveGuard] … 적용 실패`（错误） | 在 `OfflineMode=0` 或 `BlockSave=0` 状态下，自制/自动/全 Perfect 的保护补丁缺失 | 修复前请注意在线游玩和记录保存 |
 | `[Config] 이 모드가 쓰지 않는 키 … 무시합니다`（“本模组不使用的键 … 已忽略”） | `config.txt` 中有拼写错误，或是其他游戏专用的键 | 若是拼写错误则修正。若是 Sixtar Gate 通用设置可忽略 |

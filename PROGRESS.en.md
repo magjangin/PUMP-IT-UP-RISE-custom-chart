@@ -104,7 +104,7 @@ Format: `[Done|InProgress|Blocked] Step Name — Output Path — Notes`
 1. Re-run 1 custom song (select → play → result) with v0.3.2 (v0.3.1 log ended at select/preview without play) — verify BMS Split=4 judgment/scroll, preview→in-game audio cache, key viewer
 2. Live-verify `.ucs` multi-block (BPM change) chart
 3. ~~Verify score table constants~~ **Done (2026-11-23)** — read `Metadata offset` (`0x97E3F0` / `0x97E570`) from `dump.cs` directly in `global-metadata.dat`. `int[6]` `21A1F6B9...` = `{1000, 1000, 500, 100, -200, -500}`, `float[5]` `9EC6817D...` = `{1, 0.7, 0.3, 0.1, 0}`. No Cpp2IL or runtime needed
-4. Decide on version pinning: currently `AutoUpdateBehavior` 0 (auto-update). On update, follow [docs/hooks.en.md](docs/hooks.en.md) §5
+4. Decide on version pinning: currently `AutoUpdateBehavior` 0 (auto-update). On update, follow [docs-en/hooks.md](docs-en/hooks.md) §5
 4b. v0.3.3 live: enter song with `NoteSway=1` → `[NoteVisual] … 붙였습니다` + sway working; set `NoteSway=0` → `… 뗐습니다` + notes normal
 5. (Optional) Live-verify pooling guard in `NoteVisualPatches` and duplicate guard in `MaxScore` added in v0.3.2 (`AGENTS.md` §7)
 6. (Optional) Trace where `float[5]` `(1, 0.7, 0.3, 0.1, 0)` is used (`_scoreJudge` @`0x164` call sites)

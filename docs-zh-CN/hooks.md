@@ -1,4 +1,4 @@
-[한국어](hooks.md) · [English](hooks.en.md) · [日本語](hooks.ja.md) · [简体中文](hooks.zh-CN.md)
+[한국어](../docs/hooks.md) · [English](../docs-en/hooks.md) · [日本語](../docs-ja/hooks.md) · [简体中文](../docs-zh-CN/hooks.md)
 
 > 本文档为韩语原版的翻译。
 
@@ -94,7 +94,7 @@ v0.3.2 为 63 个（2026-11-23 实机启动 63/63），v0.3.3 为 61 个，v0.3.
 4. 在 §4 表中查找失败类，并在新转储（`il2cpp_dump`、ModdingSupportTool `search_reference`）中重新定位目标方法。若仅名称变更，只需修改补丁特性即可
 5. `dotnet build … -c Release` — interop 签名发生变化的方法会在编译错误中暴露（若未生成 interop，`CheckGameReferences` 会给出原因提示）
 6. 在全部 15 个离线钩子（§4“离线”两行：Steam·DLC 5 种 + 服务器 10 种，含多人 WebSocket 拦截）生效之前，保持 `OfflineMode=1` 且禁止联网
-7. 实机验证 1 首自制曲（选曲 → 游玩 → 结算）后，更新 `SafePatcher.VerifiedSteamBuildId`/`VerifiedGameVersion`/`VerifiedGameAssemblySize`/`VerifiedMetadataSize`、`Mod.ExpectedJudgeNames`/`VerifiedJudgeNameCount`/`ExpectedNetCommandNames`（新转储的 `JUDGE`·`NetCommand` 顺序与数量）、[AGENTS.md](../AGENTS.md)、[environment-and-offline.md](handover/environment-and-offline.md)、[verification-history.md](handover/verification-history.md) 以及本文档标题中的构建号
+7. 实机验证 1 首自制曲（选曲 → 游玩 → 结算）后，更新 `SafePatcher.VerifiedSteamBuildId`/`VerifiedGameVersion`/`VerifiedGameAssemblySize`/`VerifiedMetadataSize`、`Mod.ExpectedJudgeNames`/`VerifiedJudgeNameCount`/`ExpectedNetCommandNames`（新转储的 `JUDGE`·`NetCommand` 顺序与数量）、[AGENTS.md](../AGENTS.md)、[environment-and-offline.md](../docs/handover/environment-and-offline.md)、[verification-history.md](../docs/handover/verification-history.md) 以及本文档标题中的构建号
 8. 需要 RVA 的分析（§1~3 表）须基于新的 `GameAssembly.dll` 重新提取
 
 ## 注意（含推测）

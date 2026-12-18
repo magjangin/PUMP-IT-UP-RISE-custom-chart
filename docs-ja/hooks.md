@@ -1,4 +1,4 @@
-[한국어](hooks.md) · [English](hooks.en.md) · [日本語](hooks.ja.md) · [简体中文](hooks.zh-CN.md)
+[한국어](../docs/hooks.md) · [English](../docs-en/hooks.md) · [日本語](../docs-ja/hooks.md) · [简体中文](../docs-zh-CN/hooks.md)
 
 > このドキュメントは韓国語版の翻訳です。
 
@@ -94,7 +94,7 @@ RVA ではなく**名前**で掛かる。ゲームアップデート後に `[Pat
 4. 失敗クラスを §4 表から探し、対象メソッドを新ダンプ（`il2cpp_dump`、ModdingSupportTool `search_reference`）で再特定する。名前が変わっただけならパッチ属性だけ直せばよい
 5. `dotnet build … -c Release` — interop シグネチャが変わったメソッドはコンパイルエラーとして現れる（interop 未生成なら `CheckGameReferences` が原因メッセージを出す）
 6. オフラインフック 15 種（§4「オフライン」2 行: Steam・DLC 5 種 + サーバー 10 種、マルチ WebSocket 遮断含む）がすべて適用されるまでは `OfflineMode=1` 維持 + オンライン接続禁止
-7. カスタム曲 1 曲（選曲 → プレイ → リザルト）実機確認後、`SafePatcher.VerifiedSteamBuildId`/`VerifiedGameVersion`/`VerifiedGameAssemblySize`/`VerifiedMetadataSize`、`Mod.ExpectedJudgeNames`/`VerifiedJudgeNameCount`/`ExpectedNetCommandNames`（新ダンプの `JUDGE`・`NetCommand` 順・名前数）、[AGENTS.md](../AGENTS.md)、[environment-and-offline.md](handover/environment-and-offline.md)、[verification-history.md](handover/verification-history.md)、本文書タイトルのビルド番号を更新
+7. カスタム曲 1 曲（選曲 → プレイ → リザルト）実機確認後、`SafePatcher.VerifiedSteamBuildId`/`VerifiedGameVersion`/`VerifiedGameAssemblySize`/`VerifiedMetadataSize`、`Mod.ExpectedJudgeNames`/`VerifiedJudgeNameCount`/`ExpectedNetCommandNames`（新ダンプの `JUDGE`・`NetCommand` 順・名前数）、[AGENTS.md](../AGENTS.md)、[environment-and-offline.md](../docs/handover/environment-and-offline.md)、[verification-history.md](../docs/handover/verification-history.md)、本文書タイトルのビルド番号を更新
 8. RVA が必要な解析（§1〜3 表）は新しい `GameAssembly.dll` 基準で取り直す必要がある
 
 ## 注意（推定含む）

@@ -1,4 +1,4 @@
-[한국어](hooks.md) · [English](hooks.en.md) · [日本語](hooks.ja.md) · [简体中文](hooks.zh-CN.md)
+[한국어](../docs/hooks.md) · [English](../docs-en/hooks.md) · [日本語](../docs-ja/hooks.md) · [简体中文](../docs-zh-CN/hooks.md)
 
 > This is a translation of the Korean document.
 
@@ -94,7 +94,7 @@ Attached by **name** rather than RVA. After a game update, look up any class nam
 4. Find failed classes in the §4 table and look up the target methods in the new dump (`il2cpp_dump`, ModdingSupportTool `search_reference`). If only names changed, update the patch attributes
 5. `dotnet build … -c Release` — methods whose interop signature changed surface as compile errors (`CheckGameReferences` prints the cause if interop wasn't generated)
 6. Keep `OfflineMode=1` and stay offline until all 15 offline hooks (§4's two "Offline" rows: 5 Steam/DLC + 10 server, including MP WebSocket block) apply cleanly
-7. After live-verifying 1 custom song (select → play → result), update `SafePatcher.VerifiedSteamBuildId`/`VerifiedGameVersion`/`VerifiedGameAssemblySize`/`VerifiedMetadataSize`, `Mod.ExpectedJudgeNames`/`VerifiedJudgeNameCount`/`ExpectedNetCommandNames` (order & counts from the new dump), [AGENTS.md](../AGENTS.md), [environment-and-offline.md](handover/environment-and-offline.md), [verification-history.md](handover/verification-history.md), and the build number in this document's title
+7. After live-verifying 1 custom song (select → play → result), update `SafePatcher.VerifiedSteamBuildId`/`VerifiedGameVersion`/`VerifiedGameAssemblySize`/`VerifiedMetadataSize`, `Mod.ExpectedJudgeNames`/`VerifiedJudgeNameCount`/`ExpectedNetCommandNames` (order & counts from the new dump), [AGENTS.md](../AGENTS.md), [environment-and-offline.md](../docs/handover/environment-and-offline.md), [verification-history.md](../docs/handover/verification-history.md), and the build number in this document's title
 8. Analyses requiring raw RVAs (tables in §1–3) must be re-extracted against the new `GameAssembly.dll`
 
 ## Notes (Including Inferred Details)
