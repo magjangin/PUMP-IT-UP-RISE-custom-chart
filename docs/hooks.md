@@ -1,3 +1,5 @@
+[한국어](hooks.md) · [English](hooks.en.md) · [日本語](hooks.ja.md) · [简体中文](hooks.zh-CN.md)
+
 # 후킹 후보 — PUMP IT UP RISE (Steam buildid 26399668, GameAssembly.dll 2025-11-05)
 
 > RVA는 이 빌드 기준이다. 게임이 업데이트되면 전부 바뀐다(Harmony 패치는 이름으로 걸리므로 영향 없음, RVA를 직접 쓰는 네이티브 훅만 영향).

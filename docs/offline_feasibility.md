@@ -1,3 +1,5 @@
+[한국어](offline_feasibility.md) · [English](offline_feasibility.en.md) · [日本語](offline_feasibility.ja.md) · [简体中文](offline_feasibility.zh-CN.md)
+
 # 오프라인 버전 가능성 검토 (정적 분석만, 2026-11-22)
 
 > [!NOTE]
