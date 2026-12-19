@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.4] - 2026-12-19
+
+### 서든·페이드 인에서 누르는 롱노트가 안 보이던 문제 수정 (`NoteVisualPatches.Visuals.cs`, `NoteCoverMath.cs`)
+- 게임은 롱노트 오브젝트를 **끝 줄**에 붙여 만들어서(`LineBase.CreateSplits`) `note.transform`이 꼬리 위치입니다. 이 값 하나로 투명도를 재고 있어서 `Sudden`/`FadeIn`을 켜면 꼬리가 화면에 들어올 때까지 머리를 누르고 있어도 롱노트가 통째로 안 보였고, `Hidden`/`FadeOut`은 내려오는 롱노트 머리를 가리지 않았습니다.
+- 내려오는 동안은 머리(`LongSpliteScript._startTrans`)로 재고, 머리가 판정선에 닿은 뒤로는 나타나는 효과(`Sudden`·`FadeIn`)는 머리로, 사라지는 효과(`Hidden`·`FadeOut`)는 꼬리로 재서 더 옅은 쪽을 씁니다. 일반 노트는 전과 같습니다.
+- 투명도 계산을 게임 참조가 없는 `NoteCoverMath.cs`로 옮겨 단위 테스트 8건을 추가했습니다.
+
+### 검증
+- `dotnet test tests\PIURiseCustom.Tests` 53/53 통과, `PIURiseCustom` Release `-warnaserror` 빌드 경고 0 / 오류 0(1.6.0·1.7.0 인터롭 양쪽). **실기 미확인**, GitHub 릴리즈는 만들지 않았습니다.
+
 ## [0.4.3] - 2026-12-18
 
 ### ISIL 1.6.0 vs 1.7.0 전수 감사 · 예외 격리·진단 로그 보강 (`OfflineStubPatches.Hooks.cs`, `SongTableInjectorPatches.UIPatches.cs`, `Mod.cs`, `AGENTS.md`)

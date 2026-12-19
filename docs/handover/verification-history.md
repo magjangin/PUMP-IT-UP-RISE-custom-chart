@@ -8,6 +8,8 @@
 
 ## 버전별 감사 요약 (`v0.3.4` ~ `v0.4.1`)
 
+- **v0.4.4 (2026-12-19)**: 서든·페이드 인에서 누르는 롱노트가 안 보이던 문제 수정(머리·꼬리를 나눠 투명도 계산). 단위 테스트 53/53, 1.6.0·1.7.0 인터롭 빌드 경고 0. **미실기**: `Sudden=30`/`Hidden=30`/`FadeIn=1`/`FadeOut=1`을 각각 켜고 긴 롱노트를 누르는 동안 몸통이 보이는지, 놓쳤다 다시 누를 때 깜빡이지 않는지 볼 것.
+
 - **v0.4.1 (2026-12-17, 풀코스 1~5회차 정식 릴리즈)**:
   - **1회차**: `Util.Text.cs` 분리, 순수 로직 xUnit 테스트 `tests/PIURiseCustom.Tests`(42개) 도입, `release.ps1` 테스트 관문 추가.
   - **2회차**: `SaveCustomConfig` 부팅 전용 설정 잠금을 `_bootDone`(`finally`)으로 전환, `SongTableInjectorPatches.IsForeignSongAt` 공식 곡 ID 충돌 보호, `xUnit2029` 경고 제거.
