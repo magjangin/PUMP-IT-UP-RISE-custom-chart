@@ -57,6 +57,37 @@ namespace PIURiseCustom
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float Clamp01(float v) => v < 0f ? 0f : (v > 1f ? 1f : v);
 
+        /// <summary>
+        /// 노트 하나의 레인 가림 투명도. 롱노트 오브젝트는 게임이 '끝 줄'에 붙여 만들기 때문에(LineBase.CreateSplits) noteGuiY는 꼬리 위치이고,
+        /// 머리는 LongSpliteScript.CalcLongBarSize가 방금 옮긴 _startTrans에 따로 있다.
+        /// </summary>
+        private static float CoverAlpha(LongSpliteScript longNote, Camera cam, int screenH, float noteGuiY, float judgeGuiY, bool scrollUp, float laneHeightPx)
+        {
+            // u: 판정선 = 0.0, 노트가 나오는 화면 끝 = 1.0
+            float u = (scrollUp ? (noteGuiY - judgeGuiY) : (judgeGuiY - noteGuiY)) / laneHeightPx;
+            float softU = SaveCustomConfig.LaneCoverSoftness / laneHeightPx;
+
+            var head = longNote is null ? null : longNote._startTrans;
+            if (head is not null)
+            {
+                float tailU = u;
+                float headGuiY = screenH - cam.WorldToScreenPoint(head.position).y;
+                u = (scrollUp ? (headGuiY - judgeGuiY) : (judgeGuiY - headGuiY)) / laneHeightPx;
+
+                // 누르면 머리가 판정선에 고정된다(_headPassedJudgeLine). 놓치고 지나간 롱노트도 다시 누를 수 있으니 같은 식을 쓴다.
+                if (u <= 0f || longNote._headPassedJudgeLine)
+                    return NoteCoverMath.ComputeHeldAlpha(u, tailU, softU,
+                        SaveCustomConfig.Sudden, SaveCustomConfig.Hidden,
+                        SaveCustomConfig.FadeIn, SaveCustomConfig.FadeInStart, SaveCustomConfig.FadeInLength,
+                        SaveCustomConfig.FadeOut, SaveCustomConfig.FadeOutStart, SaveCustomConfig.FadeOutLength);
+            }
+
+            return NoteCoverMath.ComputeAlpha(u, softU,
+                SaveCustomConfig.Sudden, SaveCustomConfig.Hidden,
+                SaveCustomConfig.FadeIn, SaveCustomConfig.FadeInStart, SaveCustomConfig.FadeInLength,
+                SaveCustomConfig.FadeOut, SaveCustomConfig.FadeOutStart, SaveCustomConfig.FadeOutLength);
+        }
+
         private static void ApplyVisuals(SpliteScript note, LongSpliteScript longNote)
         {
             if (note is null)
@@ -236,53 +267,9 @@ namespace PIURiseCustom
                         LastLaneScreenHeight = laneHeightPx;
                         LastScrollUp = scrollUp;
 
-                        // u: 판정선 = 0.0, 노트가 나오는 화면 끝 = 1.0
-                        float distPx = scrollUp ? (noteGuiY - judgeGuiY) : (judgeGuiY - noteGuiY);
-                        float u = distPx / laneHeightPx;
-
-                        float alpha = 1f;
-                        float softU = SaveCustomConfig.LaneCoverSoftness / laneHeightPx;
-
-                        // Sudden (스폰쪽 가림: u > 1 - Sudden/100)
-                        if (suddenPct > 0.01f)
-                        {
-                            float suddenEdge = 1f - (suddenPct / 100f);
-                            float aSudden = softU <= 0.0001f
-                                ? (u > suddenEdge ? 0f : 1f)
-                                : 1f - Clamp01((u - (suddenEdge - softU * 0.5f)) / softU);
-                            alpha = MathF.Min(alpha, aSudden);
-                        }
-
-                        // Hidden (판정선쪽 가림: u < Hidden/100)
-                        if (hiddenPct > 0.01f)
-                        {
-                            float hiddenEdge = hiddenPct / 100f;
-                            float aHidden = softU <= 0.0001f
-                                ? (u < hiddenEdge ? 0f : 1f)
-                                : Clamp01((u - (hiddenEdge - softU * 0.5f)) / softU);
-                            alpha = MathF.Min(alpha, aHidden);
-                        }
-
-                        // FadeIn (u가 FadeInStart%에서 FadeInStart-FadeInLength%로 내려올 때 0→1)
-                        if (SaveCustomConfig.FadeIn)
-                        {
-                            float startU = SaveCustomConfig.FadeInStart / 100f;
-                            float endU = (SaveCustomConfig.FadeInStart - SaveCustomConfig.FadeInLength) / 100f;
-                            float aFi = Clamp01((startU - u) / MathF.Max(0.001f, startU - endU));
-                            alpha = MathF.Min(alpha, aFi);
-                        }
-
-                        // FadeOut (u가 FadeOutStart%에서 FadeOutStart-FadeOutLength%로 내려올 때 1→0)
-                        if (SaveCustomConfig.FadeOut)
-                        {
-                            float startU = SaveCustomConfig.FadeOutStart / 100f;
-                            float endU = (SaveCustomConfig.FadeOutStart - SaveCustomConfig.FadeOutLength) / 100f;
-                            float aFo = Clamp01((u - endU) / MathF.Max(0.001f, startU - endU));
-                            alpha = MathF.Min(alpha, aFo);
-                        }
-
                         if (needCover || needFade)
                         {
+                            float alpha = CoverAlpha(longNote, cam, screenH, noteGuiY, judgeGuiY, scrollUp, laneHeightPx);
                             SetSpriteAlphaIfChanged(note._sp, alpha);
                             SetSpriteAlphaIfChanged(note._additive, alpha);
                             if (longNote is not null && longNote._renderers != null)
