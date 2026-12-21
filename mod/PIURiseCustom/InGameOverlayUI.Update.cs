@@ -78,9 +78,10 @@ namespace PIURiseCustom
                     if (gim != null)
                     {
                         IntPtr gimPtr = gim.Pointer;
-                        if (gimPtr != _cachedKeyGimPtr || _cachedKeyTables.K5 == null)
+                        if (gimPtr != _cachedKeyGimPtr || !_cachedKeyTablesValid)
                         {
                             _cachedKeyGimPtr = gimPtr;
+                            _cachedKeyTablesValid = true;
                             _cachedKeyTables = KeyTables.Fetch(gim);
                         }
                         var tables = _cachedKeyTables;

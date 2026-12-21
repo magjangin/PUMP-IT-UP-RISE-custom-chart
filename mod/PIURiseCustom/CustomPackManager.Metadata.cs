@@ -211,7 +211,7 @@ namespace PIURiseCustom
                     return width > 0 && height > 0;
                 }
 
-                // JPEG: FF D8 -> scan SOF0/SOF1/SOF2 markers (손상 파일에서 수 MB 바이트 단위 스캔으로 부팅이 밀리지 않도록 상한을 둔다)
+                // JPEG: FF D8 -> scan SOFn markers (손상 파일에서 수 MB 바이트 단위 스캔으로 부팅이 밀리지 않도록 상한을 둔다)
                 if (header[0] == 0xFF && header[1] == 0xD8)
                 {
                     const int maxMarkerSteps = 4096;
@@ -253,7 +253,7 @@ namespace PIURiseCustom
                             fs.ReadByte(); // precision
                             int hHi = fs.ReadByte(); int hLo = fs.ReadByte();
                             int wHi = fs.ReadByte(); int wLo = fs.ReadByte();
-                            if (wLo < 0) break;
+                            if (hHi < 0 || hLo < 0 || wHi < 0 || wLo < 0) break;
                             height = (hHi << 8) | hLo;
                             width = (wHi << 8) | wLo;
                             return width > 0 && height > 0;

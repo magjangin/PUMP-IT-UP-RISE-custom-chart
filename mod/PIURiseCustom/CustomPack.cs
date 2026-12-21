@@ -127,11 +127,11 @@ namespace PIURiseCustom
                 sortedEntries.Sort((a, b) => a.Value.CompareTo(b.Value));
                 for (int i = 0; i < sortedEntries.Count; i++)
                     sb.Append(sortedEntries[i].Value).Append('=').AppendLine(sortedEntries[i].Key);
-                string tmp = FilePath + ".tmp";
+                string tmp = path + ".tmp";
                 try
                 {
                     File.WriteAllText(tmp, sb.ToString(), Util.Utf8NoBom);
-                    File.Move(tmp, FilePath, overwrite: true);
+                    File.Move(tmp, path, overwrite: true);
                     _changed = false;
                 }
                 catch

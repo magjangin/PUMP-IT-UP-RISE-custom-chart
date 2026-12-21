@@ -1,12 +1,20 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-17 (`v0.4.1`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-21 (`v0.4.5`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.4.1`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.4.5`)
+
+- **v0.4.5 (2026-12-21, 풀코스 1~5회차 정식 릴리즈)**:
+  - **1회차**: `PrefetchHoverImage` `_hoverPrefetchPath` 잠금 경합 수정·`TakePending` null 가드, `LoadOrGetJacket`·`GetCustomChannelSprite`·`LoadSpriteFromPng` `Sprite` 생성 후 예외 시 누수 방어, `SongIdRegistry.SaveIfChanged` `path` 지역 변수 통일, JPEG `SOFn` 4바이트 EOF 검사 보강 및 주석 정리.
+  - **2회차**: `OfflineStubPatches` `getGameStartTime` `CultureInfo.InvariantCulture` 명시(1.7.0 스텁·`UnlockAllDlc=0`·fail-closed·`[OnlineGuard]` 보존).
+  - **3회차**: `InGameOverlayUI` `KeyTables` 캐시 유효성 판정을 `_cachedKeyTablesValid` 플래그로 전환(`keyTbl5k == null` 시 매 프레임 재조회 방지).
+  - **4회차**: `NoteCoverMathTests`(서든+히든 동시 적용), `ChartModelTests`(`#WAV` 재정의 마지막 우선) 단위 테스트 2건 추가(55/55).
+  - **5회차**: `AGENTS.md`·`verification-history.md`·`pipeline-and-release.md`·`CHANGELOG.md` `v0.4.5` 동기화, 1.6.0/1.7.0 양쪽 빌드 및 정식 릴리즈 발행.
+  - 검증: `dotnet test` 55/55 통과, `PIURiseCustom`(1.6.0·1.7.0 인터롭 양쪽)·`PIURiseSkeleton` Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.
 
 - **v0.4.4 (2026-12-19)**: 서든·페이드 인에서 누르는 롱노트가 안 보이던 문제 수정(머리·꼬리를 나눠 투명도 계산). 단위 테스트 53/53, 1.6.0·1.7.0 인터롭 빌드 경고 0. **미실기**: `Sudden=30`/`Hidden=30`/`FadeIn=1`/`FadeOut=1`을 각각 켜고 긴 롱노트를 누르는 동안 몸통이 보이는지, 놓쳤다 다시 누를 때 깜빡이지 않는지 볼 것.
 

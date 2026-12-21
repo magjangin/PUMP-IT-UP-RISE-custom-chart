@@ -46,10 +46,16 @@ namespace PIURiseCustom
         {
             if (ModConfig.BackgroundImageDecode?.Value != true || string.IsNullOrEmpty(path))
                 return;
-            if (_hoverPrefetchPath != null && !string.Equals(_hoverPrefetchPath, path, StringComparison.OrdinalIgnoreCase))
-                TakePending(_hoverPrefetchPath); // 버린다(작업이 끝나면 결과는 GC가 거둔다)
+            string prevHover;
+            lock (_decodeLock)
+                prevHover = _hoverPrefetchPath;
+            if (!string.IsNullOrEmpty(prevHover) && !string.Equals(prevHover, path, StringComparison.OrdinalIgnoreCase))
+                TakePending(prevHover); // 버린다(작업이 끝나면 결과는 GC가 거둔다)
             if (PrefetchImage(path))
-                _hoverPrefetchPath = path;
+            {
+                lock (_decodeLock)
+                    _hoverPrefetchPath = path;
+            }
         }
 
         private static bool PrefetchImage(string path)
@@ -109,6 +115,8 @@ namespace PIURiseCustom
 
         private static System.Threading.Tasks.Task<DecodedImage> TakePending(string path)
         {
+            if (string.IsNullOrEmpty(path))
+                return null;
             lock (_decodeLock)
             {
                 if (!_decodePending.TryGetValue(path, out var e))
@@ -178,6 +186,7 @@ namespace PIURiseCustom
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Texture2D tex = null;
+            Sprite sprite = null;
             string how = null;
 
             // 1) 백그라운드에서 미리 푼 결과가 있으면 원시 픽셀만 올린다
@@ -230,7 +239,7 @@ namespace PIURiseCustom
                     how = $"메인 스레드 디코딩 {sw.Elapsed.TotalMilliseconds:0.0}ms";
                 }
 
-                var sprite = Sprite.Create(
+                sprite = Sprite.Create(
                     tex,
                     new Rect(0f, 0f, tex.width, tex.height),
                     new Vector2(0.5f, 0.5f),
@@ -246,6 +255,10 @@ namespace PIURiseCustom
             }
             catch (Exception ex)
             {
+                if (sprite != null)
+                {
+                    try { UnityEngine.Object.Destroy(sprite); } catch { }
+                }
                 if (tex != null)
                 {
                     try { UnityEngine.Object.Destroy(tex); } catch { }

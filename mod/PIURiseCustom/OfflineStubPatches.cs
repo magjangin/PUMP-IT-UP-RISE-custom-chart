@@ -125,7 +125,7 @@ namespace PIURiseCustom
                     return "{\"shutdownTime\":\"\",\"resumptionTime\":\"\",\"alramTime\":\"\"}";
 
                 case NetCommand.getGameStartTime:
-                    return DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
+                    return DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
 
                 case NetCommand.heartbeat:
                     return "{\"ok\":true}";

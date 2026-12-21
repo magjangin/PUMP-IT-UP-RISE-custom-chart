@@ -51,5 +51,13 @@ namespace PIURiseCustom.Tests
             Assert.Equal(1f, Held(0f, 0.8f, fadeOut: true), 3);
             Assert.Equal(0.5f, Held(0f, 0.1f, fadeOut: true), 3);
         }
+
+        [Fact]
+        public void HeldLongNote_CombinedSuddenAndHidden_TakesMinimumOfHeadAndTail()
+        {
+            // 머리는 판정선(0)으로 서든 통과(1.0), 꼬리가 히든 구간 밖(0.8)이면 1.0, 안(0.2)이면 0.0
+            Assert.Equal(1f, Held(0f, 0.8f, sudden: 30f, hidden: 30f), 3);
+            Assert.Equal(0f, Held(0f, 0.2f, sudden: 30f, hidden: 30f), 3);
+        }
     }
 }

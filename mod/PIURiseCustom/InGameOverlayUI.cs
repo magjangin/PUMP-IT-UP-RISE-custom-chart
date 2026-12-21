@@ -50,6 +50,7 @@ namespace PIURiseCustom
         private static readonly int[] _kvLastState = { -1, -1, -1, -1, -1 };
         // 스테이지 동안 키 테이블 4종 래퍼를 재사용(매 프레임 Il2CppStructArray 래퍼 4개 할당 + IL2CPP 필드 getter 4회 제거)
         private static IntPtr _cachedKeyGimPtr;
+        private static bool _cachedKeyTablesValid;
         private static KeyTables _cachedKeyTables;
 
         // LaneCoverDebug UI
@@ -106,6 +107,7 @@ namespace PIURiseCustom
             for (int i = 0; i < _kvBoxes.Length; i++) _kvBoxes[i] = null;
             for (int i = 0; i < _kvLastState.Length; i++) _kvLastState[i] = -1;
             _cachedKeyGimPtr = IntPtr.Zero;
+            _cachedKeyTablesValid = false;
             _cachedKeyTables = default;
             _lastTimingPtr = IntPtr.Zero;
         }

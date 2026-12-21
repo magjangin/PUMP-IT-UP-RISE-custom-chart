@@ -111,20 +111,21 @@ namespace PIURiseCustom
                 }
             }
 
-            Sprite spr;
+            Sprite spr = null;
             try
             {
                 tex.SetPixels32(pixels);
                 tex.Apply(false, false);
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                spr.hideFlags = HideFlags.DontUnloadUnusedAsset;
             }
             catch
             {
+                if (spr != null) { try { UnityEngine.Object.Destroy(spr); } catch { } }
                 UnityEngine.Object.Destroy(tex);
                 throw;
             }
-            spr.hideFlags = HideFlags.DontUnloadUnusedAsset;
 
             if (selected) _customLabelSelected = spr;
             else _customLabelUnselected = spr;

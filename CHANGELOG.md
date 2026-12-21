@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.5] - 2026-12-21
+
+### 풀코스 1~5회차 — 동시성 경합 수정·리소스 정리·업데이트 내성·IL2CPP 최적화·회귀 테스트 보강
+- **정확성·예외 격리·리소스 안전성 (`SongTableInjectorPatches.JacketCache.cs`, `CustomChannelPatches.cs`, `NoteVisualPatches.cs`, `CustomPack.cs`, `CustomPackManager.Metadata.cs`)**:
+  - `PrefetchHoverImage`에서 백그라운드 디코딩 스레드가 `_decodeLock` 안에서 비우는 `_hoverPrefetchPath`를 잠금 밖에서 읽어 `TakePending(null)`(`ArgumentNullException`)으로 샐 수 있던 경합을 수정하고 `TakePending`에도 null/빈 경로 가드를 추가했습니다.
+  - `LoadOrGetJacket`·`GetCustomChannelSprite`·`LoadSpriteFromPng`에서 `Sprite.Create` 직후 예외(`hideFlags`·로그 등)가 발생해도 `Texture2D`뿐 아니라 생성된 `Sprite`도 함께 `Destroy`하도록 보강했습니다.
+  - `SongIdRegistry.SaveIfChanged`가 이미 읽어 둔 `path` 지역 변수를 임시 파일·이동 경로에 재사용하도록 정리했습니다.
+  - `TryReadImageDimensions` JPEG `SOFn` 읽기에서 4바이트 모두 EOF(`< 0`)를 검사하도록 보강하고 구형 주석(`SOF0/SOF1/SOF2` → `SOFn`)을 현행 코드에 맞췄습니다.
+- **업데이트 내성 (`OfflineStubPatches.cs`)**:
+  - `getGameStartTime` ISO-8601 응답 생성에 `CultureInfo.InvariantCulture`를 명시해 런타임 문화권 설정이 바뀌어도 `DateTime.Parse` 호환성이 유지되도록 보강했습니다(1.7.0 스텁·`UnlockAllDlc=0`·fail-closed·`[OnlineGuard]`는 변경 없음).
+- **IL2CPP 병목 최적화 (`InGameOverlayUI.cs`, `InGameOverlayUI.Update.cs`)**:
+  - `KeyTables` 캐시 유효성 판정을 `_cachedKeyTables.K5 == null`에서 `_cachedKeyTablesValid` 플래그로 바꿔, `keyTbl5k`가 null인 상황에서도 매 프레임 IL2CPP 필드 4종을 반복 조회하지 않도록 개선했습니다.
+- **회귀 테스트 및 문서 동기화 (`tests/`, `AGENTS.md`, `docs/handover/`)**:
+  - `NoteCoverMathTests`(서든+히든 동시 적용), `ChartModelTests`(`#WAV` 재정의 마지막 우선) 단위 테스트 2건을 추가했습니다.
+  - `AGENTS.md`·`docs/handover/verification-history.md`·`docs/handover/pipeline-and-release.md`의 버전 표기를 `v0.4.5`로 동기화했습니다.
+
+### 검증
+- `dotnet test tests\PIURiseCustom.Tests` 55/55 통과, `PIURiseCustom` Release `-warnaserror` 빌드 경고 0 / 오류 0(1.6.0·1.7.0 인터롭 양쪽), `PIURiseSkeleton` Release `-warnaserror` 빌드 경고 0 / 오류 0. **실기 미확인**.
+
 ## [0.4.4] - 2026-12-19
 
 ### 서든·페이드 인에서 누르는 롱노트가 안 보이던 문제 수정 (`NoteVisualPatches.Visuals.cs`, `NoteCoverMath.cs`)

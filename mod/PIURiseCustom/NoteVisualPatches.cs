@@ -221,6 +221,7 @@ namespace PIURiseCustom
         private static Sprite LoadSpriteFromPng(string path)
         {
             Texture2D tex = null;
+            Sprite sp = null;
             try
             {
                 byte[] bytes = Util.ReadAllBytesShared(path);
@@ -233,12 +234,16 @@ namespace PIURiseCustom
                     return null;
                 }
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 return sp;
             }
             catch
             {
+                if (sp != null)
+                {
+                    try { UnityEngine.Object.Destroy(sp); } catch { }
+                }
                 if (tex != null)
                 {
                     try { UnityEngine.Object.Destroy(tex); } catch { }

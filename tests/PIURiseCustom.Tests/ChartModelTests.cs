@@ -240,5 +240,13 @@ namespace PIURiseCustom.Tests
             Assert.Equal(".M...", rows[0]);
             Assert.Equal(".W...", rows[8]);
         }
+
+        [Fact]
+        public void HoldWavRedefinition_UsesLastDefinition()
+        {
+            // #WAV01을 홀드 시작으로 정의했다가 일반 키음으로 재정의하면 단타로 배치되어야 한다
+            var rows = AllRows(ParseBms("#BPM 120\n#WAV01 holdstart.wav\n#WAV01 kick.wav\n#00011:01\n"));
+            Assert.Equal(".X...", rows[0]);
+        }
     }
 }
