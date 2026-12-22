@@ -78,6 +78,7 @@
   - `[OfflineStub] SteamManager.CheckTicket 가로챔`
   - 예전 `config.txt`면 첫 부팅에 `[Config] config.txt에 없던 새 설정 항목 N개를 파일 끝에 기본값으로 추가: …` (v0.3.14~, 다음 부팅부터는 안 뜸)
   - 비주얼 기능을 켠 상태로 곡에 들어가면 `[NoteVisual] … LateUpdate 훅을 붙였습니다`
+- 창 없이 부팅만 확인하려면 `-batchmode -nographics --melonloader.hideconsole`로 띄운다(2026-12-22 확인: `[Patch] 66/66`·오프라인 스텁까지 진행됨). 소리는 나므로 볼륨 믹서에서 그 프로세스를 음소거할 것.
 - **로딩 성능 로그 (v0.3.10~)**:
   - 선곡 미리듣기: `[CustomBGM] … (prefix=PREVIEWAUDIO) — …, FMOD 열기(스트림) ~1ms`
   - 본게임: `[ChartPerf] … Il2Cpp 구성 Nms`, `[CustomBGM] … (prefix=AUDIO) — … FMOD 열기(전체 디코딩) ~305ms`, `[CustomBGA] VideoPlayer 준비 완료 (Nms)`

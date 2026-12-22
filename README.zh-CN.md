@@ -6,9 +6,9 @@
 
 面向 **PUMP IT UP RISE**（Steam / Unity 2022.3 IL2CPP）的、基于 MelonLoader 的 **自制谱面 · 媒体注入 · 离线模式** 一体化项目。
 
-- **当前版本：** `v0.4.1`
+- **当前版本：** `v0.4.5`
 - **作者：** 화영왕 (`magjangin`)
-- **目标游戏：** PUMP IT UP RISE（Steam AppID `2756930`，已在 Build `26399668` 上实机验证）
+- **目标游戏：** PUMP IT UP RISE（Steam AppID `2756930`，已在 Build `27467199`（1.7.0）和 `26399668`（1.6.0）上实机验证）
 - **加载器：** MelonLoader `0.7.3`（`net6.0` / IL2CPP）
 
 ---
@@ -133,7 +133,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 
 ## 应对游戏更新
 
-- 模组在启动时会将 Steam 构建号、游戏版本和游戏文件指纹（`GameAssembly.dll`、`global-metadata.dat` 的大小）写入 `MelonLoader/Latest.log`，如果与已验证的构建（`26399668` / `1.6.0`）不同则发出警告。即使像不受 Steam 管理的副本那样无法读取构建号，也可以通过文件指纹判断是否有更新（v0.3.11）。
+- 模组在启动时会将 Steam 构建号、游戏版本和游戏文件指纹（`GameAssembly.dll`、`global-metadata.dat` 的大小）写入 `MelonLoader/Latest.log`，如果与已验证的构建（`27467199` / `1.7.0`、`26399668` / `1.6.0`）不同则发出警告。即使像不受 Steam 管理的副本那样无法读取构建号，也可以通过文件指纹判断是否有更新（v0.3.11）。
 - Harmony 补丁 **按功能分别应用**。即使更新改变了部分方法，也只有该功能被关闭，其余功能照常运行；日志中的 `[Patch] … 실패`（“失败”）行会列出被关闭的补丁名称。
 - 只要缺少任何一个离线阻断补丁，就会出现 `[Patch] 오프라인 스텁 패치 … 적용 실패`（“离线桩补丁 … 应用失败”）**错误**。看到这一行时，在修复之前请不要使用在线账号游玩。
 - 如果更新删除了补丁代码所使用的游戏内部字段，模组会在启动时预先检测，只关闭该补丁，并通过 `[Patch] 적용 실패 … JIT 실패`（“应用失败 … JIT 失败”）行提示（v0.3.6）。

@@ -4,9 +4,9 @@
 
 **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP)용 MelonLoader 기반 **커스텀 차트 · 미디어 주입 · 오프라인 모드** 통합 프로젝트입니다.
 
-- **현재 버전:** `v0.4.1`
+- **현재 버전:** `v0.4.5`
 - **제작자:** 화영왕 (`magjangin`)
-- **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `26399668` 기준 실기 검증)
+- **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `27467199`(1.7.0)·`26399668`(1.6.0) 기준 실기 검증)
 - **로더:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
 
 ---
@@ -131,7 +131,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 
 ## 게임 업데이트 대응
 
-- 모드는 부팅할 때 `MelonLoader/Latest.log`에 Steam 빌드 번호·게임 버전·게임 파일 지문(`GameAssembly.dll`·`global-metadata.dat` 크기)을 남기고, 검증된 빌드(`26399668` / `1.6.0`)와 다르면 경고합니다. Steam이 관리하지 않는 복사본처럼 빌드 번호를 못 읽는 경우에도 파일 지문으로 업데이트 여부를 알 수 있습니다(v0.3.11).
+- 모드는 부팅할 때 `MelonLoader/Latest.log`에 Steam 빌드 번호·게임 버전·게임 파일 지문(`GameAssembly.dll`·`global-metadata.dat` 크기)을 남기고, 검증된 빌드(`27467199` / `1.7.0`, `26399668` / `1.6.0`)와 다르면 경고합니다. Steam이 관리하지 않는 복사본처럼 빌드 번호를 못 읽는 경우에도 파일 지문으로 업데이트 여부를 알 수 있습니다(v0.3.11).
 - Harmony 패치는 **기능별로 따로 적용**됩니다. 업데이트로 일부 메서드가 바뀌어도 그 기능만 꺼지고 나머지는 동작하며, 로그의 `[Patch] … 실패` 줄에 꺼진 패치 이름이 나옵니다.
 - 오프라인 차단 패치가 하나라도 빠지면 `[Patch] 오프라인 스텁 패치 … 적용 실패` **오류**가 뜹니다. 이 줄이 보이면 고칠 때까지 온라인 계정으로 플레이하지 마세요.
 - 업데이트로 패치 코드가 쓰는 게임 내부 필드가 사라졌다면, 부팅 때 미리 걸러 그 패치만 끄고 `[Patch] 적용 실패 … JIT 실패` 줄로 알려줍니다(v0.3.6).

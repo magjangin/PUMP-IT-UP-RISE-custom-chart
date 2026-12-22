@@ -6,9 +6,9 @@
 
 An all-in-one MelonLoader-based project for **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP) that combines **custom charts, media injection, and an offline mode**.
 
-- **Current version:** `v0.4.1`
+- **Current version:** `v0.4.5`
 - **Author:** 화영왕 (`magjangin`)
-- **Target game:** PUMP IT UP RISE (Steam AppID `2756930`, verified in real play on Build `26399668`)
+- **Target game:** PUMP IT UP RISE (Steam AppID `2756930`, verified in real play on Builds `27467199` (1.7.0) and `26399668` (1.6.0))
 - **Loader:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
 
 ---
@@ -133,7 +133,7 @@ If `Il2CppAssemblies` is missing, the build stops right away with a message expl
 
 ## Handling game updates
 
-- At boot, the mod writes the Steam build number, the game version, and a game file fingerprint (the sizes of `GameAssembly.dll` and `global-metadata.dat`) to `MelonLoader/Latest.log`, and warns if they differ from the verified build (`26399668` / `1.6.0`). Even when the build number cannot be read, such as with a copy not managed by Steam, the file fingerprint still tells you whether the game has been updated (v0.3.11).
+- At boot, the mod writes the Steam build number, the game version, and a game file fingerprint (the sizes of `GameAssembly.dll` and `global-metadata.dat`) to `MelonLoader/Latest.log`, and warns if they match none of the verified builds (`27467199` / `1.7.0`, `26399668` / `1.6.0`). Even when the build number cannot be read, such as with a copy not managed by Steam, the file fingerprint still tells you whether the game has been updated (v0.3.11).
 - Harmony patches are **applied separately per feature**. If an update changes some methods, only that feature is disabled and the rest keep working; the `[Patch] … 실패` ("failed") lines in the log name the disabled patches.
 - If even one of the offline blocking patches is missing, an **error** `[Patch] 오프라인 스텁 패치 … 적용 실패` ("offline stub patch … failed to apply") appears. If you see this line, do not play with your online account until it is fixed.
 - If an update removes a game-internal field that patch code uses, the mod filters it out ahead of time at boot, disables only that patch, and reports it with a `[Patch] 적용 실패 … JIT 실패` ("failed to apply … JIT failed") line (v0.3.6).

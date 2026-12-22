@@ -17,7 +17,7 @@
   - `AGENTS.md`·`docs/handover/verification-history.md`·`docs/handover/pipeline-and-release.md`의 버전 표기를 `v0.4.5`로 동기화했습니다.
 
 ### 검증
-- `dotnet test tests\PIURiseCustom.Tests` 55/55 통과, `PIURiseCustom` Release `-warnaserror` 빌드 경고 0 / 오류 0(1.6.0·1.7.0 인터롭 양쪽), `PIURiseSkeleton` Release `-warnaserror` 빌드 경고 0 / 오류 0. **실기 미확인**.
+- `dotnet test tests\PIURiseCustom.Tests` 55/55 통과, `PIURiseCustom` Release `-warnaserror` 빌드 경고 0 / 오류 0(1.6.0·1.7.0 인터롭 양쪽), `PIURiseSkeleton` Release `-warnaserror` 빌드 경고 0 / 오류 0. 실기 부팅 확인(2026-12-22, 1.7.0·1.6.0 양쪽 `[Patch] 66/66`·파일 지문 일치), **플레이는 미확인**.
 
 ## [0.4.4] - 2026-12-19
 

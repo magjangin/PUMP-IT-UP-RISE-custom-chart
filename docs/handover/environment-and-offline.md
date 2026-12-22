@@ -6,9 +6,9 @@
 ---
 
 ## 1. 게임 버전 및 고정 여부
-- Steam AppID `2756930`, **buildid `26399668`**, 게임 버전 `1.6.0` (MelonLoader 로그 기준), `GameAssembly.dll` 수정일 `2025-11-05` (**확인**)
+- Steam AppID `2756930`. Steam 설치본은 **buildid `27467199` / `1.7.0`**, 독립 사본은 **`26399668` / `1.6.0`** (둘 다 2026-12-22 부팅 로그로 **확인**)
 - **Steam 설치본은 고정 안 됨**: `H:\steam\steamapps\common\PUMP IT UP RISE`의 `appmanifest_2756930.acf`는 `AutoUpdateBehavior 0`(자동 업데이트). DepotDownloader 다운그레이드·`.acf` 패치 차단은 하지 않았다.
-- **작업·플레이용 독립 사본 `H:\pump it up hwa` (2026-11-24~)**: Steam 설치본(`1.6.0` / `26399668`)을 `robocopy`로 통째로 복사한 사본(18,450개, 39.43GB). Steam이 관리하지 않으므로 **업데이트되지 않아 사실상 1.6.0으로 고정**된다.
+- **작업·플레이용 독립 사본 `H:\pump it up hwa` (2026-11-24~)**: 당시 Steam 설치본(`1.6.0` / `26399668`)을 `robocopy`로 통째로 복사한 사본(18,450개, 39.43GB). Steam이 관리하지 않으므로 **업데이트되지 않아 사실상 1.6.0으로 고정**된다.
   - 독립 사본에는 `appmanifest`가 없어 부팅 로그에 `[Build] Steam buildid=(알 수 없음)`으로 찍히는 것이 정상이다.
   - 바탕화면 `게임들\PUMP IT UP RISE.exe - 바로 가기.lnk`가 사본 exe를 가리킨다.
 - **스팀리스(Steamless) 검증 및 순수 C# 모드 레벨 Steam/DLC 완전 우회 (2026-11-24, 옵션 A 적용)**:
@@ -16,7 +16,7 @@
   - **Goldberg 시도 및 전환 사유**: Goldberg Emulator(`steam_api64.dll`) 교체 시 게임 내 `Facepunch.Steamworks.SteamClient.Init`에서 초기화 불일치로 부팅 직후 `Application.Quit`이 트리거됨. 이에 불안정한 외부 DLL 교체 대신 원본 `steam_api64.dll`을 복원하고, **모드 내부에서 Steam 종속성을 100% 가로채는 로컬 Steam Hooking(옵션 A)**으로 전환함.
   - `H:\pump it up hwa` 사본 및 `H:\steam\steamapps\common\PUMP IT UP RISE` 양쪽 모두 원본 DLL 복원 및 모드 배포 완료.
 - **빌드 지문 검증 (`SafePatcher.LogGameBuildInfo`)**:
-  - 부팅 시 `[Build] Steam buildid=…, 게임 버전=…, 파일 지문 일치/불일치`를 로그에 남기고, 검증 빌드(`26399668` / `1.6.0`)와 다르면 경고한다(상수 4개: `VerifiedSteamBuildId`, `VerifiedGameVersion`, `VerifiedGameAssemblySize`, `VerifiedMetadataSize`). 새 빌드에서 실기 검증을 마치면 이 상수 4개와 이 절을 함께 갱신할 것.
+  - 부팅 시 `[Build] Steam buildid=…, 게임 버전=…, 파일 지문 일치/불일치`를 로그에 남기고, 검증 빌드(`27467199` / `1.7.0` 또는 `26399668` / `1.6.0`)와 다르면 경고한다(상수 4개: `VerifiedSteamBuildId`, `VerifiedGameVersion`, `VerifiedGameAssemblySize`, `VerifiedMetadataSize`). 새 빌드에서 실기 검증을 마치면 이 상수 4개와 이 절을 함께 갱신할 것.
   - **파일 지문 (v0.3.11, 확인)**: `GameAssembly.dll` `76,827,648`바이트, `PUMP IT UP RISE_Data\il2cpp_data\Metadata\global-metadata.dat` `17,858,588`바이트(둘 다 수정일 `2025-11-05`). 독립 사본은 `appmanifest`가 없어 buildid를 못 읽고 `Application.version`은 소규모 패치에도 그대로일 수 있어, 크기 비교를 3번째 근거로 넣었다. 크기만 보므로 같은 크기의 다른 빌드는 못 잡는다(**추정**: 실제로 그럴 가능성은 낮음).
   - 업데이트 시 RVA([docs/hooks.md](../hooks.md))는 전부 무효화된다. Harmony 패치는 이름 기반이라 메서드 이름이 유지되면 동작하며, MelonLoader가 interop 어셈블리를 자동 재생성한다.
 
