@@ -89,7 +89,11 @@ namespace PIURiseCustom
                     if (sp == 6 || sp == 7)
                     {
                         string key = line.Substring(4, sp - 4).Trim();
-                        if (!IsValidBmsSlotKey(key))
+                        if (!IsValidBmsSlotKey(key) ||
+                            key.Equals("MAX", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("MIN", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("CMD", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("INFO", StringComparison.OrdinalIgnoreCase))
                             continue;
                         if (key.Length == 3) extBpmKeyLen = 3;
                         if (double.TryParse(line.AsSpan(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&

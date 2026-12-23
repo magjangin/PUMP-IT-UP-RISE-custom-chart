@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.7] - 2026-12-23
+
+### BMS 파서 `#BPMMAX`/`#BPMMIN` 등 표시·제어용 지시어 오인 수정 (풀코스 5회차, 배치 B)
+- **`ChartModel.Bms.cs`:** `#BPMMAX`·`#BPMMIN`·`#BPMCMD`·`#BPMINFO`를 3자리 `#BPMxxx` 정의로 오인해 `extBpmKeyLen`을 `3`으로 바꾸고 `extBpm` 테이블에 넣던 문제를 수정했습니다(2자리 `08` 채널 줄의 길이가 6의 배수일 때 변속 위치가 어긋나던 버그 차단).
+- `tests/PIURiseCustom.Tests/ChartModelTests.cs`에 회귀 테스트 `BpmDisplayDirectives_DoNotSwitchExtBpmTokenLengthToThree`를 추가했습니다.
+
+### 검증
+- `dotnet test tests\PIURiseCustom.Tests` 59/59 통과, Release `-warnaserror` 빌드 경고 0 / 오류 0. **실기 미확인**.
+
 ## [0.4.6] - 2026-12-23
 
 ### 변속 곡에서 변속 뒤 노트가 통째로 밀리던 문제 수정

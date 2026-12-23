@@ -288,5 +288,15 @@ namespace PIURiseCustom.Tests
             var rows = AllRows(ParseBms("#BPM 120\n#WAV01 holdstart.wav\n#WAV01 kick.wav\n#00011:01\n"));
             Assert.Equal(".X...", rows[0]);
         }
+
+        [Fact]
+        public void BpmDisplayDirectives_DoNotSwitchExtBpmTokenLengthToThree()
+        {
+            // #BPMMAX/#BPMMIN/#BPMCMD/#BPMINFO는 표시·제어용 지시어라 3자리 #BPMxxx로 오인하면 2자리 08 줄(6의 배수 길이)이 깨진다
+            var chart = ParseBms("#BPM 120\n#BPMMAX 240\n#BPMMIN 60\n#BPM01 180\n#00011:01\n#00108:000001\n#00211:01\n");
+            Assert.Equal(2, chart.Blocks.Count);
+            Assert.Equal(120f, chart.Blocks[0].Bpm);
+            Assert.Equal(180f, chart.Blocks[1].Bpm);
+        }
     }
 }
