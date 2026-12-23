@@ -1,13 +1,16 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-21 (`v0.4.5`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-23 (`v0.4.6`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.4.5`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.4.6`)
 
+- **v0.4.6 (2026-12-23)**: BMS 변속이 행 격자 밖에 있을 때 뒤 노트가 통째로 밀리던 문제 수정(`ChartModel.Bms.cs`, 실제 변속 시각을 따로 계산해 블록 `DelayMs`로 보정).
+  - 찾은 방법: `pump-it-up-rise-bms-viewer`로 공식 채보 3,217개를 BMS로 뽑고 모드의 `ChartModel.ParseBms`로 다시 읽어 원본 시각과 비교. 변속 기믹 곡에서만 어긋났다.
+  - 검증: `dotnet test` 58/58, 실제 채보 30건·생성 채보 60건은 수정 전과 결과 동일. **실기 미확인**: 변속 곡에서 `DelayMs`가 들어간 블록의 스크롤이 눈에 띄게 끊기지 않는지(값은 대부분 몇 ms).
 - **v0.4.5 (2026-12-21, 풀코스 1~5회차 정식 릴리즈)**:
   - **1회차**: `PrefetchHoverImage` `_hoverPrefetchPath` 잠금 경합 수정·`TakePending` null 가드, `LoadOrGetJacket`·`GetCustomChannelSprite`·`LoadSpriteFromPng` `Sprite` 생성 후 예외 시 누수 방어, `SongIdRegistry.SaveIfChanged` `path` 지역 변수 통일, JPEG `SOFn` 4바이트 EOF 검사 보강 및 주석 정리.
   - **2회차**: `OfflineStubPatches` `getGameStartTime` `CultureInfo.InvariantCulture` 명시(1.7.0 스텁·`UnlockAllDlc=0`·fail-closed·`[OnlineGuard]` 보존).

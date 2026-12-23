@@ -318,24 +318,40 @@ namespace PIURiseCustom
                 // 변속곡/STOP 감지 시: 유효 BPM 변경·STOP 지점을 행(row) 기준으로 정렬해 유연하게 블록 분할
                 var bpmEvents = new SortedDictionary<int, double>();
                 bpmEvents[0] = baseBpm;
+                // 행이 바뀐 자리의 실제 시각(ms, STOP 제외). 변속이 행에 딱 맞지 않으면(마디의 1/768 등) 행으로 반올림한 만큼 뒤가 통째로 밀리므로 아래에서 메운다(v0.4.6)
+                var exactRowMs = new Dictionary<int, double> { [0] = 0.0 };
+                var bpmByBeat = new List<KeyValuePair<double, double>> { new(0.0, baseBpm) };
+                double exactMs = 0.0, exactBeat = 0.0, exactBpm = baseBpm;
+                int prevBpmRow = 0;
                 foreach (var bc in effectiveBpmChanges)
                 {
                     if ((uint)bc.measure + 1u >= (uint)measureStartBeat.Length)
                         continue;
                     double mBeats = measureStartBeat[bc.measure + 1] - measureStartBeat[bc.measure];
                     double beatPos = measureStartBeat[bc.measure] + bc.frac * mBeats;
-                    double rowD = Math.Round(beatPos * split);
+                    double rowExact = beatPos * split;
+                    double rowD = Math.Round(rowExact);
+                    // 딱 맞지 않으면 메울 시간이 음수가 되지 않는 쪽 행을 고른다(빨라지면 앞 행, 느려지면 뒤 행)
+                    if (Math.Abs(rowExact - rowD) > 1e-4)
+                        rowD = bc.bpm > exactBpm ? Math.Floor(rowExact) : Math.Ceiling(rowExact);
                     if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
                         continue;
-                    bpmEvents[(int)rowD] = bc.bpm;
+                    int bpmRow = Math.Max((int)rowD, prevBpmRow);
+                    prevBpmRow = bpmRow;
+                    bpmEvents[bpmRow] = bc.bpm;
+
+                    exactMs += (beatPos - exactBeat) * 60000.0 / exactBpm;
+                    exactBeat = beatPos;
+                    exactBpm = bc.bpm;
+                    exactRowMs[bpmRow] = exactMs + ((double)bpmRow / split - beatPos) * 60000.0 / bc.bpm;
+                    bpmByBeat.Add(new(beatPos, bc.bpm));
                 }
 
                 // STOP(09): 정지 위치의 노트는 정지 전에 처리하고, 다음 행(row + 1) 블록에 DelayMs를 누적한다.
-                // bpmEvents와 stopChanges 모두 행 오름차순이므로 투포인터로 O(S + B)에 현재 BPM을 찾는다.
+                // bpmByBeat와 stopChanges 모두 박 오름차순이므로 투포인터로 O(S + B)에 현재 BPM을 찾는다.
                 var stopDelaysByRow = new SortedDictionary<int, double>();
                 if (stopChanges.Count > 0)
                 {
-                    var bpmTimeline = new List<KeyValuePair<int, double>>(bpmEvents);
                     stopChanges.Sort((a, b) =>
                     {
                         int cmp = a.measure.CompareTo(b.measure);
@@ -355,9 +371,9 @@ namespace PIURiseCustom
                         if (!double.IsFinite(rowD) || rowD < 0 || rowD + 1 >= totalRows)
                             continue;
                         int stopRow = (int)rowD;
-                        while (bpmIdx < bpmTimeline.Count && bpmTimeline[bpmIdx].Key <= stopRow)
+                        while (bpmIdx < bpmByBeat.Count && bpmByBeat[bpmIdx].Key <= beatPos + 1e-9)
                         {
-                            bpmAtStop = bpmTimeline[bpmIdx].Value;
+                            bpmAtStop = bpmByBeat[bpmIdx].Value;
                             bpmIdx++;
                         }
                         double delayMs = (st.stopVal / 192.0) * (240000.0 / Math.Clamp(bpmAtStop, 0.1, 999.0));
@@ -376,6 +392,7 @@ namespace PIURiseCustom
 
                 var blockStarts = new List<int>(splitRows);
                 double runningBpm = baseBpm;
+                double modelMs = 0.0; // 지금까지 만든 블록이 끝나는 시각(ms, STOP·오프셋 제외)
                 for (int bi = 0; bi < blockStarts.Count; bi++)
                 {
                     int startRow = blockStarts[bi];
@@ -387,6 +404,11 @@ namespace PIURiseCustom
                     double blockDelay = bi == 0 ? safeOffsetMs : 0.0;
                     if (stopDelaysByRow.TryGetValue(startRow, out double stopMs))
                         blockDelay += stopMs;
+                    if (exactRowMs.TryGetValue(startRow, out double wantMs) && Math.Abs(wantMs - modelMs) >= 0.05)
+                    {
+                        blockDelay += wantMs - modelMs;
+                        modelMs = wantMs;
+                    }
                     if (!double.IsFinite(blockDelay))
                         blockDelay = 0.0;
                     else
@@ -400,6 +422,7 @@ namespace PIURiseCustom
                         Split = split
                     };
                     blk.Rows.Capacity = endRow - startRow;
+                    modelMs += (endRow - startRow) * 60000.0 / ((double)blk.Bpm * split);
 
                     for (int r = startRow; r < endRow; r++)
                     {

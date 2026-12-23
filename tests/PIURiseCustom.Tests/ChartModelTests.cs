@@ -179,6 +179,46 @@ namespace PIURiseCustom.Tests
             Assert.Equal(180.5f, chart.Blocks[1].Bpm);
         }
 
+        /// <summary>마디 0의 at/768 자리에 놓인 변속 한 줄</summary>
+        private static string BpmLineAt768(int at)
+        {
+            var cells = new string[768];
+            Array.Fill(cells, "00");
+            cells[at] = "01";
+            return "#00008:" + string.Concat(cells) + "\n";
+        }
+
+        [Theory]
+        [InlineData(120, 240)] // 빨라짐
+        [InlineData(240, 120)] // 느려짐
+        public void BpmChangeOffTheRowGrid_DoesNotShiftLaterNotes(double from, double to)
+        {
+            // 385/768마디 = 박 2.0052: 어떤 분할의 행에도 맞지 않는다. 예전엔 행으로 반올림한 만큼 뒤 노트가 모두 밀렸다
+            var chart = ParseBms($"#BPM {from}\n#BPM01 {to}\n#00011:01\n#00211:01\n" + BpmLineAt768(385));
+            Assert.Equal(2, chart.Blocks.Count);
+            Assert.True(chart.Blocks[1].DelayMs > 0f); // 음수 지연(블록 겹침)이 생기지 않는 쪽 행을 고른다
+
+            double ms = 0, noteMs = -1;
+            foreach (var b in chart.Blocks)
+            {
+                ms += b.DelayMs;
+                double row = 60000.0 / b.Bpm / b.Split;
+                int hit = b.Rows.FindLastIndex(r => r != ".....");
+                if (hit >= 0) noteMs = ms + hit * row;
+                ms += b.Rows.Count * row;
+            }
+            double changeBeat = 4 * 385 / 768.0;
+            Assert.Equal(changeBeat * 60000 / from + (8 - changeBeat) * 60000 / to, noteMs, 2);
+        }
+
+        [Fact]
+        public void BpmChangeOnTheRowGrid_AddsNoDelay()
+        {
+            var chart = ParseBms("#BPM 120\n#BPM01 174.3\n#00011:01\n#00108:000001\n#00311:01\n");
+            Assert.Equal(2, chart.Blocks.Count);
+            Assert.Equal(0f, chart.Blocks[1].DelayMs);
+        }
+
         [Fact]
         public void Stop_AddsDelayToNextRowBlock()
         {
