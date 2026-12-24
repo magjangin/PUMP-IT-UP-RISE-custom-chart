@@ -76,7 +76,7 @@ Attached by **name** rather than RVA. After a game update, look up any class nam
 
 ## 5. Post-Update Verification Procedure
 
-1. Check `buildid` in `appmanifest_2756930.acf` → if not `26399668`, the game updated
+1. Check `buildid` in `appmanifest_2756930.acf` → if not `27638235` (verified 2026-12-24), the game updated. The RVAs in this document are for 1.6.0 (`26399668`) and differ from the Steam build; verify the name-based hooks with `tools\smoke.ps1`
 2. Launch once with MelonLoader → regenerates `MelonLoader\Il2CppAssemblies\` (you can leave the mod in place: failed patches simply disable and boot continues)
 3. Inspect `Latest.log`:
    - `[Build] …` warning line (differs from verified build). Since v0.3.11, also prints `파일 지문 불일치(GameAssembly N, metadata M)` — catches updates even in standalone copies without Steam appmanifest

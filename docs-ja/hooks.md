@@ -76,7 +76,7 @@ RVA ではなく**名前**で掛かる。ゲームアップデート後に `[Pat
 
 ## 5. ゲームアップデート後の点検手順
 
-1. `appmanifest_2756930.acf` の `buildid` 確認 → `26399668` でなければアップデートされた状態
+1. `appmanifest_2756930.acf` の `buildid` 確認 → `27638235`（2026-12-24 確認）でなければアップデートされた状態。この文書の RVA は 1.6.0（`26399668`）基準で Steam 版とは異なる。名前ベースのフックは `tools\smoke.ps1` で確認する
 2. ゲームを MelonLoader で 1 回実行 → `MelonLoader\Il2CppAssemblies\` 再生成（Mod は一旦そのままでよい: 失敗パッチだけオフになり起動は継続する）
 3. `Latest.log` で確認:
    - `[Build] …` 警告行（検証ビルドと異なる）。v0.3.11 から `파일 지문 불일치(GameAssembly N, metadata M)` も併せて出力される — Steam appmanifest がないコピーでもアップデートを検知する根拠

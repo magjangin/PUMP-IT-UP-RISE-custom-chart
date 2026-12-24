@@ -6,17 +6,20 @@
 ---
 
 ## 1. 게임 버전 및 고정 여부
-- Steam AppID `2756930`. Steam 설치본은 **buildid `27467199` / `1.7.0`**, 독립 사본은 **`26399668` / `1.6.0`** (둘 다 2026-12-22 부팅 로그로 **확인**)
+- Steam AppID `2756930`. Steam 설치본은 **buildid `27638235` / `1.7.0`**(2026-12-24 업데이트, 그전은 `27467199` / `1.7.0`), 독립 사본은 **`26399668` / `1.6.0`** (둘 다 2026-12-24 무인 점검으로 **확인**)
 - **Steam 설치본은 고정 안 됨**: `H:\steam\steamapps\common\PUMP IT UP RISE`의 `appmanifest_2756930.acf`는 `AutoUpdateBehavior 0`(자동 업데이트). DepotDownloader 다운그레이드·`.acf` 패치 차단은 하지 않았다.
 - **작업·플레이용 독립 사본 `H:\pump it up hwa` (2026-11-24~)**: 당시 Steam 설치본(`1.6.0` / `26399668`)을 `robocopy`로 통째로 복사한 사본(18,450개, 39.43GB). Steam이 관리하지 않으므로 **업데이트되지 않아 사실상 1.6.0으로 고정**된다.
   - 독립 사본에는 `appmanifest`가 없어 부팅 로그에 `[Build] Steam buildid=(알 수 없음)`으로 찍히는 것이 정상이다.
   - 바탕화면 `게임들\PUMP IT UP RISE.exe - 바로 가기.lnk`가 사본 exe를 가리킨다.
+- **켜는 데 오래 걸리는 이유 (2026-12-24, 캐시를 비우고 잰 값)**: 첫 장면이 뜰 때까지 데이터 2.76GB를 읽는데 그동안 CPU는 3초도 안 쓴다(전부 디스크 대기, 모드 몫은 약 1초). Steam 업데이트가 `sharedassets0.assets.resS`(1.9GB) 같은 큰 파일을 흩어 써서 하드디스크에서 초당 30~47MB로만 읽혔다(다른 파일과 1.6.0 사본은 150MB대).
+  - `tools\rewrite-slow-files.ps1`로 한 덩어리로 다시 쓰니 첫 장면까지 **72초 → 29초**. 업데이트가 오면 다시 느려질 수 있으니 그때 또 돌린다. 업데이트 직후 첫 실행은 interop 재생성 약 43초가 더 붙는다.
+  - 그 뒤의 경고문·로고·오프닝 약 40초는 키나 클릭으로 한 장씩 넘길 수 있고, `SkipIntro=1`이면 자동으로 넘긴다.
 - **스팀리스(Steamless) 검증 및 순수 C# 모드 레벨 Steam/DLC 완전 우회 (2026-11-24, 옵션 A 적용)**:
   - **Steamless (SteamStub DRM 검증)**: `PUMP IT UP RISE.exe` PE 섹션 분석 결과(`.text`, `.rdata`, `.data`, `.pdata`, `_RDATA`, `.rsrc`, `.reloc`), SteamStub 패킹 섹션(`.bind`, `.steam`)이 전혀 없는 순수 Unity x64 바이너리임(Steamless 언패킹 불필요, 이미 DRM-free).
   - **Goldberg 시도 및 전환 사유**: Goldberg Emulator(`steam_api64.dll`) 교체 시 게임 내 `Facepunch.Steamworks.SteamClient.Init`에서 초기화 불일치로 부팅 직후 `Application.Quit`이 트리거됨. 이에 불안정한 외부 DLL 교체 대신 원본 `steam_api64.dll`을 복원하고, **모드 내부에서 Steam 종속성을 100% 가로채는 로컬 Steam Hooking(옵션 A)**으로 전환함.
   - `H:\pump it up hwa` 사본 및 `H:\steam\steamapps\common\PUMP IT UP RISE` 양쪽 모두 원본 DLL 복원 및 모드 배포 완료.
 - **빌드 지문 검증 (`SafePatcher.LogGameBuildInfo`)**:
-  - 부팅 시 `[Build] Steam buildid=…, 게임 버전=…, 파일 지문 일치/불일치`를 로그에 남기고, 검증 빌드(`27467199` / `1.7.0` 또는 `26399668` / `1.6.0`)와 다르면 경고한다(상수 4개: `VerifiedSteamBuildId`, `VerifiedGameVersion`, `VerifiedGameAssemblySize`, `VerifiedMetadataSize`). 새 빌드에서 실기 검증을 마치면 이 상수 4개와 이 절을 함께 갱신할 것.
+  - 부팅 시 `[Build] Steam buildid=…, 게임 버전=…, 파일 지문 일치/불일치`를 로그에 남기고, 검증 빌드(`27638235` / `1.7.0` 또는 `26399668` / `1.6.0`)와 다르면 경고한다(상수 4개: `VerifiedSteamBuildId`, `VerifiedGameVersion`, `VerifiedGameAssemblySize`, `VerifiedMetadataSize`). 새 빌드에서 실기 검증을 마치면 이 상수 4개와 이 절을 함께 갱신할 것.
   - **파일 지문 (v0.3.11, 확인)**: `GameAssembly.dll` `76,827,648`바이트, `PUMP IT UP RISE_Data\il2cpp_data\Metadata\global-metadata.dat` `17,858,588`바이트(둘 다 수정일 `2025-11-05`). 독립 사본은 `appmanifest`가 없어 buildid를 못 읽고 `Application.version`은 소규모 패치에도 그대로일 수 있어, 크기 비교를 3번째 근거로 넣었다. 크기만 보므로 같은 크기의 다른 빌드는 못 잡는다(**추정**: 실제로 그럴 가능성은 낮음).
   - 업데이트 시 RVA([docs/hooks.md](../hooks.md))는 전부 무효화된다. Harmony 패치는 이름 기반이라 메서드 이름이 유지되면 동작하며, MelonLoader가 interop 어셈블리를 자동 재생성한다.
 

@@ -22,10 +22,10 @@ namespace PIURiseCustom
     {
         // 실기 검증을 마친 최신 빌드(1.7.0) + 이전 호환 빌드(1.6.0, 독립 사본 H:\pump it up hwa).
         // 둘 중 어느 쪽에도 맞지 않으면 경고만 하고 계속 진행한다.
-        internal const string VerifiedSteamBuildId = "27467199";
+        internal const string VerifiedSteamBuildId = "27638235";
         internal const string VerifiedGameVersion = "1.7.0";
-        internal const long VerifiedGameAssemblySize = 77085696;
-        internal const long VerifiedMetadataSize = 17898844;
+        internal const long VerifiedGameAssemblySize = 77087232;
+        internal const long VerifiedMetadataSize = 17899300;
 
         private const string LegacyVerifiedSteamBuildId = "26399668";
         private const string LegacyVerifiedGameVersion = "1.6.0";

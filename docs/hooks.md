@@ -74,7 +74,7 @@ RVA 대신 **이름**으로 걸린다. 게임 업데이트 후 `[Patch] … 실�
 
 ## 5. 게임 업데이트 후 점검 절차
 
-1. `appmanifest_2756930.acf`의 `buildid` 확인 → 26399668이 아니면 업데이트된 것
+1. `appmanifest_2756930.acf`의 `buildid` 확인 → `27638235`(2026-12-24 확인)가 아니면 업데이트된 것. 이 문서의 RVA는 1.6.0(`26399668`) 기준이라 Steam판과 다르다. 이름 기반 훅은 `tools\smoke.ps1`로 확인한다
 2. 게임을 MelonLoader로 1회 실행 → `MelonLoader\Il2CppAssemblies\` 재생성 (모드는 일단 그대로 둬도 된다: 실패 패치만 꺼지고 부팅은 계속됨)
 3. `Latest.log`에서 확인:
    - `[Build] …` 경고 줄 (검증 빌드와 다름). v0.3.11부터 `파일 지문 불일치(GameAssembly N, metadata M)`도 함께 나온다 — Steam appmanifest가 없는 복사본에서도 업데이트를 잡는 근거

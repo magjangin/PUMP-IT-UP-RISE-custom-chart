@@ -40,6 +40,8 @@ namespace PIURiseCustom
         public static float CustomChartOffsetMs { get; private set; } = 0f;
         // 오프라인 모드에서 공식 DLC를 전부 소유한 것으로 처리할지(v0.3.13, 기본 꺼짐). 부팅 때만 적용.
         public static bool UnlockAllDlc { get; private set; } = false;
+        // 부팅 때 경고문·로고·오프닝 영상을 자동으로 넘길지(IntroSkipper.cs, 기본 꺼짐). 부팅 때만 적용
+        public static bool SkipIntro { get; private set; } = false;
 
         // ===== [플레이] =====
         public static bool AutoPlay { get; private set; } = false;
@@ -95,6 +97,8 @@ namespace PIURiseCustom
 
         // ===== [진단] =====
         public static bool LaneCoverDebug { get; private set; } = false;
+        // 무인 실기 점검(SmokeTest.cs). 부팅 때만 적용
+        public static bool SmokeTest { get; private set; } = false;
 
         private const string DefaultTemplate =
 @"# PIURiseCustom 모드 설정 파일 (SaveCustomKey/config.txt)
@@ -108,6 +112,8 @@ CustomEnabled=1
 CustomChartOffsetMs=0
 # 오프라인 모드에서 공식 DLC 곡을 전부 소유한 것으로 처리 (0=끔: DLC 없음으로 처리, 1=켬). 게임을 다시 켜야 적용
 UnlockAllDlc=0
+# 게임을 켤 때 나오는 경고문·로고·오프닝 영상(약 40초)을 자동으로 넘김 (0=끔, 1=켬). 게임을 다시 켜야 적용
+SkipIntro=0
 
 # ===== [플레이] =====
 AutoPlay=0
@@ -163,6 +169,8 @@ CustomMarathonAutoNext=0
 
 # ===== [진단] =====
 LaneCoverDebug=0
+# 무인 점검: 1로 두고 게임을 켜면 커스텀 곡을 자동으로 두 번 플레이해 보고 로그에 [SmokeTest] PASS/FAIL을 남김(소리 끔). 평소엔 0
+SmokeTest=0
 ";
 
         private static readonly string[] DefaultTemplateLines = Util.SplitLines(DefaultTemplate);
@@ -331,6 +339,7 @@ LaneCoverDebug=0
                 if (map.TryGetValue("CustomChartOffsetMs", out v)) CustomChartOffsetMs = Math.Clamp(ParseFloat("CustomChartOffsetMs", v, CustomChartOffsetMs), -10000f, 10000f);
                 // DLC 소유 목록은 부팅 때(SteamManager.CheckAllDLCStatus) 정해지므로 실행 중 변경은 다음 실행부터
                 if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool("UnlockAllDlc", v, UnlockAllDlc), UnlockAllDlc);
+                if (map.TryGetValue("SkipIntro", out v)) SkipIntro = BootOnly("SkipIntro", ParseBool("SkipIntro", v, SkipIntro), SkipIntro);
 
                 // [플레이]
                 if (map.TryGetValue("AutoPlay", out v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
@@ -388,6 +397,15 @@ LaneCoverDebug=0
 
                 // [진단]
                 if (map.TryGetValue("LaneCoverDebug", out v)) LaneCoverDebug = ParseBool("LaneCoverDebug", v, LaneCoverDebug);
+                if (map.TryGetValue("SmokeTest", out v)) SmokeTest = BootOnly("SmokeTest", ParseBool("SmokeTest", v, SmokeTest), SmokeTest);
+                if (SmokeTest)
+                {
+                    // 점검은 사람 손 없이 끝까지 가야 하고 기록을 남기면 안 된다. 파일은 그대로 두고 이번 실행에만 덮는다.
+                    AutoPlay = true;
+                    AllPerfect = false;
+                    BlockSave = true;
+                    CustomMarathon = false;
+                }
 
                 if (_invalidEntries.Count > 0)
                     Mod.Log?.Warning($"[Config] 해석할 수 없는 값 {_invalidEntries.Count}개는 직전 값을 유지합니다: {string.Join(", ", _invalidEntries)} " +

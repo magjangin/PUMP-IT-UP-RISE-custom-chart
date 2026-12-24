@@ -38,7 +38,7 @@
 - **설정 파일 (`H:\pump it up hwa\SaveCustomKey\config.txt`)**:
   - Sixtar Gate `SaveCustomKey/config.txt` 전 항목 호환, `MainStage.Start` 시 자동 핫리로드:
     - `AutoPlay`, `AllPerfect`, `BlockSave`, `MaxScore`, `CustomChartOffsetMs`, 판정바, 키뷰어, 노트 흔들림, 속도 카오스, `CustomNotes/`, 서든/히든, 페이드 인/아웃, 커스텀 마라톤, `LaneCoverDebug`
-    - (부팅 전용 항목: `OfflineMode`, `CustomEnabled`, `UnlockAllDlc` 3종만 — 핫리로드 시 변경하면 경고 로그만 남김)
+    - (부팅 전용 항목: `OfflineMode`, `CustomEnabled`, `UnlockAllDlc`, `SkipIntro`, `SmokeTest` 5종만 — 핫리로드 시 변경하면 경고 로그만 남김)
 - **읽기 전용 스켈레톤 (`PIURiseSkeleton`)**:
   ```powershell
   dotnet build "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\mod\PIURiseSkeleton\PIURiseSkeleton.csproj" -c Release
@@ -72,12 +72,16 @@
   - `[Build] …` 및 `[Build] … 파일 지문 일치` (v0.3.11~)
   - `[Patch] Harmony 패치 66/66개 적용 완료` (v0.3.20~; v0.3.9~v0.3.19는 65, v0.3.5~v0.3.8은 60, v0.3.3~v0.3.4는 61)
   - `[Patch] 사전 JIT 점검 통과 — 메서드 N개` (v0.3.6~)
-  - `PIURiseCustom v0.4.8 loaded`
+  - `PIURiseCustom v<버전> loaded`
   - `[hwa] 파일 캐시 예열 완료` (v0.3.11~, 부팅 직후 첫 프레임들)
   - `[CustomJacket] 자켓 N개 백그라운드 디코딩 시작` (v0.3.12~)
   - `[OfflineStub] SteamManager.CheckTicket 가로챔`
   - 예전 `config.txt`면 첫 부팅에 `[Config] config.txt에 없던 새 설정 항목 N개를 파일 끝에 기본값으로 추가: …` (v0.3.14~, 다음 부팅부터는 안 뜸)
   - 비주얼 기능을 켠 상태로 곡에 들어가면 `[NoteVisual] … LateUpdate 훅을 붙였습니다`
+- **무인 실기 점검 (`tools\smoke.ps1`, v0.4.9~)**: `config.txt`의 `SmokeTest`를 잠시 `1`로 바꿔 게임을 띄우고 `[SmokeTest] PASS`/`FAIL`을 기다린 뒤 설정을 되돌리고 게임을 닫는다. 종료 코드 0 PASS / 1 FAIL / 2 시간 초과 / 3 게임이 꺼짐 / 4 시작 실패.
+  - 지나는 길: 타이틀 → 모드 선택(워밍업) → 선곡 CUSTOM 탭 → 첫 커스텀 곡(12초) → 결과창 → 「다시 하기」(6초) → 결과창 → 선곡 복귀. 곡을 끝까지 듣지 않고 `MainStage.CheckGameOver`가 곡 끝에서 하는 일을 그대로 불러 결과창으로 간다.
+  - 합격 조건: 채보 주입·노트 수·커스텀 음원·음악 진행·BGA 주소와 재생·판정 발생·BAD/MISS 0(`SmokeVerdict.cs`), 그리고 훅 전부 적용. 점검이 못 보는 것: 직접 친 판정, 더블·코업, 마라톤, 멀티.
+  - 창을 맨 뒤로 보내고 게임 안에서 키보드·마우스·패드 입력을 잠그므로 점검 중에도 PC를 쓸 수 있다(앞에 두고 보려면 `-Front`). 소리는 게임 안에서 끄므로 볼륨 믹서 값은 그대로다.
 - 창 없이 부팅만 확인하려면 `-batchmode -nographics --melonloader.hideconsole`로 띄운다(2026-12-22 확인: `[Patch] 66/66`·오프라인 스텁까지 진행됨). 소리는 나므로 볼륨 믹서에서 그 프로세스를 음소거할 것.
 - **로딩 성능 로그 (v0.3.10~)**:
   - 선곡 미리듣기: `[CustomBGM] … (prefix=PREVIEWAUDIO) — …, FMOD 열기(스트림) ~1ms`

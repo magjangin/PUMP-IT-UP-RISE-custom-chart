@@ -33,6 +33,16 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void NoteCount_CountsTapsAndLongHeadsInsideLanes()
+        {
+            // M=롱노트 머리, H=몸통, W=꼬리 — 롱노트 하나는 1개로 센다
+            using var f = TempFile.WithText(".ucs", ":Mode=Single\n:BPM=120\nX...X\nM....\nH....\nW...X\n");
+            Assert.Equal(4, ChartModel.Parse(f.Path, 0f).NoteCount);
+            using var empty = TempFile.WithText(".ucs", ":Mode=Single\n:BPM=120\n.....\n.....\n");
+            Assert.Equal(0, ChartModel.Parse(empty.Path, 0f).NoteCount);
+        }
+
+        [Fact]
         public void DoubleMode_Uses10Lanes()
         {
             using var f = TempFile.WithText(".ucs", ":Mode=Double\n:BPM=150\nX........X\n");

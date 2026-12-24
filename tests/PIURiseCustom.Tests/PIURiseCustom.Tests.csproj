@@ -22,6 +22,7 @@
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.BmsHelpers.cs" Link="Linked\ChartModel.BmsHelpers.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\PngDecoder.cs" Link="Linked\PngDecoder.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\NoteCoverMath.cs" Link="Linked\NoteCoverMath.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\SmokeVerdict.cs" Link="Linked\SmokeVerdict.cs" />
   </ItemGroup>
 
   <ItemGroup>

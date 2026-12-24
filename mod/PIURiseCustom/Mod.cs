@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.4.8";
+        public const string Version = "0.4.9";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -30,6 +30,8 @@ namespace PIURiseCustom
 
             ModConfig.Init();
             SaveCustomConfig.InitAndLoad();
+            SmokeTest.Init();
+            IntroSkipper.Init();
             CustomPackManager.EnsureSampleFoldersAndScan();
             // 자켓 PNG를 패치 적용(약 1초) 동안 스레드 풀에서 미리 푼다 — 선곡 리스트가 처음 그려질 때 메인 스레드 디코딩 제거(v0.3.12)
             try { SongTableInjectorPatches.PrefetchCatalogJackets(); }
@@ -165,9 +167,16 @@ namespace PIURiseCustom
             catch (System.Exception ex) { WarnOnce(ref _overlayTickFailed, "OverlayUI", ex); }
             try { CustomMarathonPatches.OnUpdate(); }
             catch (System.Exception ex) { WarnOnce(ref _marathonTickFailed, "Marathon", ex); }
+            if (IntroSkipper.Active)
+                IntroSkipper.OnUpdate(); // 예외는 안에서 처리하고 스스로 꺼진다
+            if (SmokeTest.Enabled)
+            {
+                try { SmokeTest.OnUpdate(); }
+                catch (System.Exception ex) { WarnOnce(ref _smokeTickFailed, "SmokeTest", ex); }
+            }
         }
 
-        private static bool _overlayTickFailed, _marathonTickFailed;
+        private static bool _overlayTickFailed, _marathonTickFailed, _smokeTickFailed;
 
         private static void WarnOnce(ref bool flag, string tag, System.Exception ex)
         {
@@ -281,6 +290,7 @@ namespace PIURiseCustom
             Step("노트 훅 동기화", () => NoteVisualPatches.LateUpdateHooks.Sync(Mod.PatchHarmony)); // config 핫리로드 결과에 맞춰 매 노트 훅을 붙이거나 뗀다
             Step("플레이 옵션", GameplayOptionPatches.ResetForNewStage);
             Step("마라톤", () => CustomMarathonPatches.OnCustomSongStarted(Util.CurrentSongId()));
+            SmokeTest.OnStageStarted();
             Mod.Log?.Msg("MainStage.Start — 인게임 시작");
         }
 

@@ -299,6 +299,7 @@ namespace PIURiseCustom
                     orig.pBlock = parsed.pBlock;
 
                     __instance.InitData();
+                    SmokeTest.OnChartInjected();
                     Mod.Log?.Msg($"[CustomChart] 주입 성공 (레인={orig.nNote}, 블록={orig.nBlock}, pParam 보존됨)");
                 }
                 catch (Exception ex)
@@ -353,6 +354,7 @@ namespace PIURiseCustom
                     double fmodMs = sw.Elapsed.TotalMilliseconds;
 
                     Mod.Log?.Msg($"[CustomBGM] '{pack.Title}' 오디오 주입: {Path.GetFileName(audioPath)} (prefix={prefix}, song={name}) — {source}, FMOD 열기({mode}) {fmodMs:0.0}ms");
+                    if (isMainAudio) SmokeTest.OnMainBgmInjected();
                     // 게임 콜백 예외는 따로 잡는다(v0.3.14). 예전엔 아래 catch로 떨어져 return true → 원본 LoadMusicSound가
                     // 이미 올린 커스텀 음원을 템플릿(공식 곡) 음원으로 다시 덮어쓰고 콜백을 한 번 더 불렀다.
                     try { callback?.Invoke(); }

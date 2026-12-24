@@ -6,9 +6,9 @@
 
 面向 **PUMP IT UP RISE**（Steam / Unity 2022.3 IL2CPP）的、基于 MelonLoader 的 **自制谱面 · 媒体注入 · 离线模式** 一体化项目。
 
-- **当前版本：** `v0.4.6`
+- **当前版本：** `v0.4.9`
 - **作者：** 화영왕 (`magjangin`)
-- **目标游戏：** PUMP IT UP RISE（Steam AppID `2756930`，已在 Build `27467199`（1.7.0）和 `26399668`（1.6.0）上实机验证）
+- **目标游戏：** PUMP IT UP RISE（Steam AppID `2756930`，已在 Build `27638235`（1.7.0）和 `26399668`（1.6.0）上实机验证）
 - **加载器：** MelonLoader `0.7.3`（`net6.0` / IL2CPP）
 
 ---
@@ -35,7 +35,7 @@
 - 为防止自制游玩污染在线排行榜/记录，默认阻断与游戏服务器的通信，并返回本地桩响应。
 - 将多人游戏 WebSocket 连接目标改为本地（`127.0.0.1:1`）（`NetworkManager.InitMultiCon`），因此离线模式下不会有任何对外通信。多人菜单可以打开，但连接会立即失败。
 - 即使在在线模式（`OfflineMode=0`）下，自制曲目以及 `AutoPlay`、`AllPerfect` 游玩的结果也不会发送到服务器（`[OnlineGuard]`）。
-- 修改 `OfflineMode`、`CustomEnabled`、`UnlockAllDlc` 后需要重启游戏才能生效（其他设置从下一首曲目开始热重载）。
+- 修改 `OfflineMode`、`CustomEnabled`、`UnlockAllDlc`、`SkipIntro` 后需要重启游戏才能生效（其他设置从下一首曲目开始热重载）。
 - 对于响应格式未知的服务器命令，以空对象 `{}` 响应，并在日志中警告一次（`[OfflineStub] 응답 형식 미확인 명령`）。
 - 离线模式下，Steam 初始化（`SteamManager.InitManager`）和 DLC 所有权检查（`CheckAllDLCStatus`/`IsDLCInstalled`）也在本地处理（v0.3.9，出于保存目的，以应对服务器或 Steam 停止服务）。仅当 `UnlockAllDlc=1` 时才将 DLC 视为已拥有，默认值（0）为无 DLC（v0.3.13，修改后 **需要重启游戏**）。当 `OfflineMode=0` 时，Steam 和 DLC 检查保持游戏原样。离线模式下即使不打开 Steam 客户端，游戏也能运行（已实机确认）。
 
@@ -106,6 +106,8 @@ double: 18, 22
 | `CustomEnabled` | `1` | 启用自制曲目和媒体注入（**需要重启**） |
 | `CustomChartOffsetMs` | `0` | 自制谱面通用同步偏移（ms） |
 | `UnlockAllDlc` | `0` | 在离线模式下将官方 DLC 视为已拥有（**需要重启**，`0`=无 DLC） |
+| `SkipIntro` | `0` | 自动跳过启动时的警告、标志和开场动画（约 40 秒）（**需要重启**） |
+| `SmokeTest` | `0` | 开发用无人值守检查，通常由 `tools\smoke.ps1` 开启并还原（**需要重启**） |
 | `AutoPlay` / `AllPerfect` | `0` | 自动演奏 / 全 Perfect 判定（启用时暂停在线结果提交） |
 | `BlockSave` | `1` | 阻止保存本地通关记录（选项和按键设置正常保存） |
 | `MaxScore` | `1000000` | 结算界面分数显示的基准值 |
@@ -133,10 +135,11 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 
 ## 应对游戏更新
 
-- 模组在启动时会将 Steam 构建号、游戏版本和游戏文件指纹（`GameAssembly.dll`、`global-metadata.dat` 的大小）写入 `MelonLoader/Latest.log`，如果与已验证的构建（`27467199` / `1.7.0`、`26399668` / `1.6.0`）不同则发出警告。即使像不受 Steam 管理的副本那样无法读取构建号，也可以通过文件指纹判断是否有更新（v0.3.11）。
+- 模组在启动时会将 Steam 构建号、游戏版本和游戏文件指纹（`GameAssembly.dll`、`global-metadata.dat` 的大小）写入 `MelonLoader/Latest.log`，如果与已验证的构建（`27638235` / `1.7.0`、`26399668` / `1.6.0`）不同则发出警告。即使像不受 Steam 管理的副本那样无法读取构建号，也可以通过文件指纹判断是否有更新（v0.3.11）。
 - Harmony 补丁 **按功能分别应用**。即使更新改变了部分方法，也只有该功能被关闭，其余功能照常运行；日志中的 `[Patch] … 실패`（“失败”）行会列出被关闭的补丁名称。
 - 只要缺少任何一个离线阻断补丁，就会出现 `[Patch] 오프라인 스텁 패치 … 적용 실패`（“离线桩补丁 … 应用失败”）**错误**。看到这一行时，在修复之前请不要使用在线账号游玩。
 - 如果更新删除了补丁代码所使用的游戏内部字段，模组会在启动时预先检测，只关闭该补丁，并通过 `[Patch] 적용 실패 … JIT 실패`（“应用失败 … JIT 失败”）行提示（v0.3.6）。
+- 如果更新后启动明显变慢，请运行 `tools\rewrite-slow-files.ps1`。它只重写被 Steam 分散存储的大文件，使机械硬盘的读取恢复正常（内容不变，请先关闭游戏）。
 - 检查流程和各补丁影响表：[docs-zh-CN/hooks.md](docs-zh-CN/hooks.md) §4·§5
 
 ---
@@ -172,7 +175,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 ```text
 .
 ├─ mod/
-│  ├─ PIURiseCustom/         # 自制谱面 · 离线一体化主力模组 (v0.4.1)
+│  ├─ PIURiseCustom/         # 自制谱面 · 离线一体化主力模组
 │  └─ PIURiseSkeleton/       # 用于只读观察判定的最小骨架模组（请勿与 PIURiseCustom 一起安装）
 ├─ docs/
 │  ├─ hooks.md               # Hook 目标、完整补丁列表、更新检查流程

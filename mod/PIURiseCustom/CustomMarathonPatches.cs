@@ -375,6 +375,7 @@ namespace PIURiseCustom
             {
                 try
                 {
+                    SmokeTest.OnResultShown();
                     InGameOverlayUI.IsInStage = false;
                     _transitionTriggered = false; // 새 결과창이 떴으면 이전 전환은 끝났다(공식 곡 결과창에서도 ESC가 막히지 않게)
                     if (__instance == null || !SaveCustomConfig.CustomMarathon || !Util.IsCurrentSongCustom())

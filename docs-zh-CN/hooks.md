@@ -76,7 +76,7 @@ v0.3.2 为 63 个（2026-11-23 实机启动 63/63），v0.3.3 为 61 个，v0.3.
 
 ## 5. 游戏更新后的检查流程
 
-1. 检查 `appmanifest_2756930.acf` 的 `buildid` → 若非 `26399668` 则表示已更新
+1. 检查 `appmanifest_2756930.acf` 的 `buildid` → 若非 `27638235`（2026-12-24 已验证）则表示已更新。本文档的 RVA 以 1.6.0（`26399668`）为准，与 Steam 版不同；按名称挂接的钩子用 `tools\smoke.ps1` 验证
 2. 用 MelonLoader 启动一次游戏 → 重新生成 `MelonLoader\Il2CppAssemblies\`（模组暂留原位即可：失败补丁会自动关闭并继续启动）
 3. 在 `Latest.log` 中检查：
    - `[Build] …` 警告行（与已验证构建不同）。自 v0.3.11 起同时输出 `파일 지문 불일치(GameAssembly N, metadata M)` — 即使在没有 Steam appmanifest 的副本中也能识别更新

@@ -4,9 +4,9 @@
 
 **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP)용 MelonLoader 기반 **커스텀 차트 · 미디어 주입 · 오프라인 모드** 통합 프로젝트입니다.
 
-- **현재 버전:** `v0.4.6`
+- **현재 버전:** `v0.4.9`
 - **제작자:** 화영왕 (`magjangin`)
-- **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `27467199`(1.7.0)·`26399668`(1.6.0) 기준 실기 검증)
+- **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `27638235`(1.7.0)·`26399668`(1.6.0) 기준 실기 검증)
 - **로더:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
 
 ---
@@ -33,7 +33,7 @@
 - 커스텀 플레이 중 온라인 랭킹/기록 오염을 방지하기 위해 기본값으로 게임 서버 통신을 차단하고 로컬 스텁 응답을 반환합니다.
 - 멀티플레이 WebSocket 접속 대상을 로컬(`127.0.0.1:1`)로 바꿔(`NetworkManager.InitMultiCon`), 오프라인 모드에서는 외부로 나가는 통신이 없습니다. 멀티 메뉴는 열리지만 접속은 즉시 실패합니다.
 - 온라인 모드(`OfflineMode=0`)에서도 커스텀 곡·`AutoPlay`·`AllPerfect` 플레이의 결과 전송은 서버로 보내지 않습니다(`[OnlineGuard]`).
-- `OfflineMode`·`CustomEnabled`·`UnlockAllDlc` 변경은 게임을 다시 시작해야 적용됩니다(다른 설정은 다음 곡부터 핫리로드).
+- `OfflineMode`·`CustomEnabled`·`UnlockAllDlc`·`SkipIntro` 변경은 게임을 다시 시작해야 적용됩니다(다른 설정은 다음 곡부터 핫리로드).
 - 응답 형식을 모르는 서버 명령은 빈 객체 `{}`로 응답하고 로그에 한 번 경고합니다(`[OfflineStub] 응답 형식 미확인 명령`).
 - 오프라인 모드에서는 Steam 초기화(`SteamManager.InitManager`)와 DLC 소유 확인(`CheckAllDLCStatus`/`IsDLCInstalled`)도 로컬에서 처리합니다(v0.3.9, 서버·Steam 종료 대비 보존 목적). DLC는 `UnlockAllDlc=1`일 때만 소유로 처리하고 기본값(0)은 DLC 없음입니다(v0.3.13, 변경 시 **게임 재시작 필요**). `OfflineMode=0`이면 Steam·DLC 확인은 게임 원본 그대로입니다. 오프라인 모드에서는 Steam 클라이언트를 켜지 않아도 게임이 실행됩니다(실기 확인).
 
@@ -104,6 +104,8 @@ double: 18, 22
 | `CustomEnabled` | `1` | 커스텀 곡·미디어 주입 활성화 (**재시작 필요**) |
 | `CustomChartOffsetMs` | `0` | 커스텀 차트 공통 싱크 오프셋(ms) |
 | `UnlockAllDlc` | `0` | 오프라인 모드에서 공식 DLC를 소유한 것으로 처리 (**재시작 필요**, `0`=DLC 없음) |
+| `SkipIntro` | `0` | 켤 때 나오는 경고문·로고·오프닝 영상(약 40초)을 자동으로 넘김 (**재시작 필요**) |
+| `SmokeTest` | `0` | 개발용 무인 점검. 보통은 `tools\smoke.ps1`이 켰다가 되돌립니다 (**재시작 필요**) |
 | `AutoPlay` / `AllPerfect` | `0` | 오토플레이 / 올퍼펙트 판정 (활성 시 온라인 결과 전송 보류) |
 | `BlockSave` | `1` | 로컬 클리어 기록 저장 차단 (옵션·키설정은 정상 저장) |
 | `MaxScore` | `1000000` | 결과 화면 점수 표시 기준치 |
@@ -131,10 +133,11 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 
 ## 게임 업데이트 대응
 
-- 모드는 부팅할 때 `MelonLoader/Latest.log`에 Steam 빌드 번호·게임 버전·게임 파일 지문(`GameAssembly.dll`·`global-metadata.dat` 크기)을 남기고, 검증된 빌드(`27467199` / `1.7.0`, `26399668` / `1.6.0`)와 다르면 경고합니다. Steam이 관리하지 않는 복사본처럼 빌드 번호를 못 읽는 경우에도 파일 지문으로 업데이트 여부를 알 수 있습니다(v0.3.11).
+- 모드는 부팅할 때 `MelonLoader/Latest.log`에 Steam 빌드 번호·게임 버전·게임 파일 지문(`GameAssembly.dll`·`global-metadata.dat` 크기)을 남기고, 검증된 빌드(`27638235` / `1.7.0`, `26399668` / `1.6.0`)와 다르면 경고합니다. Steam이 관리하지 않는 복사본처럼 빌드 번호를 못 읽는 경우에도 파일 지문으로 업데이트 여부를 알 수 있습니다(v0.3.11).
 - Harmony 패치는 **기능별로 따로 적용**됩니다. 업데이트로 일부 메서드가 바뀌어도 그 기능만 꺼지고 나머지는 동작하며, 로그의 `[Patch] … 실패` 줄에 꺼진 패치 이름이 나옵니다.
 - 오프라인 차단 패치가 하나라도 빠지면 `[Patch] 오프라인 스텁 패치 … 적용 실패` **오류**가 뜹니다. 이 줄이 보이면 고칠 때까지 온라인 계정으로 플레이하지 마세요.
 - 업데이트로 패치 코드가 쓰는 게임 내부 필드가 사라졌다면, 부팅 때 미리 걸러 그 패치만 끄고 `[Patch] 적용 실패 … JIT 실패` 줄로 알려줍니다(v0.3.6).
+- 업데이트 뒤 켜는 데 유난히 오래 걸리면 `tools\rewrite-slow-files.ps1`을 돌려 보세요. Steam이 흩어 저장한 큰 파일만 한 덩어리로 다시 써서 하드디스크 읽기를 빠르게 합니다(내용은 그대로, 게임을 끈 상태에서 실행).
 - 점검 순서와 패치별 영향 표: [docs/hooks.md](docs/hooks.md) §4·§5
 
 ---
@@ -170,7 +173,7 @@ dotnet build "mod/PIURiseCustom/PIURiseCustom.csproj" -c Release -p:GamePath="C:
 ```text
 .
 ├─ mod/
-│  ├─ PIURiseCustom/         # 통합 커스텀 차트 · 오프라인 주력 모드 (v0.4.1)
+│  ├─ PIURiseCustom/         # 통합 커스텀 차트 · 오프라인 주력 모드
 │  └─ PIURiseSkeleton/       # 읽기 전용 판정 관찰용 최소 스켈레톤 모드 (PIURiseCustom과 함께 설치하지 말 것)
 ├─ docs/
 │  ├─ hooks.md               # 후킹 타깃, 전체 패치 목록, 업데이트 점검 절차

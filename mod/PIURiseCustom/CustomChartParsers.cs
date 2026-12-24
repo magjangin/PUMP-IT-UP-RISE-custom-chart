@@ -39,6 +39,9 @@ namespace PIURiseCustom
         private static readonly uint DW_HOLD_BODY = PackNote(ATTR_HOLD_BODY);
         private static readonly uint DW_HOLD_TAIL = PackNote(ATTR_HOLD_TAIL);
 
+        /// <summary>마지막으로 만든 채보의 노트 수. 무인 점검이 "빈 채보가 들어갔는지" 볼 때 쓴다.</summary>
+        internal static int LastNoteCount { get; private set; }
+
         // ===== 파싱 결과 캐시 =====
         private const int MaxCachedCharts = 8;
         private static readonly object _cacheLock = new();
@@ -209,11 +212,12 @@ namespace PIURiseCustom
             var build = Stopwatch.StartNew();
             Step_t step = BuildStep(chart, out int noteObjects);
             double buildMs = build.Elapsed.TotalMilliseconds;
+            LastNoteCount = chart.NoteCount;
 
             string source = !reused ? $"즉시 파싱 {chart.ParseMs:0.0}ms"
                 : wasRunning ? $"미리 읽던 파싱 대기 {waitMs:0.0}ms"
                 : $"캐시 사용(파싱 {chart.ParseMs:0.0}ms는 이미 끝남)";
-            Mod.Log?.Msg($"[ChartPerf] '{Path.GetFileName(path)}' {source}, Il2Cpp 구성 {buildMs:0.0}ms (행 {chart.TotalRows}, 노트 객체 {noteObjects}), 합계 {total.Elapsed.TotalMilliseconds:0.0}ms");
+            Mod.Log?.Msg($"[ChartPerf] '{Path.GetFileName(path)}' {source}, Il2Cpp 구성 {buildMs:0.0}ms (노트 {LastNoteCount}개, 행 {chart.TotalRows}, 노트 객체 {noteObjects}), 합계 {total.Elapsed.TotalMilliseconds:0.0}ms");
             return step;
         }
 
@@ -225,6 +229,7 @@ namespace PIURiseCustom
             laneCount = Math.Max(1, laneCount);
             if (!float.IsFinite(bpm) || bpm <= 0f) bpm = 120f;
             if (!float.IsFinite(durationSeconds) || durationSeconds <= 0f) durationSeconds = 300f;
+            LastNoteCount = 0;
             return BuildStep(ChartModel.CreateEmpty(laneCount, bpm, durationSeconds), out _);
         }
 

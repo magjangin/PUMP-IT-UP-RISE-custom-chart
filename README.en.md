@@ -6,9 +6,9 @@
 
 An all-in-one MelonLoader-based project for **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP) that combines **custom charts, media injection, and an offline mode**.
 
-- **Current version:** `v0.4.6`
+- **Current version:** `v0.4.9`
 - **Author:** 화영왕 (`magjangin`)
-- **Target game:** PUMP IT UP RISE (Steam AppID `2756930`, verified in real play on Builds `27467199` (1.7.0) and `26399668` (1.6.0))
+- **Target game:** PUMP IT UP RISE (Steam AppID `2756930`, verified in real play on Builds `27638235` (1.7.0) and `26399668` (1.6.0))
 - **Loader:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
 
 ---
@@ -35,7 +35,7 @@ An all-in-one MelonLoader-based project for **PUMP IT UP RISE** (Steam / Unity 2
 - To keep custom play from polluting online leaderboards and records, communication with the game server is blocked by default and local stub responses are returned instead.
 - The multiplayer WebSocket target is redirected to localhost (`127.0.0.1:1`) (`NetworkManager.InitMultiCon`), so nothing goes out to external servers in offline mode. The multiplayer menu still opens, but connecting fails immediately.
 - Even in online mode (`OfflineMode=0`), results from plays of custom songs and from `AutoPlay`/`AllPerfect` plays are never sent to the server (`[OnlineGuard]`).
-- Changes to `OfflineMode`, `CustomEnabled`, and `UnlockAllDlc` take effect only after restarting the game (other settings are hot-reloaded from the next song).
+- Changes to `OfflineMode`, `CustomEnabled`, `UnlockAllDlc`, and `SkipIntro` take effect only after restarting the game (other settings are hot-reloaded from the next song).
 - Server commands whose response format is unknown get an empty object `{}` as the response, with a one-time warning in the log (`[OfflineStub] 응답 형식 미확인 명령`).
 - In offline mode, Steam initialization (`SteamManager.InitManager`) and DLC ownership checks (`CheckAllDLCStatus`/`IsDLCInstalled`) are also handled locally (v0.3.9, for preservation in case the servers or Steam shut down). DLC is treated as owned only when `UnlockAllDlc=1`; the default (0) means no DLC (v0.3.13, changing it **requires a game restart**). With `OfflineMode=0`, Steam and DLC checks behave exactly as in the original game. In offline mode the game runs without the Steam client being open (verified in real play).
 
@@ -106,6 +106,8 @@ Once saved, changes are hot-reloaded automatically from the next song (entering 
 | `CustomEnabled` | `1` | Enables custom song and media injection (**restart required**) |
 | `CustomChartOffsetMs` | `0` | Common sync offset for custom charts (ms) |
 | `UnlockAllDlc` | `0` | Treats official DLC as owned in offline mode (**restart required**, `0` = no DLC) |
+| `SkipIntro` | `0` | Automatically skips the warning, logos, and opening movie at launch (about 40 seconds) (**restart required**) |
+| `SmokeTest` | `0` | Unattended check for development. `tools\smoke.ps1` normally turns it on and restores it (**restart required**) |
 | `AutoPlay` / `AllPerfect` | `0` | Autoplay / All Perfect judgment (online result submission is withheld while enabled) |
 | `BlockSave` | `1` | Blocks saving local clear records (options and key bindings are saved normally) |
 | `MaxScore` | `1000000` | Reference value for the score shown on the result screen |
@@ -133,10 +135,11 @@ If `Il2CppAssemblies` is missing, the build stops right away with a message expl
 
 ## Handling game updates
 
-- At boot, the mod writes the Steam build number, the game version, and a game file fingerprint (the sizes of `GameAssembly.dll` and `global-metadata.dat`) to `MelonLoader/Latest.log`, and warns if they match none of the verified builds (`27467199` / `1.7.0`, `26399668` / `1.6.0`). Even when the build number cannot be read, such as with a copy not managed by Steam, the file fingerprint still tells you whether the game has been updated (v0.3.11).
+- At boot, the mod writes the Steam build number, the game version, and a game file fingerprint (the sizes of `GameAssembly.dll` and `global-metadata.dat`) to `MelonLoader/Latest.log`, and warns if they match none of the verified builds (`27638235` / `1.7.0`, `26399668` / `1.6.0`). Even when the build number cannot be read, such as with a copy not managed by Steam, the file fingerprint still tells you whether the game has been updated (v0.3.11).
 - Harmony patches are **applied separately per feature**. If an update changes some methods, only that feature is disabled and the rest keep working; the `[Patch] … 실패` ("failed") lines in the log name the disabled patches.
 - If even one of the offline blocking patches is missing, an **error** `[Patch] 오프라인 스텁 패치 … 적용 실패` ("offline stub patch … failed to apply") appears. If you see this line, do not play with your online account until it is fixed.
 - If an update removes a game-internal field that patch code uses, the mod filters it out ahead of time at boot, disables only that patch, and reports it with a `[Patch] 적용 실패 … JIT 실패` ("failed to apply … JIT failed") line (v0.3.6).
+- If launching becomes unusually slow after an update, run `tools\rewrite-slow-files.ps1`. It rewrites only the large files that Steam scattered across the disk, so a hard drive reads them quickly again (contents unchanged; run it with the game closed).
 - Checking procedure and per-patch impact table: [docs-en/hooks.md](docs-en/hooks.md) §4·§5
 
 ---
@@ -172,7 +175,7 @@ Find the `[PIURiseCustom]` lines in `<game folder>/MelonLoader/Latest.log` and m
 ```text
 .
 ├─ mod/
-│  ├─ PIURiseCustom/         # All-in-one custom chart & offline main mod (v0.4.1)
+│  ├─ PIURiseCustom/         # All-in-one custom chart & offline main mod
 │  └─ PIURiseSkeleton/       # Minimal read-only skeleton mod for observing judgment (do not install together with PIURiseCustom)
 ├─ docs/
 │  ├─ hooks.md               # Hooking targets, full patch list, update checking procedure

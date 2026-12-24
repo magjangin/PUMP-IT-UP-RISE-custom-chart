@@ -41,6 +41,28 @@ namespace PIURiseCustom
             }
         }
 
+        /// <summary>실제로 쳐야 하는 노트 수(단노트 + 롱노트 머리). 행·레인 수와 달리 0이면 빈 채보다.</summary>
+        public int NoteCount
+        {
+            get
+            {
+                if (Blocks == null) return 0;
+                int n = 0;
+                foreach (var b in Blocks)
+                {
+                    if (b?.Rows == null) continue;
+                    foreach (string row in b.Rows)
+                    {
+                        if (row == null) continue;
+                        int width = Math.Min(row.Length, LaneCount);
+                        for (int i = 0; i < width; i++)
+                            if (row[i] is 'X' or 'x' or 'M' or 'm') n++;
+                    }
+                }
+                return n;
+            }
+        }
+
         internal void Msg(string text) => Logs.Add((false, text));
         internal void Warn(string text) => Logs.Add((true, text));
     }
