@@ -6,7 +6,7 @@
 
 面向 **PUMP IT UP RISE**（Steam / Unity 2022.3 IL2CPP）的、基于 MelonLoader 的 **自制谱面 · 媒体注入 · 离线模式** 一体化项目。
 
-- **当前版本：** `v0.4.9`
+- **当前版本：** `v0.4.10`
 - **作者：** 화영왕 (`magjangin`)
 - **目标游戏：** PUMP IT UP RISE（Steam AppID `2756930`，已在 Build `27638235`（1.7.0）和 `26399668`（1.6.0）上实机验证）
 - **加载器：** MelonLoader `0.7.3`（`net6.0` / IL2CPP）

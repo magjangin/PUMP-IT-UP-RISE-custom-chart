@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -227,6 +228,69 @@ namespace PIURiseCustom.Tests
             var chart = ParseBms("#BPM 120\n#BPM01 174.3\n#00011:01\n#00108:000001\n#00311:01\n");
             Assert.Equal(2, chart.Blocks.Count);
             Assert.Equal(0f, chart.Blocks[1].DelayMs);
+        }
+
+        /// <summary>블록을 게임과 같은 방식(지연 + 행 × 행 길이)으로 읽은 노트 시각(ms)</summary>
+        private static List<double> HitTimes(ParsedChart chart, int lane)
+        {
+            var times = new List<double>();
+            double ms = 0;
+            foreach (var b in chart.Blocks)
+            {
+                ms += b.DelayMs;
+                Assert.InRange(b.Split, 1, 128);
+                double row = 60000.0 / b.Bpm / b.Split;
+                for (int r = 0; r < b.Rows.Count; r++)
+                    if (b.Rows[r][lane] is 'X' or 'M' or 'W') times.Add(ms + r * row);
+                ms += b.Rows.Count * row;
+            }
+            return times;
+        }
+
+        private static void AssertTimes(IEnumerable<double> expected, List<double> actual)
+        {
+            var want = expected.ToArray();
+            Assert.Equal(want.Length, actual.Count);
+            for (int i = 0; i < want.Length; i++)
+                Assert.InRange(actual[i] - want[i], -0.1, 0.1);
+        }
+
+        private static string Repeat(string token, int count) => string.Concat(Enumerable.Repeat(token, count));
+
+        [Fact]
+        public void MixedTuplets_KeepExactTimes_WithPerSegmentSplit()
+        {
+            // 5연음 마디 뒤에 7연음 마디: 한 분할(최대 96)로는 둘 다 맞출 수 없어 예전엔 48행으로 반올림했다
+            var chart = ParseBms("#BPM 120\n#00011:" + Repeat("01", 20) + "\n#00111:" + Repeat("01", 28) + "\n");
+            AssertTimes(Enumerable.Range(0, 20).Select(i => i * 100.0).Concat(Enumerable.Range(0, 28).Select(i => 2000 + i * 500.0 / 7)), HitTimes(chart, 1));
+            Assert.Equal(new[] { 5, 7 }, chart.Blocks.Select(b => b.Split).Where(s => s != 4).ToArray());
+        }
+
+        [Fact]
+        public void OddMeasureLength_DoesNotMergeOrShiftNotes()
+        {
+            // 15/16 마디를 32칸으로 나누면 한 칸이 15/128박이라 예전엔 반올림으로 노트가 겹치거나 밀렸다
+            var chart = ParseBms("#BPM 120\n#00002:0.9375\n#00011:" + Repeat("01", 32) + "\n#00111:0101\n");
+            AssertTimes(Enumerable.Range(0, 32).Select(i => i * 1875.0 / 32).Concat(new[] { 1875.0, 2875.0 }), HitTimes(chart, 1));
+        }
+
+        [Fact]
+        public void NoteRightAfterStop_WaitsForTheStop_EvenOffTheGrid()
+        {
+            // 정지는 마디의 1/7 자리, 노트는 그 자리와 바로 뒤(1/5 자리). 예전엔 행 반올림 때문에 정지가 앞뒤로 옮겨 다녔다
+            var chart = ParseBms("#BPM 120\n#STOP01 96\n#00009:00010000000000\n#00011:00010000000000\n#00012:0001000000\n#00111:01\n");
+            AssertTimes(new[] { 2000.0 / 7, 3000.0 }, HitTimes(chart, 1)); // 정지 자리의 노트는 멈추기 전에
+            AssertTimes(new[] { 1400.0 }, HitTimes(chart, 2));
+            Assert.All(chart.Blocks, b => Assert.True(b.DelayMs >= 0f)); // 블록이 겹치지 않는다
+        }
+
+        [Fact]
+        public void HoldAcrossSegments_FillsEveryRowBetweenHeadAndTail()
+        {
+            var chart = ParseBms("#BPM 120\n#WAV01 hold start.wav\n#WAV02 hold end.wav\n#WAV03 kick.wav\n#00011:" + Repeat("00", 19) + "01\n#00012:" + Repeat("03", 20) + "\n#00111:0002000000000000000000000000\n#00113:" + Repeat("03", 28) + "\n");
+            string lane = string.Concat(AllRows(chart).Select(r => r[1])).Trim('.');
+            Assert.Matches("^MH*W$", lane);
+            AssertTimes(new[] { 1900.0, 2000 + 2000.0 / 14 }, HitTimes(chart, 1));
         }
 
         [Fact]

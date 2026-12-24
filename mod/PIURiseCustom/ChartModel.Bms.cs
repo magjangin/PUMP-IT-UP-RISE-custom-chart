@@ -183,6 +183,13 @@ namespace PIURiseCustom
                 rawNotes[i] = n;
             }
 
+            // 박 순서로 처리 (같은 박의 노트 순서는 파일 출현 순서 Order를 보존해 안정 정렬 보장, v0.3.16)
+            rawNotes.Sort((a, b) =>
+            {
+                int cmp = a.Beat.CompareTo(b.Beat);
+                return cmp != 0 ? cmp : a.Order.CompareTo(b.Order);
+            });
+
             // 실제 BPM 변화 여부 판별: 기본 BPM과 동일한 값만 반복되면 비변속 곡으로 취급해 단일 블록(기존 공식) 유지
             var effectiveBpmChanges = FilterEffectiveBpmChanges(baseBpm, bpmChanges);
             bool hasVariableBpmOrStop = effectiveBpmChanges.Count > 0 || stopChanges.Count > 0;
@@ -192,9 +199,21 @@ namespace PIURiseCustom
             // 행×레인마다 Il2Cpp Note 객체를 만드는 BuildStep이 불필요하게 무거웠다.
             var chart = new ParsedChart { LaneCount = laneCount };
             if (ignoredWarn != null) chart.Warn(ignoredWarn);
-            int split = ChooseBeatSplit(chart, rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat);
+            int split = ChooseBeatSplit(rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat);
             double totalBeats = measureStartBeat[maxMeasure + 1];
-            double totalRowsD = Math.Ceiling(totalBeats * split) + split * 4;
+            List<RowSegment> segments = null;
+            double totalRowsD;
+            if (split > 0)
+            {
+                totalRowsD = Math.Ceiling(totalBeats * split) + split * 4;
+            }
+            else
+            {
+                segments = BuildSegments(rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat, baseBpm);
+                totalRowsD = 0.0;
+                foreach (var seg in segments) totalRowsD += seg.RowCount;
+                chart.Msg($"[BMS Parser] '{fileName}' 한 분할로 표현할 수 없어 구간마다 분할을 따로 고름 (변박·5·7연음 등, 구간 {segments.Count}개)");
+            }
             int totalRows = (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
                 ? MaxChartRows
                 : Math.Max(1, (int)totalRowsD);
@@ -239,17 +258,10 @@ namespace PIURiseCustom
                 orphanHolds++;
             }
 
-            // 박 순서로 처리 (같은 박의 노트 순서는 파일 출현 순서 Order를 보존해 안정 정렬 보장, v0.3.16)
-            rawNotes.Sort((a, b) =>
-            {
-                int cmp = a.Beat.CompareTo(b.Beat);
-                return cmp != 0 ? cmp : a.Order.CompareTo(b.Order);
-            });
-
             int droppedNotes = 0;
             foreach (var n in rawNotes)
             {
-                double rowD = Math.Round(n.Beat * split);
+                double rowD = segments == null ? Math.Round(n.Beat * split) : SegmentRow(segments, n.Beat);
                 if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
                 {
                     droppedNotes++;
@@ -294,7 +306,17 @@ namespace PIURiseCustom
             float safeOffsetMs = float.IsFinite(extraOffsetMs) ? extraOffsetMs : 0f;
             var blocks = new List<ChartBlock>();
 
-            if (!hasVariableBpmOrStop)
+            if (segments != null)
+            {
+                AddSegmentBlocks(blocks, segments, totalRows, safeOffsetMs, r =>
+                {
+                    int off = r * laneCount;
+                    for (int c = 0; c < laneCount; c++)
+                        if (grid[off + c] != '.') return new string(grid, off, laneCount);
+                    return emptyRow;
+                });
+            }
+            else if (!hasVariableBpmOrStop)
             {
                 // 비변속·비STOP 곡: 기존 단일 블록 고정 BPM 공식 직행
                 var single = new ChartBlock
@@ -444,7 +466,7 @@ namespace PIURiseCustom
             }
 
             chart.Blocks = blocks;
-            chart.Msg($"[BMS Parser] '{fileName}' -> {laneCount}키, BPM={baseBpm}, Split={split}, 블록 {blocks.Count}개, 총 {totalRows}행 변환 완료");
+            chart.Msg($"[BMS Parser] '{fileName}' -> {laneCount}키, BPM={baseBpm}, Split={(split > 0 ? split.ToString(CultureInfo.InvariantCulture) : "구간별")}, 블록 {blocks.Count}개, 총 {totalRows}행 변환 완료");
             return chart;
             }
             finally

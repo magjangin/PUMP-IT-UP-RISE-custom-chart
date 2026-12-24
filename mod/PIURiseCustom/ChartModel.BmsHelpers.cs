@@ -241,72 +241,58 @@ namespace PIURiseCustom
 
         // 1박당 분할 후보 (4분 기준 4=16분, 12=셋잇단 16분, 48=192분 해상도 …). nBeatSplit은 byte, UCS Split 상한 128.
         private static readonly int[] SplitCandidates = { 4, 8, 12, 16, 24, 32, 48, 64, 96 };
-        private const int FallbackSplit = 48;
 
+        /// <summary>
+        /// 노트·STOP·변속이 모두 행에 맞는 가장 작은 분할. 변속만 안 맞으면 블록 지연으로 메우므로(v0.4.6) 48 이상에서 다시 찾는다.
+        /// 노트나 STOP이 맞는 분할이 없으면 0(구간마다 따로 고름, <see cref="BuildSegments"/>).
+        /// </summary>
         private static int ChooseBeatSplit(
-            ParsedChart chart,
             List<BmsNote> notes,
             List<(int measure, double frac, double bpm)> bpmChanges,
             List<(int measure, double frac, int order, double stopVal)> stopChanges,
             double[] measureStartBeat)
         {
-            int timingCount = bpmChanges.Count + stopChanges.Count;
-            Span<double> timingBeats = timingCount <= 32 ? stackalloc double[timingCount] : new double[timingCount];
-            int idx = 0;
-            for (int i = 0; i < bpmChanges.Count; i++)
-            {
-                var b = bpmChanges[i];
-                if ((uint)b.measure + 1u < (uint)measureStartBeat.Length)
-                    timingBeats[idx++] = measureStartBeat[b.measure] + b.frac * (measureStartBeat[b.measure + 1] - measureStartBeat[b.measure]);
-            }
-            for (int i = 0; i < stopChanges.Count; i++)
-            {
-                var st = stopChanges[i];
-                if ((uint)st.measure + 1u < (uint)measureStartBeat.Length)
-                    timingBeats[idx++] = measureStartBeat[st.measure] + st.frac * (measureStartBeat[st.measure + 1] - measureStartBeat[st.measure]);
-            }
-            ReadOnlySpan<double> timings = timingBeats.Slice(0, idx);
-
             // 직전 후보에서 어긋난 노트 인덱스(witness)를 다음 후보에서 먼저 검사해 5·7연음 차트의 반복 순회를 줄인다
-            int witnessNote = -1;
+            int witnessNote = 0;
+            int notesOnly = 0;
             foreach (int s in SplitCandidates)
             {
-                if (witnessNote >= 0 && witnessNote < notes.Count)
-                {
-                    double wv = notes[witnessNote].Beat * s;
-                    if (Math.Abs(wv - Math.Round(wv)) > 1e-4)
-                        continue;
-                }
+                if (!FitsRow(notes[witnessNote].Beat, s))
+                    continue;
 
                 bool exact = true;
                 for (int i = 0; i < notes.Count; i++)
                 {
-                    double v = notes[i].Beat * s;
-                    if (Math.Abs(v - Math.Round(v)) > 1e-4)
-                    {
-                        witnessNote = i;
-                        exact = false;
-                        break;
-                    }
+                    if (FitsRow(notes[i].Beat, s)) continue;
+                    witnessNote = i;
+                    exact = false;
+                    break;
                 }
-                if (exact)
+                foreach (var st in stopChanges)
                 {
-                    for (int i = 0; i < timings.Length; i++)
-                    {
-                        double v = timings[i] * s;
-                        if (Math.Abs(v - Math.Round(v)) > 1e-4)
-                        {
-                            exact = false;
-                            break;
-                        }
-                    }
+                    if (!exact) break;
+                    if ((uint)st.measure + 1u < (uint)measureStartBeat.Length)
+                        exact = FitsRow(BeatOf(st.measure, st.frac, measureStartBeat), s);
                 }
-                if (exact)
-                    return s;
-            }
+                if (!exact) continue;
 
-            chart.Msg($"[BMS Parser] 정확히 맞는 분할이 없어 Split={FallbackSplit}로 반올림 배치 (5·7연음 등)");
-            return FallbackSplit;
+                foreach (var b in bpmChanges)
+                {
+                    if (!exact) break;
+                    if ((uint)b.measure + 1u < (uint)measureStartBeat.Length)
+                        exact = FitsRow(BeatOf(b.measure, b.frac, measureStartBeat), s);
+                }
+                if (exact) return s;
+                if (notesOnly == 0 && s >= 48) notesOnly = s;
+            }
+            return notesOnly;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool FitsRow(double beat, int split)
+        {
+            double v = beat * split;
+            return Math.Abs(v - Math.Round(v)) <= 1e-4;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -20,6 +20,7 @@
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.cs" Link="Linked\ChartModel.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.Bms.cs" Link="Linked\ChartModel.Bms.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.BmsHelpers.cs" Link="Linked\ChartModel.BmsHelpers.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\ChartModel.BmsSegments.cs" Link="Linked\ChartModel.BmsSegments.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\PngDecoder.cs" Link="Linked\PngDecoder.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\NoteCoverMath.cs" Link="Linked\NoteCoverMath.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\SmokeVerdict.cs" Link="Linked\SmokeVerdict.cs" />
