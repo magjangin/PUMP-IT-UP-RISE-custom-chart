@@ -289,6 +289,14 @@ namespace PIURiseCustom.Tests
             Assert.Equal(".X...", rows[0]);
         }
 
+        [Theory]
+        [InlineData(@"H:\hwa\a%41b\bga.mp4", "file:///H:/hwa/a%2541b/bga.mp4")]
+        [InlineData(@"H:\hwa\곡 #1\100%?.mp4", "file:///H:/hwa/%EA%B3%A1%20%231/100%25%3F.mp4")]
+        [InlineData(@"\\server\share\a%41b\bga.mp4", "file://server/share/a%2541b/bga.mp4")]
+        [InlineData("", "")]
+        public void ToFileUri_KeepsPercentSequencesInPath(string path, string expected)
+            => Assert.Equal(expected, Util.ToFileUri(path));
+
         [Fact]
         public void BpmDisplayDirectives_DoNotSwitchExtBpmTokenLengthToThree()
         {

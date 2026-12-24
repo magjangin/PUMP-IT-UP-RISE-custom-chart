@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.8] - 2026-12-24
+
+### 이름에 `%41` 같은 조각이 든 폴더의 BGA가 열리지 않던 문제 수정
+- **`CustomMediaPatches.FileUrl` → `Util.ToFileUri` (`Util.Text.cs`)**: BGA 주소를 `new Uri(path).AbsoluteUri`로 만들면 경로 안의 `%41` 같은 조각이 이스케이프로 풀려(.NET 6 실측: `a%41b` → `aAb`) 없는 파일을 열었습니다. 이제 경로를 구간마다 직접 인코딩합니다. 공백·한글·`#`·`?`와 `100%`처럼 뒤에 16진수가 오지 않는 이름의 주소는 이전과 같습니다.
+- GRC2 v0.11.5·sxtg2 v1.6.10·STARGAZER에서 먼저 고친 것과 같은 결함입니다.
+
+### 검증
+- `dotnet test tests\PIURiseCustom.Tests` 63/63 통과(회귀 테스트 4건 추가). **실기 미확인**.
+
 ## [0.4.7] - 2026-12-23
 
 ### BMS 파서 `#BPMMAX`/`#BPMMIN` 등 표시·제어용 지시어 오인 수정 (풀코스 5회차, 배치 B)

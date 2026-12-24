@@ -42,6 +42,27 @@ namespace PIURiseCustom
             return Encoding.GetEncoding(932, EncoderFallback.ReplacementFallback, new DecoderReplacementFallback(ReplacementChar.ToString()));
         }, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
 
+        /// <summary>
+        /// VideoPlayer·UnityWebRequest용 file:// URL. <c>new Uri(path).AbsoluteUri</c>는 경로의 <c>%41</c> 같은 조각을 이스케이프로 보고
+        /// 풀어 버려 없는 파일을 연다(.NET 6 실측: <c>a%41b</c> → <c>aAb</c>). 구간마다 인코딩하고 드라이브와 UNC 호스트는 그대로 둔다(v0.4.8).
+        /// </summary>
+        internal static string ToFileUri(string fullPath)
+        {
+            if (string.IsNullOrEmpty(fullPath))
+                return string.Empty;
+
+            string normalized = fullPath.Replace('\\', '/');
+            bool isUnc = normalized.StartsWith("//", StringComparison.Ordinal);
+            string[] segments = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var builder = new StringBuilder(isUnc ? "file:/" : "file://", normalized.Length + 16);
+            for (int i = 0; i < segments.Length; i++)
+            {
+                bool keepRaw = i == 0 && (isUnc || (segments[0].Length == 2 && segments[0][1] == ':'));
+                builder.Append('/').Append(keepRaw ? segments[i] : Uri.EscapeDataString(segments[i]));
+            }
+            return builder.ToString();
+        }
+
         internal static byte[] ReadAllBytesShared(string path)
         {
             if (string.IsNullOrEmpty(path))

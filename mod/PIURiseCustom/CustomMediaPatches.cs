@@ -172,7 +172,7 @@ namespace PIURiseCustom
             {
                 if (_fileUrlCache.Count >= 128)
                     _fileUrlCache.Clear();
-                url = new Uri(Path.GetFullPath(path)).AbsoluteUri;
+                url = Util.ToFileUri(Path.GetFullPath(path));
                 _fileUrlCache[path] = url;
             }
             return url;
