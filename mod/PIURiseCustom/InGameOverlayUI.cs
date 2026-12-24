@@ -23,6 +23,7 @@ namespace PIURiseCustom
             public Color BaseColor; // 생성/갱신 시 색을 기억 → 매 프레임 페이드에서 img.color getter(IL2CPP 호출)를 읽지 않는다
             public float Time;
             public float LastAlpha; // 고주사율 환경에서 알파 변화가 미미할 때 불필요한 Image.color 세터·UI 리빌드를 건너뛴다
+            public bool Popping; // 방금 난 판정이라 밝고 길게 그려 둔 상태 (강조가 끝나면 원래 색·길이로 한 번 되돌린다)
             public bool Active; // SetActive 상태를 관리 쪽에 기억 → 매 프레임 틱마다 gameObject.activeSelf(IL2CPP 호출 2회)를 읽지 않는다
         }
 
@@ -46,7 +47,8 @@ namespace PIURiseCustom
         // 키뷰어 UI
         private static GameObject _kvRoot;
         private static readonly Image[] _kvBoxes = new Image[5];
-        // 레인별 마지막 표시 상태 (-1 = 아직 칠하지 않음). 상태가 바뀔 때만 Image.color를 써서 매 프레임 interop 호출·UI 재빌드를 줄인다.
+        private static readonly KeyGlow[] _kvGlow = new KeyGlow[5];
+        // 레인별 마지막 밝기 단계 (-1 = 아직 칠하지 않음). 단계가 바뀔 때만 Image.color를 써서 매 프레임 interop 호출·UI 재빌드를 줄인다.
         private static readonly int[] _kvLastState = { -1, -1, -1, -1, -1 };
         // 스테이지 동안 키 테이블 4종 래퍼를 재사용(매 프레임 Il2CppStructArray 래퍼 4개 할당 + IL2CPP 필드 getter 4회 제거)
         private static IntPtr _cachedKeyGimPtr;
@@ -106,6 +108,7 @@ namespace PIURiseCustom
             for (int i = 0; i < MaxTicks; i++) _ticks[i] = default;
             for (int i = 0; i < _kvBoxes.Length; i++) _kvBoxes[i] = null;
             for (int i = 0; i < _kvLastState.Length; i++) _kvLastState[i] = -1;
+            Array.Clear(_kvGlow, 0, _kvGlow.Length);
             _cachedKeyGimPtr = IntPtr.Zero;
             _cachedKeyTablesValid = false;
             _cachedKeyTables = default;
@@ -158,7 +161,8 @@ namespace PIURiseCustom
                         2 => new Color(1f, 0.9f, 0.25f, 0.95f),
                         _ => new Color(1f, 0.35f, 0.25f, 0.95f)
                     };
-                    t.Img.color = col;
+                    // 첫 프레임부터 밝고 길게 보인다. 위치(오차)는 강조와 관계없이 그대로다.
+                    PaintTick(t.Img, col, col.a, 1f);
                     var rt = t.Img.rectTransform;
                     if (_barVertical)
                         rt.anchoredPosition = new Vector2(0f, -norm * (_barH * 0.48f));
@@ -169,10 +173,27 @@ namespace PIURiseCustom
                     _ticks[slot].BaseColor = col;
                     _ticks[slot].Time = Time.unscaledTime;
                     _ticks[slot].LastAlpha = col.a;
+                    _ticks[slot].Popping = true;
                     _ticks[slot].Active = true;
                 }
             }
             catch { }
+        }
+
+        /// <summary>틱의 색(흰빛 pop만큼)과 길이. 매 프레임 경로라 생성자(IL2CPP 호출) 대신 필드로 채운다.</summary>
+        private static void PaintTick(Image img, Color baseColor, float alpha, float pop)
+        {
+            img.color = new Color
+            {
+                r = HudMotion.Whiten(baseColor.r, pop),
+                g = HudMotion.Whiten(baseColor.g, pop),
+                b = HudMotion.Whiten(baseColor.b, pop),
+                a = alpha
+            };
+            float extend = HudMotion.PopLength * 2f * pop;
+            img.rectTransform.sizeDelta = _barVertical
+                ? new Vector2 { x = _barW - 2f + extend, y = 3f }
+                : new Vector2 { x = 3f, y = _barH - 2f + extend };
         }
 
         private static bool IsSpriteAlive(Sprite s) => s != null && s.texture != null;

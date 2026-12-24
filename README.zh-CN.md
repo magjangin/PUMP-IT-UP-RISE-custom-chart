@@ -6,7 +6,7 @@
 
 面向 **PUMP IT UP RISE**（Steam / Unity 2022.3 IL2CPP）的、基于 MelonLoader 的 **自制谱面 · 媒体注入 · 离线模式** 一体化项目。
 
-- **当前版本：** `v0.4.11`
+- **当前版本：** `v0.5.0`
 - **作者：** 화영왕 (`magjangin`)
 - **目标游戏：** PUMP IT UP RISE（Steam AppID `2756930`，已在 Build `27638235`（1.7.0）和 `26399668`（1.6.0）上实机验证）
 - **加载器：** MelonLoader `0.7.3`（`net6.0` / IL2CPP）
@@ -42,8 +42,8 @@
 ### 5. 游玩选项 & 游戏内叠加层（`SaveCustomKey/config.txt`）
 支持与 Sixtar Gate: STARTRAIL / DEFLATE 通用规格兼容的设置文件，**修改并保存后，进入下一首曲目时会自动热重载**。
 - **游玩：** `AutoPlay`、`AllPerfect`、`BlockSave`、`MaxScore`、`CustomChartOffsetMs`
-- **判定条：** 横向/纵向方向、形状（方形/胶囊形/三角形）、位置（`Left`/`Center`/`Right`）
-- **实时按键显示：** 基于 `GameInputManager` 的 5K/6K 实时按键输入显示，可自定义颜色
+- **判定条：** 横向/纵向方向、形状（方形/胶囊形/三角形）、位置（`Left`/`Center`/`Right`）。刚产生的判定会短暂变亮。
+- **实时按键显示：** 基于 `GameInputManager` 的 5K/6K 实时按键输入显示，可自定义颜色。按下立即点亮，松开后余光短暂消失。
 - **视觉修改器：** 音符摇摆（`NoteSway`）、速度混乱（`NoteSpeedChaos`）、自定义音符皮肤（`CustomNotes`，游戏目录 `CustomNotes/` 中的 `0~4.png`、`DL/UL/C/UR/DR.png` 等——放入或移除 PNG 后从下一首曲目开始重新读取）、上隐/下隐（`Sudden`/`Hidden`）、渐入/渐出（`FadeIn`/`FadeOut`）
   - 全部关闭时完全不挂载逐音符 Hook，因此没有帧开销（曲目开始时根据设置自动挂载或卸载，v0.3.3）。
 - **自制马拉松：** `CustomMarathon`、`CustomMarathonAutoNext`

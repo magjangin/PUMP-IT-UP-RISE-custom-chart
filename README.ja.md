@@ -6,7 +6,7 @@
 
 **PUMP IT UP RISE**（Steam / Unity 2022.3 IL2CPP）向けの、MelonLoader ベースの **カスタム譜面・メディア注入・オフラインモード** 統合プロジェクトです。
 
-- **現在のバージョン:** `v0.4.11`
+- **現在のバージョン:** `v0.5.0`
 - **制作者:** 화영왕 (`magjangin`)
 - **対象ゲーム:** PUMP IT UP RISE（Steam AppID `2756930`、Build `27638235`（1.7.0）・`26399668`（1.6.0）で実機検証済み）
 - **ローダー:** MelonLoader `0.7.3`（`net6.0` / IL2CPP）
@@ -42,8 +42,8 @@
 ### 5. プレイオプション & ゲーム内オーバーレイ（`SaveCustomKey/config.txt`）
 Sixtar Gate: STARTRAIL / DEFLATE の共通規格と互換性のある設定ファイルに対応しており、**編集して保存すると、次の楽曲に入るときに自動でホットリロード** されます。
 - **プレイ:** `AutoPlay`、`AllPerfect`、`BlockSave`、`MaxScore`、`CustomChartOffsetMs`
-- **判定バー:** 横／縦の向き、形（四角／ピル／三角）、位置（`Left`/`Center`/`Right`）
-- **リアルタイムキービューア:** `GameInputManager` ベースの 5K/6K リアルタイムキー入力表示と色のカスタマイズ
+- **判定バー:** 横／縦の向き、形（四角／ピル／三角）、位置（`Left`/`Center`/`Right`）。出たばかりの判定は一瞬明るく表示されます。
+- **リアルタイムキービューア:** `GameInputManager` ベースの 5K/6K リアルタイムキー入力表示と色のカスタマイズ。押すとすぐ点灯し、離すと残りの光が短く消えます。
 - **ビジュアルモディファイア:** ノーツの揺れ（`NoteSway`）、スピードカオス（`NoteSpeedChaos`）、カスタムノーツスキン（`CustomNotes`、ゲームフォルダの `CustomNotes/` にある `0~4.png`・`DL/UL/C/UR/DR.png` など — PNG を追加・削除すると次の楽曲から再読み込み）、サドゥン／ヒドゥン（`Sudden`/`Hidden`）、フェードイン／アウト（`FadeIn`/`FadeOut`）
   - すべてオフの場合はノーツごとのフック自体を一切かけないため、フレーム負荷はありません（楽曲開始時に設定を見て自動で付け外し、v0.3.3）。
 - **カスタムマラソン:** `CustomMarathon`、`CustomMarathonAutoNext`

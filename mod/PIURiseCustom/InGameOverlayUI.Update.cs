@@ -60,7 +60,14 @@ namespace PIURiseCustom
                         else
                         {
                             float a = Math.Clamp(1f - age / 2.5f, 0f, 1f);
-                            if (MathF.Abs(a - _ticks[i].LastAlpha) > 0.004f)
+                            float pop = HudMotion.Pop(age);
+                            if (pop > 0f || _ticks[i].Popping)
+                            {
+                                PaintTick(img, _ticks[i].BaseColor, a, pop);
+                                _ticks[i].LastAlpha = a;
+                                _ticks[i].Popping = pop > 0f;
+                            }
+                            else if (MathF.Abs(a - _ticks[i].LastAlpha) > 0.004f)
                             {
                                 Color c = _ticks[i].BaseColor;
                                 c.a = a;
@@ -85,17 +92,24 @@ namespace PIURiseCustom
                             _cachedKeyTables = KeyTables.Fetch(gim);
                         }
                         var tables = _cachedKeyTables;
+                        double keyNow = HudMotion.Now();
                         for (int i = 0; i < 5; i++)
                         {
                             var box = _kvBoxes[i];
                             if (box is null) continue;
-                            int state = IsLanePressed(gim, tables, i) ? 1 : 0;
+                            int state = _kvGlow[i].Step(IsLanePressed(gim, tables, i), keyNow);
                             if (state == _kvLastState[i]) continue;
                             _kvLastState[i] = state;
-                            bool isCenter = i == 2;
-                            box.color = state == 1
-                                ? (isCenter ? SaveCustomConfig.KeyViewerGatePressedColor : SaveCustomConfig.KeyViewerPressedColor)
-                                : SaveCustomConfig.KeyViewerNormalColor;
+                            // 누르면 바로 켜지고, 떼면 잠깐 남은 빛이 빠지며 평소 색으로
+                            Color normal = SaveCustomConfig.KeyViewerNormalColor;
+                            Color pressed = i == 2 ? SaveCustomConfig.KeyViewerGatePressedColor : SaveCustomConfig.KeyViewerPressedColor;
+                            box.color = new Color
+                            {
+                                r = HudMotion.KeyMix(normal.r, pressed.r, state),
+                                g = HudMotion.KeyMix(normal.g, pressed.g, state),
+                                b = HudMotion.KeyMix(normal.b, pressed.b, state),
+                                a = HudMotion.KeyMix(normal.a, pressed.a, state)
+                            };
                         }
                     }
                 }

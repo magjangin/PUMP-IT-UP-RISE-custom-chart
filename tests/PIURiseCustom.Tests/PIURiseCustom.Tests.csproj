@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\mod\PIURiseCustom\Util.Text.cs" Link="Linked\Util.Text.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\HudMotion.cs" Link="Linked\HudMotion.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.cs" Link="Linked\ChartModel.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.Bms.cs" Link="Linked\ChartModel.Bms.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.BmsHelpers.cs" Link="Linked\ChartModel.BmsHelpers.cs" />

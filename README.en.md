@@ -6,7 +6,7 @@
 
 An all-in-one MelonLoader-based project for **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP) that combines **custom charts, media injection, and an offline mode**.
 
-- **Current version:** `v0.4.11`
+- **Current version:** `v0.5.0`
 - **Author:** 화영왕 (`magjangin`)
 - **Target game:** PUMP IT UP RISE (Steam AppID `2756930`, verified in real play on Builds `27638235` (1.7.0) and `26399668` (1.6.0))
 - **Loader:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
@@ -42,8 +42,8 @@ An all-in-one MelonLoader-based project for **PUMP IT UP RISE** (Steam / Unity 2
 ### 5. Play options & in-game overlays (`SaveCustomKey/config.txt`)
 Supports a settings file compatible with the shared Sixtar Gate: STARTRAIL / DEFLATE format. **Once you edit and save it, it is hot-reloaded automatically when you enter the next song.**
 - **Play:** `AutoPlay`, `AllPerfect`, `BlockSave`, `MaxScore`, `CustomChartOffsetMs`
-- **Judgment bar:** horizontal/vertical orientation, shape (square/pill/triangle), position (`Left`/`Center`/`Right`)
-- **Real-time key viewer:** real-time 5K/6K key input display based on `GameInputManager`, with customizable colors
+- **Judgment bar:** horizontal/vertical orientation, shape (square/pill/triangle), position (`Left`/`Center`/`Right`). The newest judgment is briefly brighter.
+- **Real-time key viewer:** real-time 5K/6K key input display based on `GameInputManager`, with customizable colors. Keys light up at once and fade briefly on release.
 - **Visual modifiers:** note sway (`NoteSway`), speed chaos (`NoteSpeedChaos`), custom note skins (`CustomNotes`, such as `0~4.png` and `DL/UL/C/UR/DR.png` in the game folder's `CustomNotes/`; adding or removing PNGs is picked up again from the next song), sudden/hidden (`Sudden`/`Hidden`), fade-in/fade-out (`FadeIn`/`FadeOut`)
   - When all of them are off, the per-note hook is not attached at all, so there is no frame cost (it checks the settings at song start and attaches or detaches the hook automatically, v0.3.3).
 - **Custom marathon:** `CustomMarathon`, `CustomMarathonAutoNext`
