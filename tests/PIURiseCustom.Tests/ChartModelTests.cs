@@ -285,6 +285,20 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void SegmentSplit_IgnoresFloatNoise_WhenTheSmallestFittingSplitOverflows()
+        {
+            // 변속이 1/192박 자리에 있고 노트는 거기서 2·2.5·2.75·3박 뒤. 4분할은 마지막 행이 마디를 넘어 못 쓰는데,
+            // 예전엔 소수점 잡음에 비교가 끊겨 2.5박을 못 놓는 15분할을 골라 노트가 10ms 일찍 나왔다(v0.4.11)
+            string At(int slot) => Repeat("00", slot) + "01" + Repeat("00", 767 - slot);
+            var chart = ParseBms("#BPM 100\n#BPM01 200\n#00011:01\n#00108:" + At(179) + "\n#00111:" + At(179 + 384) + "\n#00112:" + At(179 + 480) + "\n#00113:" + At(179 + 528) + "\n#00114:" + At(179 + 576) + "\n");
+            double change = (4 + 179 / 192.0) * 600.0;
+            AssertTimes(new[] { 0.0, change + 600 }, HitTimes(chart, 1));
+            AssertTimes(new[] { change + 750 }, HitTimes(chart, 2));
+            AssertTimes(new[] { change + 825 }, HitTimes(chart, 3));
+            AssertTimes(new[] { change + 900 }, HitTimes(chart, 4));
+        }
+
+        [Fact]
         public void HoldAcrossSegments_FillsEveryRowBetweenHeadAndTail()
         {
             var chart = ParseBms("#BPM 120\n#WAV01 hold start.wav\n#WAV02 hold end.wav\n#WAV03 kick.wav\n#00011:" + Repeat("00", 19) + "01\n#00012:" + Repeat("03", 20) + "\n#00111:0002000000000000000000000000\n#00113:" + Repeat("03", 28) + "\n");

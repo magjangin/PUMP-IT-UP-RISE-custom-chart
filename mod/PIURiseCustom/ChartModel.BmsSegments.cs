@@ -110,7 +110,7 @@ namespace PIURiseCustom
                 {
                     double v = (notes[i].Beat - start) * split;
                     error = Math.Max(error, Math.Abs(v - Math.Round(v)) / split);
-                    if (error > bestError) break;
+                    if (error > bestError + 1e-9) break; // 여유 없이 비교하면 소수점 잡음에 첫 노트에서 끊겨 맞지 않는 분할을 돌려준다(v0.4.11)
                 }
                 double needed = to > from ? Math.Round((notes[to - 1].Beat - start) * split) + 1.0 : 0.0;
                 if (error * split <= 1e-4 && needed <= length * split + 1e-4)
