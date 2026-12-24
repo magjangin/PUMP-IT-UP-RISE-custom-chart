@@ -380,6 +380,7 @@ namespace PIURiseCustom.Tests
         [Theory]
         [InlineData(@"H:\hwa\a%41b\bga.mp4", "file:///H:/hwa/a%2541b/bga.mp4")]
         [InlineData(@"H:\hwa\곡 #1\100%?.mp4", "file:///H:/hwa/%EA%B3%A1%20%231/100%25%3F.mp4")]
+        [InlineData(@"H:\hwa\a+b c%20#한글\bga.mp4", "file:///H:/hwa/a%2Bb%20c%2520%23%ED%95%9C%EA%B8%80/bga.mp4")]
         [InlineData(@"\\server\share\a%41b\bga.mp4", "file://server/share/a%2541b/bga.mp4")]
         [InlineData("", "")]
         public void ToFileUri_KeepsPercentSequencesInPath(string path, string expected)
@@ -393,6 +394,39 @@ namespace PIURiseCustom.Tests
             Assert.Equal(2, chart.Blocks.Count);
             Assert.Equal(120f, chart.Blocks[0].Bpm);
             Assert.Equal(180f, chart.Blocks[1].Bpm);
+        }
+
+        [Fact]
+        public void StopDirectives_AndInvalidExtValues_DoNotSwitchTokenLengthToThree()
+        {
+            var chart = ParseBms("#BPM 120\n#STOPMAX 192\n#STOPCMD 96\n#STOP001 NaN\n#STOP01 96\n#BPM001 NaN\n#BPM01 180\n#00011:01\n#00108:000001\n#00209:000001\n#00311:01\n");
+            Assert.Equal(3, chart.Blocks.Count);
+            Assert.Equal(180f, chart.Blocks[1].Bpm);
+            Assert.True(chart.Blocks[2].DelayMs > 0f);
+        }
+
+        [Fact]
+        public void ExtremeBpm_MatchesClampedBlockBpm_WithoutSpuriousDelay()
+        {
+            var chart = ParseBms("#BPM 2000\n#BPM01 1500\n#00011:01\n#00108:01\n#00211:01\n");
+            Assert.Equal(2, chart.Blocks.Count);
+            Assert.Equal(999f, chart.Blocks[0].Bpm);
+            Assert.Equal(999f, chart.Blocks[1].Bpm);
+            Assert.Equal(0f, chart.Blocks[1].DelayMs);
+        }
+
+        [Fact]
+        public void HugeMultipleStops_ClampInsteadOfOverflowingToZero()
+        {
+            // 같은 행에 매우 큰 STOP이 두 번 겹쳐도 Infinity로 넘쳐 0ms로 버려지지 않고 999999ms 상한으로 제한된다
+            var chart = ParseBms("#BPM 120\n#STOP01 1e307\n#STOP02 1e307\n#00011:01\n#00109:01\n#00109:02\n#00211:01\n");
+            Assert.Equal(2, chart.Blocks.Count);
+            Assert.Equal(999999f, chart.Blocks[1].DelayMs);
+
+            // 구간별 분할 경로에서도 여러 큰 STOP이 Infinity로 넘치지 않고 상한으로 제한된다
+            var segChart = ParseBms("#BPM 120\n#STOP01 1e307\n#STOP02 1e307\n#00011:" + Repeat("01", 20) + "\n#00109:01\n#00109:02\n#00111:" + Repeat("01", 28) + "\n");
+            Assert.All(segChart.Blocks, b => Assert.True(float.IsFinite(b.DelayMs)));
+            Assert.Contains(segChart.Blocks, b => b.DelayMs > 999000f && b.DelayMs <= 999999f);
         }
     }
 }

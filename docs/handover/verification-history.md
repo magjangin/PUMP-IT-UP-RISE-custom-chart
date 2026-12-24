@@ -1,13 +1,17 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-24 (`v0.5.0`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-24 (`v0.5.1`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.5.0`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.5.1`)
 
+- **v0.5.1 (2026-12-24, 10회차 풀코스 감사)**:
+  - **BMS 파서 정밀 감사(`ChartModel.Bms.cs`·`ChartModel.BmsSegments.cs`)**: `#BPMxx`/`#STOPxx` 유한 양수 검증 후 3자리 토큰 길이 전환 및 `#STOP` 지시어 필터 추가, 변속곡 `exactRowMs`·구간별 분할 `bpm`을 `[0.1, 999.0]` 클램프로 통일, 동일 행 다중 극단 `#STOP` `Infinity` 오버플로우 방어(`999999.0ms` 상한 클램프).
+  - **경로/URI·리소스·업데이트 내성·핫패스·오프라인 가드 전수 확인**: `Util.ToFileUri`, `VideoHandlers`/`LoadOrGetJacket`/`EnsureSprites`, `SafePatcher`/열거형 검증/`TryGetSongSafe`(Il2Cpp `Dictionary.TryGetValue` 미사용), `HudMotion`/`NoteVisualPatches`/`InGameOverlayUI` 핫패스, `OfflineStubPatches` fail-closed 및 `UnlockAllDlc=0` 양호. Do-Not-Touch 구역 무변경.
+  - **검증**: `dotnet test` 91/91 통과(회귀 3건 + URI 1건 추가), Release `-warnaserror` 빌드 경고 0 / 오류 0(`Deploy=false`). **실기 미확인**.
 - **v0.5.0 (2026-12-24)**: 판정바 틱과 키뷰어의 짧은 반응 추가(`HudMotion.cs`, 다섯 모드가 같은 파일). 판정·입력 처리와 틱 위치는 그대로. 색은 밝기 단계가 바뀔 때만 다시 칠해 IL2CPP 호출이 한 번 뗄 때 최대 6번 늘어난다. `dotnet test` 87/87. 무작위 차트 400곡 대조(최대 5.72ms, 게임의 분할 상한 128 탓으로 문서에 있는 한계)와 깨진 차트 900곡 내구 시험에서 새 문제 없음. 인게임: `tools/smoke.ps1`이 Steam판과 사본(`H:\pump it up hwa`)에서 통과(커스텀 곡 두 번씩), 갈무리로 새 틱의 강조를 확인. 키뷰어 반응은 자동 연주로는 나오지 않아(실제 키 입력만 읽음) 미확인.
 - **v0.4.11 (2026-12-24)**: 구간별 분할 고르기가 소수점 잡음에 끊겨 맞지 않는 분할을 고르던 문제 수정. 뷰어로 뽑은 5키 채보 1,952개(노트 1,072,247개)를 다시 읽어 최대 오차 1.22ms(v0.4.9는 3ms를 넘는 노트가 1,312개), 노트 빠짐 0. Steam판(빌드 `27638235`) 2,137개도 최대 1.61ms·빠짐 0(v0.4.9는 5개 채보에서 노트가 빠짐). `dotnet test` 80/80.
 - **v0.4.10 (2026-12-24)**: 연음·변박이 섞여 한 분할로 못 적는 BMS는 구간마다 분할을 따로 고름(`ChartModel.BmsSegments.cs`), 격자에 안 맞는 정지 자리 수정. `dotnet test` 79/79.

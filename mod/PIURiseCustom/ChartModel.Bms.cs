@@ -95,10 +95,12 @@ namespace PIURiseCustom
                             key.Equals("CMD", StringComparison.OrdinalIgnoreCase) ||
                             key.Equals("INFO", StringComparison.OrdinalIgnoreCase))
                             continue;
-                        if (key.Length == 3) extBpmKeyLen = 3;
                         if (double.TryParse(line.AsSpan(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double b) &&
                             double.IsFinite(b) && b > 0)
+                        {
+                            if (key.Length == 3) extBpmKeyLen = 3;
                             extBpm[key] = b;
+                        }
                         continue;
                     }
                 }
@@ -110,12 +112,20 @@ namespace PIURiseCustom
                     if (sp == 7 || sp == 8)
                     {
                         string key = line.Substring(5, sp - 5).Trim();
-                        if (!IsValidBmsSlotKey(key))
+                        if (!IsValidBmsSlotKey(key) ||
+                            key.Equals("MAX", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("MIN", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("CMD", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("VOL", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("PAN", StringComparison.OrdinalIgnoreCase) ||
+                            key.Equals("INFO", StringComparison.OrdinalIgnoreCase))
                             continue;
-                        if (key.Length == 3) extStopKeyLen = 3;
                         if (double.TryParse(line.AsSpan(sp + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double sv) &&
                             double.IsFinite(sv) && sv > 0)
+                        {
+                            if (key.Length == 3) extStopKeyLen = 3;
                             extStop[key] = sv;
+                        }
                         continue;
                     }
                 }
@@ -346,8 +356,9 @@ namespace PIURiseCustom
                 bpmEvents[0] = baseBpm;
                 // 행이 바뀐 자리의 실제 시각(ms, STOP 제외). 변속이 행에 딱 맞지 않으면(마디의 1/768 등) 행으로 반올림한 만큼 뒤가 통째로 밀리므로 아래에서 메운다(v0.4.6)
                 var exactRowMs = new Dictionary<int, double> { [0] = 0.0 };
-                var bpmByBeat = new List<KeyValuePair<double, double>> { new(0.0, baseBpm) };
-                double exactMs = 0.0, exactBeat = 0.0, exactBpm = baseBpm;
+                double clampedBaseBpm = Math.Clamp(baseBpm, 0.1, 999.0);
+                var bpmByBeat = new List<KeyValuePair<double, double>> { new(0.0, clampedBaseBpm) };
+                double exactMs = 0.0, exactBeat = 0.0, exactBpm = clampedBaseBpm;
                 int prevBpmRow = 0;
                 foreach (var bc in effectiveBpmChanges)
                 {
@@ -355,22 +366,23 @@ namespace PIURiseCustom
                         continue;
                     double mBeats = measureStartBeat[bc.measure + 1] - measureStartBeat[bc.measure];
                     double beatPos = measureStartBeat[bc.measure] + bc.frac * mBeats;
+                    double clampedBpm = Math.Clamp(bc.bpm, 0.1, 999.0);
                     double rowExact = beatPos * split;
                     double rowD = Math.Round(rowExact);
                     // 딱 맞지 않으면 메울 시간이 음수가 되지 않는 쪽 행을 고른다(빨라지면 앞 행, 느려지면 뒤 행)
                     if (Math.Abs(rowExact - rowD) > 1e-4)
-                        rowD = bc.bpm > exactBpm ? Math.Floor(rowExact) : Math.Ceiling(rowExact);
+                        rowD = clampedBpm > exactBpm ? Math.Floor(rowExact) : Math.Ceiling(rowExact);
                     if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
                         continue;
                     int bpmRow = Math.Max((int)rowD, prevBpmRow);
                     prevBpmRow = bpmRow;
-                    bpmEvents[bpmRow] = bc.bpm;
+                    bpmEvents[bpmRow] = clampedBpm;
 
                     exactMs += (beatPos - exactBeat) * 60000.0 / exactBpm;
                     exactBeat = beatPos;
-                    exactBpm = bc.bpm;
-                    exactRowMs[bpmRow] = exactMs + ((double)bpmRow / split - beatPos) * 60000.0 / bc.bpm;
-                    bpmByBeat.Add(new(beatPos, bc.bpm));
+                    exactBpm = clampedBpm;
+                    exactRowMs[bpmRow] = exactMs + ((double)bpmRow / split - beatPos) * 60000.0 / clampedBpm;
+                    bpmByBeat.Add(new(beatPos, clampedBpm));
                 }
 
                 // STOP(09): 정지 위치의 노트는 정지 전에 처리하고, 다음 행(row + 1) 블록에 DelayMs를 누적한다.
@@ -405,9 +417,10 @@ namespace PIURiseCustom
                         double delayMs = (st.stopVal / 192.0) * (240000.0 / Math.Clamp(bpmAtStop, 0.1, 999.0));
                         if (!double.IsFinite(delayMs) || delayMs <= 0.0)
                             continue;
+                        delayMs = Math.Min(delayMs, 999999.0);
                         int targetRow = stopRow + 1;
                         stopDelaysByRow[targetRow] = stopDelaysByRow.TryGetValue(targetRow, out double prevDelay)
-                            ? prevDelay + delayMs
+                            ? Math.Min(prevDelay + delayMs, 999999.0)
                             : delayMs;
                     }
                 }

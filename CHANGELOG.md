@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.1] - 2026-12-24
+
+### 10회차 풀코스 감사 — BMS 극단값·지시어 파싱 방어 강화
+- **`ChartModel.Bms.cs`:** `#BPMxx`·`#STOPxx` 파싱 시 유한한 양수 값 검증이 통과된 뒤에만 3자리 토큰 길이(`extBpmKeyLen`/`extStopKeyLen`)로 전환하도록 수정하고, `#STOPMAX`/`#STOPMIN`/`#STOPCMD`/`#STOPVOL`/`#STOPPAN`/`#STOPINFO` 지시어 오인 방어 추가.
+- **`ChartModel.Bms.cs`:** 변속곡 `exactRowMs` 계산에서도 `baseBpm`·`bc.bpm`을 `[0.1, 999.0]`으로 클램프해 실제 블록 BPM(`blk.Bpm`)과 불일치하여 허위 `DelayMs`가 생기던 문제 수정.
+- **`ChartModel.Bms.cs`·`ChartModel.BmsSegments.cs`:** 동일 행에 매우 큰 `#STOP`이 중복될 때 합산이 `Infinity`로 넘쳐 `0ms`로 버려지거나 후속 구간 시각이 깨지지 않도록 `999999.0ms` 상한으로 개별·누적 클램프하고, 구간별 분할(`BuildSegments`)의 `bpm`도 `[0.1, 999.0]`으로 통일.
+- 전수 감사 결과 경로/URI(`Util.ToFileUri`), 리소스 수명(`VideoHandlers`/`LoadOrGetJacket`/`EnsureSprites`), 업데이트 내성(`SafePatcher`/열거형 검증/`TryGetSongSafe`), 핫패스 GC, Harmony 예외 격리·오프라인 가드(`UnlockAllDlc=0`, `Send`/`SendAuth` fail-closed)는 기존 불변 규칙대로 양호 확인.
+
+### 검증
+- `dotnet test tests\PIURiseCustom.Tests` 91/91 통과(회귀 테스트 3건 + URI 테스트 케이스 1건 추가).
+- `PIURiseCustom`·`PIURiseSkeleton` Release `-warnaserror` 빌드 경고 0 / 오류 0(배포 차단 기본값 `Deploy=false`). 실기 미확인(게임 폴더 미변경).
+
 ## [0.5.0] - 2026-12-24
 
 ### 판정바·키뷰어 반응 추가

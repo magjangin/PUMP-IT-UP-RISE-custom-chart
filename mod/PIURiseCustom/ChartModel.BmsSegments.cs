@@ -47,7 +47,7 @@ namespace PIURiseCustom
 
             var segments = new List<RowSegment>(marks.Count);
             double endBeat = measureStartBeat[measureStartBeat.Length - 1] + 4.0; // 곡 끝 여유 4박
-            double ms = 0.0, bpm = baseBpm;
+            double ms = 0.0, bpm = Math.Clamp(baseBpm, 0.1, 999.0);
             int note = 0, row = 0, i = 0;
             while (i < marks.Count && row < MaxChartRows)
             {
@@ -56,12 +56,13 @@ namespace PIURiseCustom
                 {
                     if (marks[i].Kind == 1)
                     {
-                        bpm = marks[i].Value;
+                        bpm = Math.Clamp(marks[i].Value, 0.1, 999.0);
                     }
                     else if (marks[i].Kind == 2)
                     {
-                        double add = marks[i].Value / 192.0 * (240000.0 / Math.Clamp(bpm, 0.1, 999.0));
-                        if (double.IsFinite(add) && add > 0.0) stopMs += add;
+                        double add = marks[i].Value / 192.0 * (240000.0 / bpm);
+                        if (double.IsFinite(add) && add > 0.0)
+                            stopMs = Math.Min(stopMs + Math.Min(add, 999999.0), 999999.0);
                     }
                 }
                 double length = (i < marks.Count ? marks[i].Beat : endBeat) - beat;
