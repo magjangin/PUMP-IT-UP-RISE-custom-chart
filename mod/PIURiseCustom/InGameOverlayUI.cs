@@ -36,6 +36,12 @@ namespace PIURiseCustom
         private static GameObject _judgeRoot;
         private static readonly TickData[] _ticks = new TickData[MaxTicks];
         private static int _tickHead = 0;
+
+        // 최근 판정 평균 표시. 값이 눈에 띄게 바뀔 때만 다시 놓는다(IL2CPP 호출 절약)
+        private static Image _trendMark, _trendEdge;   // 흰 표시는 어두운 테두리의 자식이라 함께 움직이고 함께 켜진다
+        private static OffsetTrend _trend;
+        private static float _trendLastAlong = float.NaN;
+        private static float _trendLastAlpha;
         private static float _perfectWindowMs = 41.6f;
         private static float _greatWindowMs = 83.3f;
         private static float _goodWindowMs = 125f;
@@ -106,6 +112,11 @@ namespace PIURiseCustom
             _dbgLastSuddenY = float.NaN;
             _dbgLastHiddenY = float.NaN;
             for (int i = 0; i < MaxTicks; i++) _ticks[i] = default;
+            _trendMark = null;
+            _trendEdge = null;
+            _trend = default;
+            _trendLastAlong = float.NaN;
+            _trendLastAlpha = 0f;
             for (int i = 0; i < _kvBoxes.Length; i++) _kvBoxes[i] = null;
             for (int i = 0; i < _kvLastState.Length; i++) _kvLastState[i] = -1;
             Array.Clear(_kvGlow, 0, _kvGlow.Length);
@@ -148,6 +159,7 @@ namespace PIURiseCustom
 
                 float maxMs = MathF.Max(120f, _maxWindowMs);
                 float norm = Math.Clamp(deltaMs / maxMs, -1f, 1f);
+                _trend.Add(deltaMs, HudMotion.Now());
 
                 int slot = _tickHead;
                 _tickHead = (_tickHead + 1) % MaxTicks;
@@ -178,6 +190,40 @@ namespace PIURiseCustom
                 }
             }
             catch { }
+        }
+
+        /// <summary>최근 판정 평균 표시를 막대 가장자리에서 부드럽게 옮긴다.</summary>
+        private static void UpdateTrendMark()
+        {
+            if (_trendMark is null || _trendEdge is null) return;
+            float alpha = _trend.Step(HudMotion.Now(), out float ms);
+            if (alpha <= 0f)
+            {
+                if (_trendLastAlpha > 0f)
+                {
+                    _trendLastAlpha = 0f;
+                    _trendEdge.gameObject.SetActive(false);
+                }
+                return;
+            }
+            float along = Math.Clamp(ms / MathF.Max(120f, _maxWindowMs), -1f, 1f) * (_barVertical ? _barH : _barW) * 0.48f;
+            if (float.IsNaN(_trendLastAlong) || MathF.Abs(along - _trendLastAlong) > 0.25f)
+            {
+                _trendLastAlong = along;
+                // 배경이 막대보다 4px씩 넓으므로 그 바깥에 둔다
+                float across = 4f + OffsetTrend.MarkGap + OffsetTrend.MarkLength * 0.5f;
+                _trendEdge.rectTransform.anchoredPosition = _barVertical
+                    ? new Vector2(_barW * 0.5f + across, -along)
+                    : new Vector2(along, -_barH * 0.5f - across);
+            }
+            if (_trendLastAlpha <= 0f)
+                _trendEdge.gameObject.SetActive(true);
+            if (alpha != _trendLastAlpha)
+            {
+                _trendLastAlpha = alpha;
+                _trendMark.color = new Color(1f, 1f, 1f, alpha * 0.9f);
+                _trendEdge.color = new Color(0f, 0f, 0f, alpha * 0.6f);
+            }
         }
 
         /// <summary>틱의 색(흰빛 pop만큼)과 길이. 매 프레임 경로라 생성자(IL2CPP 호출) 대신 필드로 채운다.</summary>
@@ -364,6 +410,12 @@ namespace PIURiseCustom
                 // 중앙선 (흰색 기준선 1개만 유지)
                 Vector2 centerSize = _barVertical ? new Vector2(_barW + 4f, 2f) : new Vector2(2f, _barH + 4f);
                 CreateImage("Center", _judgeRoot.transform, centerSize, Vector2.zero, Color.white);
+
+                // 최근 판정 평균 표시(막대 바깥쪽 가장자리)
+                var trendSize = _barVertical ? new Vector2(OffsetTrend.MarkLength, OffsetTrend.MarkWidth) : new Vector2(OffsetTrend.MarkWidth, OffsetTrend.MarkLength);
+                _trendEdge = CreateImage("TrendEdge", _judgeRoot.transform, new Vector2(trendSize.x + 2f * OffsetTrend.MarkEdge, trendSize.y + 2f * OffsetTrend.MarkEdge), Vector2.zero, Color.black);
+                _trendMark = CreateImage("Trend", _trendEdge.transform, trendSize, Vector2.zero, Color.white);
+                _trendEdge.gameObject.SetActive(false);
 
                 // 틱 풀
                 Vector2 tickSize = _barVertical ? new Vector2(_barW - 2f, 3f) : new Vector2(3f, _barH - 2f);

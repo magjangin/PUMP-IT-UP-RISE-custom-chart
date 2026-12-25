@@ -9,7 +9,7 @@ namespace PIURiseCustom
     internal static partial class ChartModel
     {
         private const double BeatEpsilon = 1e-7;
-        private const int MinSegmentSplit = 4, MaxSegmentSplit = 128; // UCS Split 상한 128
+        private const int MinSegmentSplit = 4, MaxSegmentSplit = MaxBlockSplit;
 
         /// <summary>마디·변속·STOP 사이의 한 구간. 시각은 STOP을 넣고 오프셋은 뺀 값(ms)이다.</summary>
         private sealed class RowSegment
@@ -47,7 +47,7 @@ namespace PIURiseCustom
 
             var segments = new List<RowSegment>(marks.Count);
             double endBeat = measureStartBeat[measureStartBeat.Length - 1] + 4.0; // 곡 끝 여유 4박
-            double ms = 0.0, bpm = Math.Clamp(baseBpm, 0.1, 999.0);
+            double ms = 0.0, bpm = TimingBpm(baseBpm);
             int note = 0, row = 0, i = 0;
             while (i < marks.Count && row < MaxChartRows)
             {
@@ -56,7 +56,7 @@ namespace PIURiseCustom
                 {
                     if (marks[i].Kind == 1)
                     {
-                        bpm = Math.Clamp(marks[i].Value, 0.1, 999.0);
+                        bpm = TimingBpm(marks[i].Value);
                     }
                     else if (marks[i].Kind == 2)
                     {
@@ -80,7 +80,7 @@ namespace PIURiseCustom
                         next++;
                     if (next > from)
                     {
-                        segments.Add(new RowSegment { StartBeat = beat, StartMs = ms, Bpm = bpm, Split = MaxSegmentSplit, FirstRow = row, RowCount = 1 });
+                        segments.Add(new RowSegment { StartBeat = beat, StartMs = ms, Bpm = bpm, Split = MaxSegmentSplit / TempoDivisor(bpm), FirstRow = row, RowCount = 1 });
                         row++;
                         from = next;
                         afterStop = true;
@@ -88,7 +88,7 @@ namespace PIURiseCustom
                     ms += stopMs;
                 }
 
-                int split = ChooseSegmentSplit(sortedNotes, from, note, beat, length, out int rows);
+                int split = ChooseSegmentSplit(sortedNotes, from, note, beat, length, MaxSegmentSplit / TempoDivisor(bpm), out int rows);
                 segments.Add(new RowSegment { StartBeat = beat, StartMs = ms, Bpm = bpm, Split = split, FirstRow = row, RowCount = rows, AfterStop = afterStop });
                 row = Math.Min(MaxChartRows, row + rows);
                 ms += length * 60000.0 / bpm;
@@ -100,11 +100,11 @@ namespace PIURiseCustom
             => measureStartBeat[measure] + frac * (measureStartBeat[measure + 1] - measureStartBeat[measure]);
 
         /// <summary>구간 안의 노트가 모두 행에 맞고 마지막 행이 구간을 넘지 않는(= 다음 블록과 겹치지 않는) 가장 작은 분할.</summary>
-        private static int ChooseSegmentSplit(List<BmsNote> notes, int from, int to, double start, double length, out int rows)
+        private static int ChooseSegmentSplit(List<BmsNote> notes, int from, int to, double start, double length, int maxSplit, out int rows)
         {
-            int bestSplit = MaxSegmentSplit;
+            int bestSplit = maxSplit; // BPM이 999를 넘으면 나눌 여유를 남긴다. 그런 구간은 한 박이 60ms도 안 돼 분할이 성겨도 어긋남이 1ms 안쪽이다
             double bestError = double.MaxValue;
-            for (int split = MinSegmentSplit; split <= MaxSegmentSplit; split++)
+            for (int split = Math.Min(MinSegmentSplit, maxSplit); split <= maxSplit; split++)
             {
                 double error = 0.0;
                 for (int i = from; i < to; i++)
@@ -159,9 +159,9 @@ namespace PIURiseCustom
             {
                 int rows = Math.Min(seg.RowCount, totalRows - seg.FirstRow);
                 if (rows <= 0) continue;
-                float bpm = (float)Math.Clamp(seg.Bpm, 0.1, 999.0);
+                var (bpm, split) = BlockTempo(seg.Bpm, seg.Split);
                 double gap = seg.StartMs - modelMs;
-                if (block == null || block.Bpm != bpm || block.Split != seg.Split || Math.Abs(gap) >= 0.05)
+                if (block == null || block.Bpm != bpm || block.Split != split || Math.Abs(gap) >= 0.05)
                 {
                     double delay = block == null ? gap + offsetMs : gap;
                     block = new ChartBlock
@@ -169,7 +169,7 @@ namespace PIURiseCustom
                         Bpm = bpm,
                         DelayMs = double.IsFinite(delay) ? (float)Math.Clamp(delay, -999999.0, 999999.0) : 0f,
                         Beat = 4,
-                        Split = seg.Split
+                        Split = split
                     };
                     blocks.Add(block);
                     modelMs = seg.StartMs;

@@ -8,6 +8,35 @@ namespace PIURiseCustom
 {
     internal static partial class ChartModel
     {
+        // 게임 블록에 적는 BPM 범위와 UCS 분할 상한
+        private const double MinBlockBpm = 0.1, MaxBlockBpm = 999.0;
+        private const int MaxBlockSplit = 128;
+
+        /// <summary>시각을 셀 때 쓰는 BPM. 999를 넘어도 깎지 않는다(깎으면 그 구간이 길어져 뒤의 노트가 전부 밀린다).</summary>
+        private static double TimingBpm(double bpm) => Math.Clamp(bpm, MinBlockBpm, MaxBlockBpm * MaxBlockSplit);
+
+        /// <summary>999 이하로 만들려면 BPM을 몇으로 나눠야 하나.</summary>
+        private static int TempoDivisor(double bpm) => bpm > MaxBlockBpm ? (int)Math.Min(Math.Ceiling(bpm / MaxBlockBpm), MaxBlockSplit) : 1;
+
+        /// <summary>이 분할로는 999를 넘는 BPM을 시각 손실 없이 적을 수 없는가(구간별 분할로 넘겨야 하는가).</summary>
+        private static bool ExceedsBlockTempo(double baseBpm, List<(int measure, double frac, double bpm)> bpmChanges, int split)
+        {
+            if (TempoDivisor(TimingBpm(baseBpm)) * split > MaxBlockSplit) return true;
+            foreach (var b in bpmChanges)
+                if (TempoDivisor(TimingBpm(b.bpm)) * split > MaxBlockSplit) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 블록에 적을 BPM과 분할. 행 하나의 길이는 60000/(BPM×분할)이라, 999를 넘는 BPM은 BPM을 k로 나누고 분할을 k배 하면 시각이 그대로다.
+        /// 분할이 상한(128)에 걸려 다 못 나누면 남는 차이는 다음 블록의 DelayMs가 메운다.
+        /// </summary>
+        private static (float Bpm, int Split) BlockTempo(double bpm, int split)
+        {
+            int k = Math.Min(TempoDivisor(bpm), Math.Max(1, MaxBlockSplit / split));
+            return ((float)Math.Clamp(bpm / k, MinBlockBpm, MaxBlockBpm), split * k);
+        }
+
         private static string[] ToKeyArray(HashSet<string> set)
         {
             if (set.Count == 0) return Array.Empty<string>();

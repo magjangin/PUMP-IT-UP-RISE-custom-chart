@@ -78,6 +78,9 @@ namespace PIURiseCustom
                     }
                 }
 
+                if (_judgeRoot is not null)
+                    UpdateTrendMark();
+
                 // 키뷰어 갱신 (실제 인게임 입력 시스템 GameInputManager 기반)
                 if (_kvRoot is not null)
                 {

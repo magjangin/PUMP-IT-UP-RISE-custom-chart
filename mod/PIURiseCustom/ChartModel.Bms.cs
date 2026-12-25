@@ -210,6 +210,8 @@ namespace PIURiseCustom
             var chart = new ParsedChart { LaneCount = laneCount };
             if (ignoredWarn != null) chart.Warn(ignoredWarn);
             int split = ChooseBeatSplit(rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat);
+            if (split > 0 && ExceedsBlockTempo(baseBpm, effectiveBpmChanges, split))
+                split = 0;
             double totalBeats = measureStartBeat[maxMeasure + 1];
             List<RowSegment> segments = null;
             double totalRowsD;
@@ -222,7 +224,7 @@ namespace PIURiseCustom
                 segments = BuildSegments(rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat, baseBpm);
                 totalRowsD = 0.0;
                 foreach (var seg in segments) totalRowsD += seg.RowCount;
-                chart.Msg($"[BMS Parser] '{fileName}' 한 분할로 표현할 수 없어 구간마다 분할을 따로 고름 (변박·5·7연음 등, 구간 {segments.Count}개)");
+                chart.Msg($"[BMS Parser] '{fileName}' 한 분할로 표현할 수 없어 구간마다 분할을 따로 고름 (변박·5·7연음·BPM 999 초과 등, 구간 {segments.Count}개)");
             }
             int totalRows = (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
                 ? MaxChartRows
@@ -329,12 +331,13 @@ namespace PIURiseCustom
             else if (!hasVariableBpmOrStop)
             {
                 // 비변속·비STOP 곡: 기존 단일 블록 고정 BPM 공식 직행
+                var (singleBpm, singleSplit) = BlockTempo(TimingBpm(baseBpm), split);
                 var single = new ChartBlock
                 {
-                    Bpm = (float)Math.Clamp(baseBpm, 0.1, 999.0),
+                    Bpm = singleBpm,
                     DelayMs = safeOffsetMs,
                     Beat = 4,
-                    Split = split
+                    Split = singleSplit
                 };
                 single.Rows.Capacity = totalRows;
                 for (int r = 0; r < totalRows; r++)
@@ -356,9 +359,9 @@ namespace PIURiseCustom
                 bpmEvents[0] = baseBpm;
                 // 행이 바뀐 자리의 실제 시각(ms, STOP 제외). 변속이 행에 딱 맞지 않으면(마디의 1/768 등) 행으로 반올림한 만큼 뒤가 통째로 밀리므로 아래에서 메운다(v0.4.6)
                 var exactRowMs = new Dictionary<int, double> { [0] = 0.0 };
-                double clampedBaseBpm = Math.Clamp(baseBpm, 0.1, 999.0);
-                var bpmByBeat = new List<KeyValuePair<double, double>> { new(0.0, clampedBaseBpm) };
-                double exactMs = 0.0, exactBeat = 0.0, exactBpm = clampedBaseBpm;
+                double startBpm = TimingBpm(baseBpm);
+                var bpmByBeat = new List<KeyValuePair<double, double>> { new(0.0, startBpm) };
+                double exactMs = 0.0, exactBeat = 0.0, exactBpm = startBpm;
                 int prevBpmRow = 0;
                 foreach (var bc in effectiveBpmChanges)
                 {
@@ -366,23 +369,23 @@ namespace PIURiseCustom
                         continue;
                     double mBeats = measureStartBeat[bc.measure + 1] - measureStartBeat[bc.measure];
                     double beatPos = measureStartBeat[bc.measure] + bc.frac * mBeats;
-                    double clampedBpm = Math.Clamp(bc.bpm, 0.1, 999.0);
+                    double changedBpm = TimingBpm(bc.bpm);
                     double rowExact = beatPos * split;
                     double rowD = Math.Round(rowExact);
                     // 딱 맞지 않으면 메울 시간이 음수가 되지 않는 쪽 행을 고른다(빨라지면 앞 행, 느려지면 뒤 행)
                     if (Math.Abs(rowExact - rowD) > 1e-4)
-                        rowD = clampedBpm > exactBpm ? Math.Floor(rowExact) : Math.Ceiling(rowExact);
+                        rowD = changedBpm > exactBpm ? Math.Floor(rowExact) : Math.Ceiling(rowExact);
                     if (!double.IsFinite(rowD) || rowD < 0 || rowD >= totalRows)
                         continue;
                     int bpmRow = Math.Max((int)rowD, prevBpmRow);
                     prevBpmRow = bpmRow;
-                    bpmEvents[bpmRow] = clampedBpm;
+                    bpmEvents[bpmRow] = changedBpm;
 
                     exactMs += (beatPos - exactBeat) * 60000.0 / exactBpm;
                     exactBeat = beatPos;
-                    exactBpm = clampedBpm;
-                    exactRowMs[bpmRow] = exactMs + ((double)bpmRow / split - beatPos) * 60000.0 / clampedBpm;
-                    bpmByBeat.Add(new(beatPos, clampedBpm));
+                    exactBpm = changedBpm;
+                    exactRowMs[bpmRow] = exactMs + ((double)bpmRow / split - beatPos) * 60000.0 / changedBpm;
+                    bpmByBeat.Add(new(beatPos, changedBpm));
                 }
 
                 // STOP(09): 정지 위치의 노트는 정지 전에 처리하고, 다음 행(row + 1) 블록에 DelayMs를 누적한다.
@@ -414,7 +417,7 @@ namespace PIURiseCustom
                             bpmAtStop = bpmByBeat[bpmIdx].Value;
                             bpmIdx++;
                         }
-                        double delayMs = (st.stopVal / 192.0) * (240000.0 / Math.Clamp(bpmAtStop, 0.1, 999.0));
+                        double delayMs = (st.stopVal / 192.0) * (240000.0 / TimingBpm(bpmAtStop));
                         if (!double.IsFinite(delayMs) || delayMs <= 0.0)
                             continue;
                         delayMs = Math.Min(delayMs, 999999.0);
@@ -453,15 +456,16 @@ namespace PIURiseCustom
                     else
                         blockDelay = Math.Clamp(blockDelay, -999999.0, 999999.0);
 
+                    var (blockBpm, blockSplit) = BlockTempo(TimingBpm(runningBpm), split);
                     var blk = new ChartBlock
                     {
-                        Bpm = (float)Math.Clamp(runningBpm, 0.1, 999.0),
+                        Bpm = blockBpm,
                         DelayMs = (float)blockDelay,
                         Beat = 4,
-                        Split = split
+                        Split = blockSplit
                     };
                     blk.Rows.Capacity = endRow - startRow;
-                    modelMs += (endRow - startRow) * 60000.0 / ((double)blk.Bpm * split);
+                    modelMs += (endRow - startRow) * 60000.0 / ((double)blk.Bpm * blk.Split);
 
                     for (int r = startRow; r < endRow; r++)
                     {

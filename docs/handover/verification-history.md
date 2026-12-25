@@ -1,14 +1,17 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-24 (`v0.5.1`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-25 (`v0.6.0`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.5.1`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.6.0`)
 
-- **v0.5.1 (2026-12-24, 10회차 풀코스 감사)**:
+- **v0.6.0 (2026-12-25)**: BPM 999 초과 구간의 시각 수정(`BlockTempo`·`TempoDivisor`: BPM을 정수로 나누고 분할을 같은 배수로), 판정바의 최근 판정 평균 표시(`OffsetTrend`). `dotnet test` 95/95.
+  - 찾은 방법: 정답을 아는 무작위 BMS 430곡을 v0.5.0과 v0.5.1에 넣어 비교하니 BPM 999 초과 차트만 v0.5.1에서 더 어긋났다(최대 1,470ms → 1,960ms). v0.5.1이 "허위 `DelayMs`"로 보고 없앤 지연이 사실은 깎인 BPM을 메우던 값이었다. 고친 뒤 최대 0.23ms.
+  - **실기 확인 (무인 점검, 2026-12-25)**: Steam판 `27638235`와 1.6.0 사본 `26399668` 모두 `PASS`. **미확인**: BPM 999 초과 실제 채보, 직접 친 판정.
+- **v0.5.1 (2026-12-24, 10회차 풀코스 감사, 게시하지 않음)**:
   - **BMS 파서 정밀 감사(`ChartModel.Bms.cs`·`ChartModel.BmsSegments.cs`)**: `#BPMxx`/`#STOPxx` 유한 양수 검증 후 3자리 토큰 길이 전환 및 `#STOP` 지시어 필터 추가, 변속곡 `exactRowMs`·구간별 분할 `bpm`을 `[0.1, 999.0]` 클램프로 통일, 동일 행 다중 극단 `#STOP` `Infinity` 오버플로우 방어(`999999.0ms` 상한 클램프).
   - **경로/URI·리소스·업데이트 내성·핫패스·오프라인 가드 전수 확인**: `Util.ToFileUri`, `VideoHandlers`/`LoadOrGetJacket`/`EnsureSprites`, `SafePatcher`/열거형 검증/`TryGetSongSafe`(Il2Cpp `Dictionary.TryGetValue` 미사용), `HudMotion`/`NoteVisualPatches`/`InGameOverlayUI` 핫패스, `OfflineStubPatches` fail-closed 및 `UnlockAllDlc=0` 양호. Do-Not-Touch 구역 무변경.
   - **검증**: `dotnet test` 91/91 통과(회귀 3건 + URI 1건 추가), Release `-warnaserror` 빌드 경고 0 / 오류 0(`Deploy=false`). **실기 미확인**.

@@ -406,13 +406,31 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
-        public void ExtremeBpm_MatchesClampedBlockBpm_WithoutSpuriousDelay()
+        public void BpmAbove999_KeepsExactTimes_AndBlockLimits()
         {
-            var chart = ParseBms("#BPM 2000\n#BPM01 1500\n#00011:01\n#00108:01\n#00211:01\n");
-            Assert.Equal(2, chart.Blocks.Count);
-            Assert.Equal(999f, chart.Blocks[0].Bpm);
-            Assert.Equal(999f, chart.Blocks[1].Bpm);
-            Assert.Equal(0f, chart.Blocks[1].DelayMs);
+            // 블록 BPM은 999까지라, 넘는 만큼 분할을 늘려 행 길이를 그대로 둔다. 999로 깎기만 하면 뒤의 노트가 전부 늦어졌다
+            var chart = ParseBms("#BPM 2000\n#BPM01 1500\n#BPM02 120\n#00011:0101\n#00108:01\n#00111:0101\n#00208:02\n#00211:0101\n");
+            AssertTimes(new[] { 0.0, 60.0, 120.0, 200.0, 280.0, 1280.0 }, HitTimes(chart, 1));
+            Assert.All(chart.Blocks, b => { Assert.InRange(b.Bpm, 0.1f, 999f); Assert.True(b.DelayMs >= 0f); });
+        }
+
+        [Fact]
+        public void BpmAbove999_ConstantTempoChart_KeepsExactTimes()
+        {
+            var chart = ParseBms("#BPM 1200\n#00011:01010101\n#00311:01\n");
+            AssertTimes(new[] { 0.0, 50.0, 100.0, 150.0, 600.0 }, HitTimes(chart, 1));
+            Assert.Single(chart.Blocks);
+        }
+
+        [Fact]
+        public void BpmFarAbove999_WithFineNotesAndStop_StaysWithinHalfMillisecond()
+        {
+            // 분할이 이미 촘촘하면 더 늘릴 수 없어(상한 128) 구간별 분할로 넘긴다. 정지 길이도 깎지 않은 BPM으로 센다
+            var chart = ParseBms("#BPM 120\n#BPM01 5000\n#BPM02 120\n#STOP01 192\n#00011:" + Repeat("01", 24) + "\n#00108:01\n#00109:0001\n#00111:0101\n#00208:02\n#00211:01\n");
+            var times = HitTimes(chart, 1);
+            var want = Enumerable.Range(0, 24).Select(i => i * 2000.0 / 24).Concat(new[] { 2000.0, 2024.0, 2096.0 }).ToArray();
+            Assert.Equal(want.Length, times.Count);
+            for (int i = 0; i < want.Length; i++) Assert.InRange(times[i] - want[i], -0.5, 0.5);
         }
 
         [Fact]
