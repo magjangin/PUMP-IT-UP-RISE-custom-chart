@@ -40,6 +40,9 @@ namespace PIURiseCustom
         // 최근 판정 평균 표시. 값이 눈에 띄게 바뀔 때만 다시 놓는다(IL2CPP 호출 절약)
         private static Image _trendMark, _trendEdge;   // 흰 표시는 어두운 테두리의 자식이라 함께 움직이고 함께 켜진다
         private static OffsetTrend _trend;
+        private static SteadyGlow _glow;
+        private static Image _glowImage;
+        private static float _glowShown; // 마지막에 칠한 진하기 (0 = 꺼짐)
         private static float _trendLastAlong = float.NaN;
         private static float _trendLastAlpha;
         private static float _perfectWindowMs = 41.6f;
@@ -115,6 +118,9 @@ namespace PIURiseCustom
             _trendMark = null;
             _trendEdge = null;
             _trend = default;
+            _glow = default;
+            _glowImage = null;
+            _glowShown = 0f;
             _trendLastAlong = float.NaN;
             _trendLastAlpha = 0f;
             for (int i = 0; i < _kvBoxes.Length; i++) _kvBoxes[i] = null;
@@ -159,7 +165,9 @@ namespace PIURiseCustom
 
                 float maxMs = MathF.Max(120f, _maxWindowMs);
                 float norm = Math.Clamp(deltaMs / maxMs, -1f, 1f);
-                _trend.Add(deltaMs, HudMotion.Now());
+                double hitAt = HudMotion.Now();
+                _trend.Add(deltaMs, hitAt);
+                _glow.Add(grade == 0, hitAt);
 
                 int slot = _tickHead;
                 _tickHead = (_tickHead + 1) % MaxTicks;
@@ -190,6 +198,19 @@ namespace PIURiseCustom
                 }
             }
             catch { }
+        }
+
+        /// <summary>정확한 판정이 이어지면 기준선 뒤가 은은하게 밝아진다. 눈에 띄게 달라질 때만 다시 칠한다(IL2CPP 호출 절약).</summary>
+        private static void UpdateGlow()
+        {
+            if (_glowImage is null) return;
+            float alpha = _glow.Step(HudMotion.Now());
+            if (alpha == _glowShown || (alpha > 0f && _glowShown > 0f && MathF.Abs(alpha - _glowShown) <= 0.004f)) return;
+            if (alpha > 0f)
+                _glowImage.color = new Color { r = HudMotion.Whiten(0.3f, 0.5f), g = HudMotion.Whiten(0.95f, 0.5f), b = 1f, a = alpha };
+            if (alpha > 0f != _glowShown > 0f)
+                _glowImage.gameObject.SetActive(alpha > 0f);
+            _glowShown = alpha;
         }
 
         /// <summary>최근 판정 평균 표시를 막대 가장자리에서 부드럽게 옮긴다.</summary>
@@ -406,6 +427,10 @@ namespace PIURiseCustom
                 CreateBand("Good", _goodWindowMs / maxMs, new Color(1f, 0.85f, 0.2f, 0.35f), rangeShape);
                 CreateBand("Great", _greatWindowMs / maxMs, new Color(0.25f, 0.95f, 0.45f, 0.42f), rangeShape);
                 CreateBand("Perfect", _perfectWindowMs / maxMs, new Color(0.2f, 0.85f, 1f, 0.55f), rangeShape);
+
+                // 정확한 판정이 이어질 때 기준선 뒤에 깔리는 빛
+                _glowImage = CreateImage("Glow", _judgeRoot.transform, _barVertical ? new Vector2(_barW, SteadyGlow.Width) : new Vector2(SteadyGlow.Width, _barH), Vector2.zero, Color.clear);
+                _glowImage.gameObject.SetActive(false);
 
                 // 중앙선 (흰색 기준선 1개만 유지)
                 Vector2 centerSize = _barVertical ? new Vector2(_barW + 4f, 2f) : new Vector2(2f, _barH + 4f);

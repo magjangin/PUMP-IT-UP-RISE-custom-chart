@@ -1,6 +1,6 @@
 # PUMP IT UP RISE — AI 에이전트 인수인계 허브
 
-Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.6.0).  
+Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.3` 기반 커스텀 차트·오프라인 모드(`PIURiseCustom` v0.7.0).  
 - **검증 빌드**: Steam `1.7.0` (AppID `2756930`, buildid `27638235`, `GameAssembly.dll` `77,087,232B`, `global-metadata.dat` `17,899,300B`, 2026-12-24) + 호환 사본 `1.6.0` (buildid `26399668`, `GameAssembly.dll` `76,827,648B`, `global-metadata.dat` `17,858,588B`).  
 - **작업·배포 사본**: `H:\pump it up hwa` (Steam 본체 `robocopy` 독립 사본, 1.6.0 고정 / `hwa/`, `SaveCustomKey/config.txt`).
 
@@ -55,6 +55,6 @@ dotnet test "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\tests\PIURiseCustom.Te
 | 오프라인 타당성 분석 | [docs/offline_feasibility.md](docs/offline_feasibility.md) | `riselive` REST/WS 엔드포인트 및 오프라인 가능성 정적 분석 |
 | 설계 의도·우회 사유 | [docs/handover/rationale.md](docs/handover/rationale.md) | `SafePatcher`, 사전 JIT, 마라톤·세이브, `MaxScore`, FMOD/PNG/BMS 최적화 |
 | 실패 사례 (Dead Ends) | [docs/handover/dead-ends.md](docs/handover/dead-ends.md) | PowerShell/REA 함정, 제네릭·`CancellationToken` 크래시, `DLCEntrys`·`MaxScore` 오진 |
-| 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.6.0 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
+| 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.7.0 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
 | 단위 테스트 | [tests/PIURiseCustom.Tests](tests/PIURiseCustom.Tests) | `Util.Text.cs`·`ChartModel*.cs`·`PngDecoder.cs`·`NoteCoverMath.cs`·`SmokeVerdict.cs`를 링크해 xUnit으로 검사. 링크 파일에 Il2Cpp/Unity/MelonLoader 참조 추가 금지 |
 | 변경·진행 이력 | [CHANGELOG.md](CHANGELOG.md) / [PROGRESS.md](PROGRESS.md) | 버전별 변경 내역 및 세션별 진행 기록 |
