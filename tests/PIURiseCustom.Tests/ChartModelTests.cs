@@ -455,6 +455,15 @@ namespace PIURiseCustom.Tests
             var segChart = ParseBms("#BPM 120\n#STOP01 1e307\n#STOP02 1e307\n#00011:" + Repeat("01", 20) + "\n#00109:01\n#00109:02\n#00111:" + Repeat("01", 28) + "\n");
             Assert.All(segChart.Blocks, b => Assert.True(float.IsFinite(b.DelayMs)));
             Assert.Contains(segChart.Blocks, b => b.DelayMs > 999000f && b.DelayMs <= 999999f);
+
+            // 저BPM(60)에서 단일 #STOP 1e307 곱셈이 +Infinity로 넘쳐도 0ms로 버려지지 않고 상한(999999ms)으로 클램프된다
+            var lowBpmChart = ParseBms("#BPM 60\n#STOP01 1e307\n#00011:01\n#00109:01\n#00211:01\n");
+            Assert.Equal(2, lowBpmChart.Blocks.Count);
+            Assert.Equal(999999f, lowBpmChart.Blocks[1].DelayMs);
+
+            var lowBpmSegChart = ParseBms("#BPM 60\n#STOP01 1e307\n#00011:" + Repeat("01", 20) + "\n#00109:01\n#00111:" + Repeat("01", 28) + "\n");
+            Assert.All(lowBpmSegChart.Blocks, b => Assert.True(float.IsFinite(b.DelayMs)));
+            Assert.Contains(lowBpmSegChart.Blocks, b => b.DelayMs > 999000f && b.DelayMs <= 999999f);
         }
     }
 }

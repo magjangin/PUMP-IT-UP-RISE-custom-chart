@@ -270,6 +270,19 @@ namespace PIURiseCustom
             return true;
         }
 
+        // STOP 길이(ms): 유한한 양수 #STOP 값이라도 저BPM(예: BPM 60, 1e307)에서는 곱셈이 +Infinity로 넘쳐
+        // IsFinite 검사만으로 0ms로 버려질 수 있다 → 양의 무한대는 상한(999999ms)으로 클램프한다.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static double ClampStopMs(double stopVal, double bpm)
+        {
+            if (double.IsNaN(stopVal) || stopVal <= 0.0 || double.IsNaN(bpm) || bpm <= 0.0)
+                return 0.0;
+            double delayMs = (stopVal / 192.0) * (240000.0 / bpm);
+            if (double.IsNaN(delayMs) || delayMs <= 0.0)
+                return 0.0;
+            return double.IsPositiveInfinity(delayMs) ? 999999.0 : Math.Min(delayMs, 999999.0);
+        }
+
         // 1박당 분할 후보 (4분 기준 4=16분, 12=셋잇단 16분, 48=192분 해상도 …). nBeatSplit은 byte, UCS Split 상한 128.
         private static readonly int[] SplitCandidates = { 4, 8, 12, 16, 24, 32, 48, 64, 96 };
 

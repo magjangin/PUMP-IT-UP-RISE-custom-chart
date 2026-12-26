@@ -81,7 +81,7 @@ namespace PIURiseCustom
                         sawIhdr = true;
                         break;
                     case 0x504C5445: // PLTE
-                        if (!sawIhdr || len == 0 || len > 768 || (len % 3) != 0) return null;
+                        if (!sawIhdr || palette != null || len == 0 || len > 768 || (len % 3) != 0) return null;
                         palette = data.AsSpan(body, len).ToArray();
                         break;
                     case 0x74524E53: // tRNS

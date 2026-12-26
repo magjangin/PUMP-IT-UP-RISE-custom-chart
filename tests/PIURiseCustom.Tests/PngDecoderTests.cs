@@ -192,5 +192,16 @@ namespace PIURiseCustom.Tests
         {
             Assert.Null(PngDecoder.TryDecode(BuildPng(Ihdr(2, 1, 8, 3), new byte[] { 0, 0, 1 })));
         }
+
+        [Fact]
+        public void DuplicatePlte_FallsBack()
+        {
+            byte[] png = BuildPng(Ihdr(2, 1, 8, 3), new byte[] { 0, 0, 1 }, ms =>
+            {
+                Chunk(ms, "PLTE", new byte[] { 10, 20, 30, 40, 50, 60 });
+                Chunk(ms, "PLTE", new byte[] { 70, 80, 90, 100, 110, 120 });
+            });
+            Assert.Null(PngDecoder.TryDecode(png));
+        }
     }
 }

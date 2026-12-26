@@ -321,7 +321,7 @@ namespace PIURiseCustom
                 if (!File.Exists(acf)) return null;
 
                 string text = Util.DecodeSmart(Util.ReadAllBytesShared(acf));
-                var m = Regex.Match(text, "\"buildid\"\\s*\"(\\d+)\"", RegexOptions.IgnoreCase);
+                var m = Regex.Match(text, "\"buildid\"\\s*\"(\\d+)\"", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 return m.Success ? m.Groups[1].Value : null;
             }
             catch

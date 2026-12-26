@@ -417,10 +417,9 @@ namespace PIURiseCustom
                             bpmAtStop = bpmByBeat[bpmIdx].Value;
                             bpmIdx++;
                         }
-                        double delayMs = (st.stopVal / 192.0) * (240000.0 / TimingBpm(bpmAtStop));
-                        if (!double.IsFinite(delayMs) || delayMs <= 0.0)
+                        double delayMs = ClampStopMs(st.stopVal, TimingBpm(bpmAtStop));
+                        if (delayMs <= 0.0)
                             continue;
-                        delayMs = Math.Min(delayMs, 999999.0);
                         int targetRow = stopRow + 1;
                         stopDelaysByRow[targetRow] = stopDelaysByRow.TryGetValue(targetRow, out double prevDelay)
                             ? Math.Min(prevDelay + delayMs, 999999.0)

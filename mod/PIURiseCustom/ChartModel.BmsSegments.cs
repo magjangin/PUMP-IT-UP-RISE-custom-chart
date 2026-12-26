@@ -60,9 +60,9 @@ namespace PIURiseCustom
                     }
                     else if (marks[i].Kind == 2)
                     {
-                        double add = marks[i].Value / 192.0 * (240000.0 / bpm);
-                        if (double.IsFinite(add) && add > 0.0)
-                            stopMs = Math.Min(stopMs + Math.Min(add, 999999.0), 999999.0);
+                        double add = ClampStopMs(marks[i].Value, bpm);
+                        if (add > 0.0)
+                            stopMs = Math.Min(stopMs + add, 999999.0);
                     }
                 }
                 double length = (i < marks.Count ? marks[i].Beat : endBeat) - beat;

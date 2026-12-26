@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.1] - 2026-12-26
+
+### 수정
+- **BMS 저BPM 극단 `#STOP` 오버플로우 클램프 (`ChartModel.BmsHelpers.cs`·`ChartModel.Bms.cs`·`ChartModel.BmsSegments.cs`):** 공용 `ClampStopMs`를 추출하고, 유한 양수 `#STOP` 값이 저BPM(예: BPM 60, `1e307`)에서 `+Infinity`로 넘칠 때 `0ms`로 버려지지 않고 상한 `999999ms`로 클램프되도록 수정했습니다(단일/구간별 분할 경로 공통).
+- **PNG 중복 `PLTE` 청크 거부 (`PngDecoder.cs`):** PNG 규격에 따라 `PLTE` 청크가 두 번 나오면 Unity `ImageConversion.LoadImage` 폴백으로 넘깁니다.
+- **Steam ACF `buildid` 정규식 문화권 고정 (`SafePatcher.cs`):** `RegexOptions.CultureInvariant`를 명시했습니다.
+
+### 문서
+- 다국어 README(`README.en.md`·`README.ja.md`·`README.zh-CN.md`) 버전 표기(`v0.5.0` → `v0.8.1`) 및 `AGENTS.md`·`README.md`·`docs/handover/verification-history.md`를 동기화했습니다.
+
+### 검증
+- 10회차 직교 관점 전수 감사 완료(Do-Not-Touch: `HudMotion.cs`, `Util.ToFileUri`, 판정·싱크·오프라인 보존 로직 무변경).
+- `dotnet test tests\PIURiseCustom.Tests` 100/100 통과(신규 1건 + 기존 극단 STOP 테스트 저BPM 케이스 확장), Release `-warnaserror` 빌드 경고 0 / 오류 0(`PIURiseCustom`, `PIURiseSkeleton`).
+
 ## [0.8.0] - 2026-12-26
 
 ### 추가 · 개선

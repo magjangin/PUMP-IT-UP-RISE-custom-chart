@@ -6,7 +6,7 @@
 
 An all-in-one MelonLoader-based project for **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP) that combines **custom charts, media injection, and an offline mode**.
 
-- **Current version:** `v0.5.0`
+- **Current version:** `v0.8.1`
 - **Author:** 화영왕 (`magjangin`)
 - **Target game:** PUMP IT UP RISE (Steam AppID `2756930`, verified in real play on Builds `27638235` (1.7.0) and `26399668` (1.6.0))
 - **Loader:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
