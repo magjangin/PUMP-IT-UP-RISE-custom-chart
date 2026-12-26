@@ -179,7 +179,7 @@ namespace PIURiseCustom
                 double frac = (double)i / count;
                 if (isHexBpm)
                 {
-                    if (int.TryParse(tok, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexBpm) && hexBpm > 0)
+                    if (TryParseHexByteStrict(tok, out int hexBpm) && hexBpm > 0)
                         bpmChanges.Add((measure, frac, 0, bpmChanges.Count, hexBpm));
                 }
                 else if (isExtBpm)
@@ -260,6 +260,33 @@ namespace PIURiseCustom
             if ((mask & IgnoredLnChannel) != 0) parts.Add("표준 롱노트 채널(5x/6x, 키음 이름 방식만 지원)");
             if ((mask & IgnoredExtraLane) != 0) parts.Add("5키 밖 레인(15/17~19)");
             warn = $"[BMS Parser] '{fileName}' 지원하지 않는 채널을 무시했습니다: {string.Join(", ", parts)}";
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int HexVal(char c)
+        {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            return -1;
+        }
+
+        // NumberStyles.HexNumber는 선행/후행 공백을 허용하므로 2자리 16진수(채널 03)를 엄격히 파싱한다.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool TryParseHexByteStrict(ReadOnlySpan<char> tok, out int value)
+        {
+            if (tok.Length == 2)
+            {
+                int hi = HexVal(tok[0]);
+                int lo = HexVal(tok[1]);
+                if (hi >= 0 && lo >= 0)
+                {
+                    value = (hi << 4) | lo;
+                    return true;
+                }
+            }
+            value = 0;
+            return false;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

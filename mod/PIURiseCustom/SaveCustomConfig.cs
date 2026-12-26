@@ -531,6 +531,17 @@ SmokeTest=0
         // 예전엔 "Sudden=30%"·"AutoPlay=O" 같은 오타가 조용히 무시돼 설정이 왜 안 먹는지 로그로 알 수 없었다.
         private static readonly List<string> _invalidEntries = new();
 
+        private static bool IsAllHex(ReadOnlySpan<char> hex)
+        {
+            for (int i = 0; i < hex.Length; i++)
+            {
+                char c = hex[i];
+                bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
+                if (!ok) return false;
+            }
+            return hex.Length > 0;
+        }
+
         private static T Invalid<T>(string key, string raw, T fallback)
         {
             _invalidEntries.Add($"{key}={raw}");
@@ -562,24 +573,27 @@ SmokeTest=0
                 case "민트": case "mint": return new Color(0.25f, 0.95f, 0.75f, 0.85f);
             }
 
-            // #RRGGBB 또는 #RRGGBBAA
+            // #RRGGBB 또는 #RRGGBBAA (NumberStyles.HexNumber의 공백 허용 오인 방지를 위해 전 문자 16진수 확인)
             if (s[0] == '#')
             {
                 ReadOnlySpan<char> hex = s.AsSpan(1);
-                if (hex.Length == 6 &&
-                    byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
-                    byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
-                    byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
+                if (IsAllHex(hex))
                 {
-                    return new Color(r6 / 255f, g6 / 255f, b6 / 255f, 1f);
-                }
-                if (hex.Length == 8 &&
-                    byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
-                    byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
-                    byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
-                    byte.TryParse(hex.Slice(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
-                {
-                    return new Color(r8 / 255f, g8 / 255f, b8 / 255f, a8 / 255f);
+                    if (hex.Length == 6 &&
+                        byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
+                        byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
+                        byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
+                    {
+                        return new Color(r6 / 255f, g6 / 255f, b6 / 255f, 1f);
+                    }
+                    if (hex.Length == 8 &&
+                        byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
+                        byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
+                        byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
+                        byte.TryParse(hex.Slice(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
+                    {
+                        return new Color(r8 / 255f, g8 / 255f, b8 / 255f, a8 / 255f);
+                    }
                 }
             }
 

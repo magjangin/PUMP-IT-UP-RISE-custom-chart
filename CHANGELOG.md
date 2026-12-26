@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.2] - 2026-12-26
+
+### 수정
+- **UTF-32 LE/BE BOM 디코딩 순서·절단 경계 수정 (`Util.Text.cs`):** `DecodeSmart`에서 UTF-32 LE BOM(`FF FE 00 00`)과 UTF-32 BE BOM(`00 00 FE FF`)을 UTF-16 BOM 검사보다 먼저 판별하도록 수정해, UTF-32 LE 파일이 UTF-16 LE로 오인돼 깨지던 문제를 해결했습니다. `ReadFirstLinesSmart`도 잘림 시 UTF-32 파일은 4바이트 배수 경계로 정렬합니다(`Utf32BeNoBom` 캐시).
+- **BMS 채널 `03`(16진 BPM) 공백 혼입 토큰 차단 (`ChartModel.BmsHelpers.cs`):** `NumberStyles.HexNumber`가 선행/후행 공백을 허용해 `"F 00"` 같은 손상 토큰이 `15` BPM 변속으로 오인되던 문제를 엄격한 2자리 16진수 파서(`TryParseHexByteStrict`)로 수정했습니다.
+- **설정 색상 `#RRGGBB[AA]` 공백 혼입 오인 차단 (`SaveCustomConfig.cs`):** `IsAllHex` 선검사로 `"#1 2345"` 같은 오타가 오류 경고 없이 파싱되지 않고 `Invalid` 경고와 직전 값 유지로 처리되게 했습니다.
+- **Steam ACF `buildid` 정규식 타임아웃 명시 (`SafePatcher.cs`):** `Regex.Match`에 `TimeSpan.FromSeconds(1)` 타임아웃을 추가했습니다.
+
+### 문서
+- `AGENTS.md`·`README.md`·다국어 README(`en`/`ja`/`zh-CN`)·`docs/handover/verification-history.md`를 `v0.8.2`로 동기화했습니다.
+
+### 검증
+- 10회차 직교 관점 심층 풀코스 감사 완료(Do-Not-Touch: `HudMotion.cs`, `Util.ToFileUri`, 판정·싱크·`BlockTempo`/`TimingBpm`, 오프라인 보존/`UnlockAllDlc=0` 로직 무변경).
+- `dotnet test tests\PIURiseCustom.Tests -c Release` 104/104 통과(신규 회귀 테스트 4건: UTF-32 LE/BE BOM, UTF-32 헤더 4바이트 정렬, BMS 채널 `03` 공백 혼입 거부), `PIURiseCustom`(1.6.0·1.7.0 인터롭 양쪽)·`PIURiseSkeleton` Release `-warnaserror` 경고 0 / 오류 0(`Deploy=false`). 실기 점검은 이번 회차에서 미실시.
+
 ## [0.8.1] - 2026-12-26
 
 ### 수정

@@ -16,6 +16,7 @@ namespace PIURiseCustom
         // UTF-8(BOM 유무) → 실패 시 CP949(EUC-KR) → Shift-JIS → Latin1 순으로 시도.
         // 한국어 info.txt·BMS 헤더가 EUC-KR로 저장돼도 제목/아티스트가 깨지지 않게 한다.
         internal static readonly UTF8Encoding Utf8NoBom = new(false, false);
+        private static readonly UTF32Encoding Utf32BeNoBom = new(bigEndian: true, byteOrderMark: false);
         private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
         // 차트는 스레드 풀(CustomChartParsers.Prefetch)에서도 디코딩한다. 예전 "bool 플래그 → 등록" 방식은 한 스레드가 플래그만 세우고
         // 등록하기 전에 다른 스레드가 CP949를 찾으면 실패해 Latin1로 떨어져(제목·키음 이름 깨짐) 경쟁이 있었다 → 한 번만, 잠금으로 등록(v0.3.14).
@@ -117,12 +118,21 @@ namespace PIURiseCustom
                     read += n;
                 }
 
-                // 파일 끝이 아닌 중간에서 잘렸다면 UTF-16은 짝수 바이트 경계로, 그 외는 마지막 개행(없으면 UTF-8 경계)까지만 취해 문자 절단을 막는다
+                // 파일 끝이 아닌 중간에서 잘렸다면 UTF-32는 4바이트, UTF-16은 2바이트 배수 경계로,
+                // 그 외는 마지막 개행(없으면 UTF-8 경계)까지만 취해 문자 절단을 막는다
                 int sliceLen = read;
                 if (fs.Length > read && read > 0)
                 {
-                    bool isUtf16 = read >= 2 && ((buf[0] == 0xFF && buf[1] == 0xFE) || (buf[0] == 0xFE && buf[1] == 0xFF));
-                    if (isUtf16)
+                    bool isUtf32 = read >= 4 &&
+                        ((buf[0] == 0xFF && buf[1] == 0xFE && buf[2] == 0x00 && buf[3] == 0x00) ||
+                         (buf[0] == 0x00 && buf[1] == 0x00 && buf[2] == 0xFE && buf[3] == 0xFF));
+                    bool isUtf16 = !isUtf32 && read >= 2 &&
+                        ((buf[0] == 0xFF && buf[1] == 0xFE) || (buf[0] == 0xFE && buf[1] == 0xFF));
+                    if (isUtf32)
+                    {
+                        sliceLen = read & ~3;
+                    }
+                    else if (isUtf16)
                     {
                         if ((read & 1) != 0)
                             sliceLen = read - 1;
@@ -178,6 +188,11 @@ namespace PIURiseCustom
                 return string.Empty;
             if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
                 return Encoding.UTF8.GetString(bytes.Slice(3));
+            // UTF-32 LE BOM(FF FE 00 00)은 UTF-16 LE BOM(FF FE)과 앞 2바이트가 같으므로 반드시 먼저 검사한다
+            if (bytes.Length >= 4 && bytes[0] == 0xFF && bytes[1] == 0xFE && bytes[2] == 0x00 && bytes[3] == 0x00)
+                return Encoding.UTF32.GetString(bytes.Slice(4));
+            if (bytes.Length >= 4 && bytes[0] == 0x00 && bytes[1] == 0x00 && bytes[2] == 0xFE && bytes[3] == 0xFF)
+                return Utf32BeNoBom.GetString(bytes.Slice(4));
             if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
                 return Encoding.Unicode.GetString(bytes.Slice(2));
             if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)

@@ -465,5 +465,19 @@ namespace PIURiseCustom.Tests
             Assert.All(lowBpmSegChart.Blocks, b => Assert.True(float.IsFinite(b.DelayMs)));
             Assert.Contains(lowBpmSegChart.Blocks, b => b.DelayMs > 999000f && b.DelayMs <= 999999f);
         }
+
+        [Fact]
+        public void HexBpmChannel_RejectsWhitespaceInsideToken()
+        {
+            // "F "는 NumberStyles.HexNumber가 trailing whitespace를 허용해 15 BPM으로 오인될 수 있다 → 엄격한 2자리 16진수만 허용해야 함
+            var bad = ParseBms("#BPM 120\n#00011:01\n#00103:F 00\n#00211:01\n");
+            Assert.Single(bad.Blocks);
+            Assert.Equal(120f, bad.Blocks[0].Bpm);
+
+            // 정상 2자리 16진수 0x96 (=150)은 기존대로 변속으로 반영된다
+            var good = ParseBms("#BPM 120\n#00011:01\n#00103:9600\n#00211:01\n");
+            Assert.Equal(2, good.Blocks.Count);
+            Assert.Equal(150f, good.Blocks[1].Bpm);
+        }
     }
 }

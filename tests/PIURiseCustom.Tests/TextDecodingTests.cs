@@ -104,5 +104,39 @@ namespace PIURiseCustom.Tests
             using var f = TempFile.WithBytes(".bin", Array.Empty<byte>());
             Assert.Empty(Util.ReadAllBytesShared(f.Path));
         }
+
+        [Fact]
+        public void Utf32LeWithBom()
+        {
+            byte[] body = Encoding.UTF32.GetBytes("제목");
+            byte[] bytes = new byte[body.Length + 4];
+            bytes[0] = 0xFF; bytes[1] = 0xFE; bytes[2] = 0x00; bytes[3] = 0x00;
+            Array.Copy(body, 0, bytes, 4, body.Length);
+            Assert.Equal("제목", Util.DecodeSmart(bytes));
+        }
+
+        [Fact]
+        public void Utf32BeWithBom()
+        {
+            var utf32Be = new UTF32Encoding(bigEndian: true, byteOrderMark: false);
+            byte[] body = utf32Be.GetBytes("曲名");
+            byte[] bytes = new byte[body.Length + 4];
+            bytes[0] = 0x00; bytes[1] = 0x00; bytes[2] = 0xFE; bytes[3] = 0xFF;
+            Array.Copy(body, 0, bytes, 4, body.Length);
+            Assert.Equal("曲名", Util.DecodeSmart(bytes));
+        }
+
+        [Fact]
+        public void ReadFirstLinesSmart_AlignsUtf32LeToFourByteBoundary()
+        {
+            // BOM(4) + "가나다"(12) = 16바이트. maxBytes=14로 중간에 잘라도 12바이트(BOM + "가나")로 정렬해 깨지지 않는다.
+            byte[] body = Encoding.UTF32.GetBytes("가나다");
+            byte[] bytes = new byte[body.Length + 4];
+            bytes[0] = 0xFF; bytes[1] = 0xFE; bytes[2] = 0x00; bytes[3] = 0x00;
+            Array.Copy(body, 0, bytes, 4, body.Length);
+            using var f = TempFile.WithBytes(".txt", bytes);
+            string[] lines = Util.ReadFirstLinesSmart(f.Path, maxLines: 10, maxBytes: 14);
+            Assert.Equal(new[] { "가나" }, lines);
+        }
     }
 }
