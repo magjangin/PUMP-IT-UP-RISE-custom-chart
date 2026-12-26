@@ -106,6 +106,8 @@ namespace PIURiseCustom
         {
             if (key.Length != 2 && key.Length != 3)
                 return false;
+            if (IsZeroToken(key.AsSpan()))
+                return false;
             for (int i = 0; i < key.Length; i++)
             {
                 char c = key[i];

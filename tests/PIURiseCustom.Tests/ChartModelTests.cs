@@ -406,6 +406,16 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void ZeroSlotKeys_DoNotSwitchTokenLengthToThree()
+        {
+            // 예약 빈 슬롯(#WAV000/#BPM000/#STOP000)은 3자리 토큰 길이 전환을 유발하면 안 된다
+            var chart = ParseBms("#BPM 120\n#WAV000 dummy.wav\n#BPM000 240\n#STOP000 192\n#BPM01 180\n#STOP01 96\n#00011:010001\n#00108:000001\n#00209:000001\n#00311:01\n");
+            Assert.Equal(3, chart.Blocks.Count);
+            Assert.Equal(180f, chart.Blocks[1].Bpm);
+            Assert.True(chart.Blocks[2].DelayMs > 0f);
+        }
+
+        [Fact]
         public void BpmAbove999_KeepsExactTimes_AndBlockLimits()
         {
             // 블록 BPM은 999까지라, 넘는 만큼 분할을 늘려 행 길이를 그대로 둔다. 999로 깎기만 하면 뒤의 노트가 전부 늦어졌다

@@ -45,6 +45,7 @@ namespace PIURiseCustom
         private static float _glowShown; // 마지막에 칠한 진하기 (0 = 꺼짐)
         private static float _trendLastAlong = float.NaN;
         private static float _trendLastAlpha;
+        private static float _trendLastTightness = -1f;
         private static float _perfectWindowMs = 41.6f;
         private static float _greatWindowMs = 83.3f;
         private static float _goodWindowMs = 125f;
@@ -117,15 +118,16 @@ namespace PIURiseCustom
             for (int i = 0; i < MaxTicks; i++) _ticks[i] = default;
             _trendMark = null;
             _trendEdge = null;
-            _trend = default;
-            _glow = default;
+            _trend.Reset();
+            _glow.Reset();
             _glowImage = null;
             _glowShown = 0f;
             _trendLastAlong = float.NaN;
             _trendLastAlpha = 0f;
+            _trendLastTightness = -1f;
             for (int i = 0; i < _kvBoxes.Length; i++) _kvBoxes[i] = null;
             for (int i = 0; i < _kvLastState.Length; i++) _kvLastState[i] = -1;
-            Array.Clear(_kvGlow, 0, _kvGlow.Length);
+            for (int i = 0; i < _kvGlow.Length; i++) _kvGlow[i].Reset();
             _cachedKeyGimPtr = IntPtr.Zero;
             _cachedKeyTablesValid = false;
             _cachedKeyTables = default;
@@ -239,11 +241,13 @@ namespace PIURiseCustom
             }
             if (_trendLastAlpha <= 0f)
                 _trendEdge.gameObject.SetActive(true);
-            if (alpha != _trendLastAlpha)
+            float tight = _trend.Tightness;
+            if (alpha != _trendLastAlpha || MathF.Abs(tight - _trendLastTightness) > 0.02f)
             {
                 _trendLastAlpha = alpha;
-                _trendMark.color = new Color(1f, 1f, 1f, alpha * 0.9f);
-                _trendEdge.color = new Color(0f, 0f, 0f, alpha * 0.6f);
+                _trendLastTightness = tight;
+                _trendMark.color = new Color(1f, 1f, 1f, alpha * (0.6f + 0.35f * tight));
+                _trendEdge.color = new Color(0f, 0f, 0f, alpha * (0.45f + 0.25f * tight));
             }
         }
 

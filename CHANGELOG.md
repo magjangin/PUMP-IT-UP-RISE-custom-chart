@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0] - 2026-12-26
+
+### 추가 · 개선
+- **키뷰어 탭 강조 마이크로 인터랙션 (`mod/PIURiseCustom/HudMotion.cs`):** 키를 누른 첫 순간 `TapSteps`(10) 흰빛 강조로 더 선명하게 뜨고 `TapSeconds`(0.05초) 동안 홀드 단계(`KeySteps`=8)로 부드럽게 가라앉습니다. `StepWhileHeld`/`KeyMix` 확장은 5개 리듬게임 모드 공통 규격(네임스페이스 제외 해시 일치)입니다.
+- **최근 판정 평균 마커 밀집도 연동 (`mod/PIURiseCustom/HudMotion.cs`, `mod/PIURiseCustom/InGameOverlayUI.cs`):** `OffsetTrend.Tightness`(최근 오차 흔들림 기반 0..1)를 평균 마커(`_trendMark`/`_trendEdge`)의 선명도/불투명도에 은은하게 반영하고 `_trendLastTightness` 캐시로 불필요한 IL2CPP 색 세터 호출을 줄입니다. 판정 틱 위치와 판정 자체는 건드리지 않습니다.
+- **스테이지 정리 초기화 (`mod/PIURiseCustom/InGameOverlayUI.cs`):** `OffsetTrend.Reset()`, `SteadyGlow.Reset()`, `KeyGlow.Reset()`을 추가하고 `DestroyCanvas()`에서 명시적으로 비웁니다.
+
+### 수정
+- **BMS 예약 슬롯 키 차단 (`mod/PIURiseCustom/ChartModel.BmsHelpers.cs`):** `IsValidBmsSlotKey`가 `00`/`000` 빈 슬롯 키를 거부하도록 보강해 `#WAV000`/`#BPM000`/`#STOP000`가 3자리 토큰 길이 전환을 유발하지 않게 수정했습니다.
+
+### 검증
+- `dotnet test tests\PIURiseCustom.Tests` 99/99 통과(신규 테스트 3건 추가: `StepWhileHeld`, `OffsetTrend.Tightness`/`Reset`, `ZeroSlotKeys`).
+- `PIURiseCustom`·`PIURiseSkeleton` Release `-warnaserror` 빌드 경고 0 / 오류 0.
+- 인게임 실기 실행은 이번 패치에서 수행하지 않았습니다(판정·싱크 공식 및 보호 구역 미변경).
+
 ## [0.7.0] - 2026-12-25
 
 ### 추가

@@ -36,22 +36,34 @@ namespace PIURiseCustom.Tests
                 Assert.True(full < 1f);
         }
 
-        /// <summary>누른 프레임에 바로 최대 밝기, 뗀 프레임에 바로 어두워지고 ReleaseSeconds 안에 0. 다시 누르면 즉시 최대.</summary>
+        /// <summary>누른 프레임에 바로 탭 강조 단계, TapSeconds 후 홀드 단계, 뗀 프레임에 바로 어두워지고 ReleaseSeconds 안에 0. 다시 누르면 즉시 탭 강조.</summary>
         [Fact]
         public void KeyGlow_PressIsInstant_ReleaseDropsAtOnceThenFades()
         {
             var glow = new KeyGlow();
             Assert.Equal(0, glow.Step(false, 10d));
-            Assert.Equal(HudMotion.KeySteps, glow.Step(true, 10.01d));
+            Assert.Equal(HudMotion.TapSteps, glow.Step(true, 10.01d));
+            Assert.Equal(HudMotion.KeySteps, glow.Step(true, 10.01d + HudMotion.TapSeconds));
             Assert.Equal(HudMotion.KeySteps, glow.Step(true, 12d));
             Assert.Equal(HudMotion.ReleaseStep, glow.Step(false, 12.01d));
             Assert.True(HudMotion.ReleaseStep < HudMotion.KeySteps);
             int middle = glow.Step(false, 12.01d + HudMotion.ReleaseSeconds / 2);
             Assert.InRange(middle, 1, HudMotion.ReleaseStep - 1);
-            Assert.Equal(HudMotion.KeySteps, glow.Step(true, 12.08d));
+            Assert.Equal(HudMotion.TapSteps, glow.Step(true, 12.08d));
             Assert.Equal(HudMotion.ReleaseStep, glow.Step(false, 12.09d));
             Assert.Equal(0, glow.Step(false, 12.09d + HudMotion.ReleaseSeconds));
             Assert.Equal(0, glow.Step(false, 12.10d));
+        }
+
+        [Fact]
+        public void StepWhileHeld_DecaysFromTapStepsToKeyStepsAndHandlesInvalidAge()
+        {
+            Assert.Equal(HudMotion.TapSteps, HudMotion.StepWhileHeld(0d));
+            Assert.InRange(HudMotion.StepWhileHeld(HudMotion.TapSeconds / 2d), HudMotion.KeySteps, HudMotion.TapSteps);
+            Assert.Equal(HudMotion.KeySteps, HudMotion.StepWhileHeld(HudMotion.TapSeconds));
+            Assert.Equal(HudMotion.KeySteps, HudMotion.StepWhileHeld(1d));
+            Assert.Equal(HudMotion.KeySteps, HudMotion.StepWhileHeld(-0.01d));
+            Assert.Equal(HudMotion.KeySteps, HudMotion.StepWhileHeld(double.NaN));
         }
 
         /// <summary>한 번 뗄 때 색을 다시 칠하는 횟수는 단계 수를 넘지 않는다(IL2CPP 호출 상한).</summary>
@@ -60,10 +72,11 @@ namespace PIURiseCustom.Tests
         {
             var glow = new KeyGlow();
             glow.Step(true, 0d);
+            glow.Step(true, HudMotion.TapSeconds);
             int last = HudMotion.KeySteps, repaints = 0;
             for (int i = 1; i <= 1000; i++)
             {
-                int step = glow.Step(false, i / 1000d);
+                int step = glow.Step(false, HudMotion.TapSeconds + i / 1000d);
                 Assert.True(step <= last);
                 if (step != last)
                     repaints++;
@@ -79,6 +92,9 @@ namespace PIURiseCustom.Tests
             Assert.Equal(0.2f, HudMotion.KeyMix(0.2f, 0.9f, 0));
             Assert.Equal(0.9f, HudMotion.KeyMix(0.2f, 0.9f, HudMotion.KeySteps));
             Assert.InRange(HudMotion.KeyMix(0.2f, 0.9f, HudMotion.ReleaseStep), 0.2f, 0.9f);
+            float tapAccent = HudMotion.KeyMix(0.2f, 0.6f, HudMotion.TapSteps);
+            Assert.InRange(tapAccent, 0.6f, 1f);
+            Assert.Equal(tapAccent, HudMotion.KeyMix(0.2f, 0.6f, HudMotion.TapSteps + 5), 5);
         }
 
         /// <summary>평균 표시: 판정이 몇 개 쌓인 뒤 평균 자리에서 나타나고, 지나치지 않고 따라가며, 판정이 끊기면 사라진다.</summary>
@@ -155,6 +171,37 @@ namespace PIURiseCustom.Tests
             Assert.Equal(0f, glow.Step(now + OffsetTrend.HoldSeconds + OffsetTrend.FadeSeconds));
             glow.Add(true, now + 60d);
             Assert.Equal(0f, glow.Step(now + 60d)); // 쉬었다 다시 칠 때 갑자기 켜지지 않는다
+        }
+
+        [Fact]
+        public void OffsetTrend_TightnessReflectsSpread_AndResetClearsAll()
+        {
+            var trend = new OffsetTrend();
+            Assert.Equal(0f, trend.Tightness);
+            for (int i = 0; i < OffsetTrend.MinHits; i++)
+                trend.Add(15f, 10d);
+            Assert.True(trend.Tightness > 0.99f);
+
+            var spread = new OffsetTrend();
+            for (int i = 0; i < 40; i++)
+                spread.Add(i % 2 == 0 ? 40f : -40f, 10d);
+            Assert.InRange(spread.Tightness, 0f, 0.2f);
+
+            spread.Reset();
+            Assert.Equal(0f, spread.Tightness);
+            Assert.Equal(0f, spread.Step(10d, out _));
+
+            var glow = new SteadyGlow();
+            for (int i = 0; i < 30; i++) { glow.Add(true, 10d + i * 0.1d); glow.Step(10d + i * 0.1d); }
+            Assert.True(glow.Step(13d) > 0f);
+            glow.Reset();
+            Assert.Equal(0f, glow.Step(13d));
+
+            var key = new KeyGlow();
+            key.Step(true, 10d);
+            key.Reset();
+            Assert.Equal(0, key.Step(false, 10.01d));
+            Assert.Equal(HudMotion.TapSteps, key.Step(true, 10.02d));
         }
     }
 }
