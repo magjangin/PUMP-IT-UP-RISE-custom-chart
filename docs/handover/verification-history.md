@@ -9,6 +9,7 @@
 ## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.1`)
 
 - **v0.8.1 (2026-12-26, 10회차 직교 관점 심층 풀코스)**: 저BPM 극단 `#STOP` `+Infinity` 오버플로우 클램프(`ClampStopMs` 공용화, 단일/구간별 경로), `PngDecoder` 중복 `PLTE` 거부, `SafePatcher` `buildid` 정규식 `CultureInvariant`, 다국어 README(`en`/`ja`/`zh-CN`)·`AGENTS.md`·`verification-history.md` 버전 동기화. `dotnet test` 100/100, Release `-warnaserror` 경고 0 / 오류 0. Do-Not-Touch(`HudMotion.cs`, `Util.ToFileUri`, 판정·싱크·오프라인 보존) 무변경. **실기 미실시**.
+  - **실기·대조 (2026-12-26)**: 게시한 DLL로 `tools/smoke.ps1`이 Steam판과 `H:\pump it up hwa`(1.6.0) 양쪽에서 `PASS`. 무작위 채보 7,700개를 따로 만든 기준 계산과 비교: 5·7·9연음을 여러 레인에 섞은 극단 채보에서만 최대 3.4ms(박자 분할 Split의 한계), 나머지는 같음. 공식 5키 채보 2,137개 왕복에서 다른 노트 5개(`1834` S22·S25, 홀드 끝과 다음 노트가 같은 칸이라 뷰어가 1/768칸 옮긴 것). **미확인**: 직접 친 판정.
 - **v0.8.0 (2026-12-26)**: 게시한 DLL을 Steam판과 `H:\pump it up hwa` 두 곳에 넣었다. Steam판(`27638235`)에서 `tools/smoke.ps1` `PASS`(노트 343개, 두 번 연속 재생, 놓침 0). **미확인**: 1.6.0 사본에서의 점검, 직접 친 판정.
 - **v0.7.0 (2026-12-25)**: 정확한 판정이 이어질 때 기준선 뒤에 깔리는 빛(`SteadyGlow`, 다섯 모드 공용). `dotnet test` 96/96.
   - **실기**: `tools/smoke.ps1`이 Steam판과 `H:\pump it up hwa`(1.6.0) 양쪽에서 PASS(훅 66개). 콤보 19에서 기준선 위아래 약 10px이 85/199/179 → 100/216/209로 밝아짐, 콤보 7·곡 시작은 변화 없음. 처음 Steam판 점검은 `-p:Deploy=true`가 `H:\pump it up hwa`에만 넣는 탓에 v0.6.0을 시험하고 있었음 → 두 설치본을 모두 볼 때는 Steam판에 DLL을 따로 복사하고 `cmp`로 확인할 것.
