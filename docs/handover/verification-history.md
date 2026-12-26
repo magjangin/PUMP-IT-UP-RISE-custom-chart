@@ -10,6 +10,8 @@
 
 - **v0.8.2 (2026-12-26, 10회차 심층 풀코스)**: UTF-32 LE/BE BOM 우선 판별 및 `ReadFirstLinesSmart` 4바이트 경계 정렬(`Util.Text.cs`), BMS 채널 `03` 엄격한 2자리 16진수 파싱으로 공백 혼입 오인 차단(`ChartModel.BmsHelpers.cs`), `SaveCustomConfig.ParseColor` `#RRGGBB[AA]` `IsAllHex` 선검사, `SafePatcher` `buildid` 정규식 타임아웃(1초) 명시, 전 문서 `v0.8.2` 동기화. `dotnet test` 104/104(신규 4건), 1.6.0·1.7.0 양쪽 인터롭 Release `-warnaserror` 경고 0 / 오류 0. Do-Not-Touch(`HudMotion.cs`, `Util.ToFileUri`, 판정·싱크·오프라인 보존) 무변경. **실기 미실시**.
 
+  - **실기 (2026-12-26)**: 게시한 v0.8.2 DLL로 `tools/smoke.ps1`이 Steam판과 `H:\pump it up hwa`(1.6.0) 양쪽에서 `PASS`(노트 343개, 두 번 연속 재생).
+
 - **v0.8.1 (2026-12-26, 10회차 직교 관점 심층 풀코스)**: 저BPM 극단 `#STOP` `+Infinity` 오버플로우 클램프(`ClampStopMs` 공용화, 단일/구간별 경로), `PngDecoder` 중복 `PLTE` 거부, `SafePatcher` `buildid` 정규식 `CultureInvariant`, 다국어 README(`en`/`ja`/`zh-CN`)·`AGENTS.md`·`verification-history.md` 버전 동기화. `dotnet test` 100/100, Release `-warnaserror` 경고 0 / 오류 0. Do-Not-Touch(`HudMotion.cs`, `Util.ToFileUri`, 판정·싱크·오프라인 보존) 무변경. **실기 미실시**.
   - **실기·대조 (2026-12-26)**: 게시한 DLL로 `tools/smoke.ps1`이 Steam판과 `H:\pump it up hwa`(1.6.0) 양쪽에서 `PASS`. 무작위 채보 7,700개를 따로 만든 기준 계산과 비교: 5·7·9연음을 여러 레인에 섞은 극단 채보에서만 최대 3.4ms(박자 분할 Split의 한계), 나머지는 같음. 공식 5키 채보 2,137개 왕복에서 다른 노트 5개(`1834` S22·S25, 홀드 끝과 다음 노트가 같은 칸이라 뷰어가 1/768칸 옮긴 것). **미확인**: 직접 친 판정.
 - **v0.8.0 (2026-12-26)**: 게시한 DLL을 Steam판과 `H:\pump it up hwa` 두 곳에 넣었다. Steam판(`27638235`)에서 `tools/smoke.ps1` `PASS`(노트 343개, 두 번 연속 재생, 놓침 0). **미확인**: 1.6.0 사본에서의 점검, 직접 친 판정.
