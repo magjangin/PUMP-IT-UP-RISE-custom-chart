@@ -31,7 +31,7 @@ namespace PIURiseCustom
                 BgaPath = bgaPath,
                 JacketPath = jacketPath,
                 LoadingThumbnailPath = loadingThumbPath,
-                Title = folderName,
+                Title = TextNormalizer.Compose(folderName), // 맥에서 압축한 폴더는 한글 이름이 자모로 풀려 있다
                 Artist = "화영왕",
                 BpmText = "120",
                 SingleLevel = 10,

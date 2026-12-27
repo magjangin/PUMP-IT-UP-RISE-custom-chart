@@ -465,7 +465,7 @@ SmokeTest=0
         private static int ParseInt(string key, string raw, int fallback)
         {
             if (string.IsNullOrWhiteSpace(raw)) return fallback;
-            return int.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int val)
+            return int.TryParse(TextNormalizer.ToHalfWidth(raw).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int val)
                 ? val
                 : Invalid(key, raw, fallback);
         }
@@ -473,7 +473,7 @@ SmokeTest=0
         private static float ParseFloat(string key, string raw, float fallback)
         {
             if (string.IsNullOrWhiteSpace(raw)) return fallback;
-            return float.TryParse(raw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float val) && float.IsFinite(val)
+            return float.TryParse(TextNormalizer.ToNumberText(raw), NumberStyles.Float, CultureInfo.InvariantCulture, out float val) && float.IsFinite(val)
                 ? val
                 : Invalid(key, raw, fallback);
         }

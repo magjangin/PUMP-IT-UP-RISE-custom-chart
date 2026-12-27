@@ -13,6 +13,10 @@ namespace PIURiseCustom
     /// </summary>
     internal static partial class Util
     {
+        /// <summary>macOS가 USB·네트워크 폴더에 복사할 때 파일마다 만드는 부속 파일(<c>._이름</c>)인가. 확장자는 진짜와 같지만 내용은 곡 파일이 아니다.</summary>
+        internal static bool IsMacSidecarFile(string path) =>
+            Path.GetFileName(path.AsSpan()).StartsWith("._", StringComparison.Ordinal);
+
         // ===== 텍스트 인코딩 자동 판별 =====
         // UTF-8(BOM 유무) → 실패 시 CP949(EUC-KR)와 Shift-JIS 중 자연스러운 쪽 → Latin1 순으로 시도.
         // 한국어 info.txt·BMS 헤더가 EUC-KR로 저장돼도 제목/아티스트가 깨지지 않게 한다.
@@ -183,7 +187,10 @@ namespace PIURiseCustom
         public static string DecodeSmart(byte[] bytes) =>
             bytes == null || bytes.Length == 0 ? string.Empty : DecodeSmart(bytes.AsSpan());
 
-        public static string DecodeSmart(ReadOnlySpan<byte> bytes)
+        /// <summary>인코딩을 알아내 읽고, 맥에서 만든 파일의 풀어 쓴 한글(자모 분리)을 합친다.</summary>
+        public static string DecodeSmart(ReadOnlySpan<byte> bytes) => TextNormalizer.Compose(DecodeRaw(bytes));
+
+        private static string DecodeRaw(ReadOnlySpan<byte> bytes)
         {
             if (bytes.IsEmpty)
                 return string.Empty;
@@ -287,7 +294,7 @@ namespace PIURiseCustom
         /// <summary>config.txt의 켜기/끄기 값. 모르는 낱말이면 false.</summary>
         internal static bool TryParseSwitch(string value, out bool on)
         {
-            string word = (value ?? string.Empty).Trim();
+            string word = TextNormalizer.ToHalfWidth(value ?? string.Empty).Trim();
             on = OnWords.Contains(word);
             return on || OffWords.Contains(word);
         }

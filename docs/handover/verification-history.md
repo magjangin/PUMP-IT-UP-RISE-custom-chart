@@ -1,13 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-27 (`v0.8.4`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-27 (`v0.8.5`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.4`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.5`)
 
+- **v0.8.5 (2026-12-27)**: 맥에서 옮긴 곡 폴더(`._*` 부속 파일, 풀어 쓴 한글)와 전각 설정값을 읽음. 게임 안의 .NET은 Invariant라 `string.Normalize`가 원문을 그대로 돌려준다 — `TextNormalizer`를 쓰고, 시험도 같은 모드로 돈다. 게시 전 `tools\smoke.ps1` PASS(Steam판).
 - **v0.8.4 (2026-12-27)**: `v0.8.3`이 게임 안에서 설정을 전혀 못 읽던 것을 고침(정적 필드 초기화 순서). 단위 시험·빌드·분석기는 모두 통과했고 `tools\smoke.ps1`만 잡았다. **설정 코드를 고쳤으면 게시 전에 반드시 `tools\smoke.ps1`을 돌릴 것.**
 - **v0.8.3 (2026-12-27)**: 같은 `info.txt`·`config.txt`·BMS를 커스텀 모드 일곱 곳의 해석기에 읽혀 대조. Shift-JIS를 CP949로 잘못 읽던 것, 난이도 `9+` 버림, 켜기/끄기 낱말 차이를 고침. 깨뜨린 채보 2,300회에서 예외 0.
 - **v0.8.2 (2026-12-26, 10회차 심층 풀코스)**: UTF-32 LE/BE BOM 우선 판별 및 `ReadFirstLinesSmart` 4바이트 경계 정렬(`Util.Text.cs`), BMS 채널 `03` 엄격한 2자리 16진수 파싱으로 공백 혼입 오인 차단(`ChartModel.BmsHelpers.cs`), `SaveCustomConfig.ParseColor` `#RRGGBB[AA]` `IsAllHex` 선검사, `SafePatcher` `buildid` 정규식 타임아웃(1초) 명시, 전 문서 `v0.8.2` 동기화. `dotnet test` 104/104(신규 4건), 1.6.0·1.7.0 양쪽 인터롭 Release `-warnaserror` 경고 0 / 오류 0. Do-Not-Touch(`HudMotion.cs`, `Util.ToFileUri`, 판정·싱크·오프라인 보존) 무변경. **실기 미실시**.

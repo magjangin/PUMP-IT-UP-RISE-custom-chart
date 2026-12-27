@@ -265,7 +265,8 @@ namespace PIURiseCustom
                 return Array.Empty<string>();
             try
             {
-                var files = Directory.GetFiles(dir);
+                // macOS가 USB·네트워크 폴더에 남기는 부속 파일(._이름)은 확장자가 진짜와 같고 이름순 맨 앞이라, 차트·자켓·음원으로 먼저 골라졌다.
+                var files = Array.FindAll(Directory.GetFiles(dir), f => !Util.IsMacSidecarFile(f));
                 Array.Sort(files, StringComparer.OrdinalIgnoreCase);
                 return files;
             }

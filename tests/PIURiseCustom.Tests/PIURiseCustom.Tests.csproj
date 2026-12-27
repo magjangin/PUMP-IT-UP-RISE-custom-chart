@@ -12,11 +12,14 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- 게임 안의 .NET(MelonLoader.runtimeconfig.json)과 같은 모드. 보통 모드에서는 게임 안에서만 안 되는 string.Normalize·문화권 코드가 통과한다. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <RootNamespace>PIURiseCustom.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="..\..\mod\PIURiseCustom\Util.Text.cs" Link="Linked\Util.Text.cs" />
+    <Compile Include="..\..\mod\PIURiseCustom\TextNormalizer.cs" Link="Linked\TextNormalizer.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\HudMotion.cs" Link="Linked\HudMotion.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.cs" Link="Linked\ChartModel.cs" />
     <Compile Include="..\..\mod\PIURiseCustom\ChartModel.Bms.cs" Link="Linked\ChartModel.Bms.cs" />
