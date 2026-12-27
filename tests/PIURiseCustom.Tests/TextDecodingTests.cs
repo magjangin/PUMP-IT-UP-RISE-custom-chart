@@ -51,6 +51,68 @@ namespace PIURiseCustom.Tests
             Assert.Equal(text, Util.DecodeSmart(bytes));
         }
 
+        // 전에는 CP949로 "되기만 하면" 골라 Shift-JIS "あ"가 "궇"이 됐다.
+        [Theory]
+        [InlineData(932, "あ")]
+        [InlineData(932, "どりーむもーど")]
+        [InlineData(932, "#TITLE 桜の季節")]
+        [InlineData(949, "봄날")]
+        [InlineData(949, "ㅋㅋㅋ 노래")]
+        [InlineData(949, "제목 : 하얀 그리움")]
+        public void LegacyText_PicksTheLanguageThatLooksNatural(int codePage, string text)
+            => Assert.Equal(text, Util.DecodeSmart(Encoding.GetEncoding(codePage).GetBytes(text)));
+
+        [Theory]
+        [InlineData("9", 9)]
+        [InlineData("9+", 9)]
+        [InlineData("Lv.12", 12)]
+        [InlineData("１２", 12)]
+        [InlineData("99999999999", 9999)]
+        [InlineData("-5", 0)]
+        [InlineData("-", 0)]
+        [InlineData("0", 0)]
+        [InlineData("", 0)]
+        [InlineData(null, 0)]
+        public void TryReadLevel_ReadsTheFirstNumber(string token, int expected)
+        {
+            Assert.Equal(expected > 0, Util.TryReadLevel(token, out int level));
+            Assert.Equal(expected, level);
+        }
+
+        [Theory]
+        [InlineData("켬", true)]
+        [InlineData("사용", true)]
+        [InlineData("활성", true)]
+        [InlineData("예", true)]
+        [InlineData("开", true)]
+        [InlineData("启用", true)]
+        [InlineData("有効", true)]
+        [InlineData("t", true)]
+        [InlineData("끔", false)]
+        [InlineData("사용안함", false)]
+        [InlineData("사용 안 함", false)]
+        [InlineData("미사용", false)]
+        [InlineData("아니오", false)]
+        [InlineData("关", false)]
+        [InlineData("禁用", false)]
+        [InlineData("無効", false)]
+        [InlineData("f", false)]
+        [InlineData("ON", true)]
+        [InlineData(" 켜기 ", true)]
+        [InlineData("끄기", false)]
+        public void TryParseSwitch_AcceptsWordsTheOtherModsAccept(string raw, bool expected)
+        {
+            Assert.True(Util.TryParseSwitch(raw, out bool on));
+            Assert.Equal(expected, on);
+        }
+
+        [Theory]
+        [InlineData("2")]
+        [InlineData("켜 기")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void TryParseSwitch_RejectsUnknownWords(string raw) => Assert.False(Util.TryParseSwitch(raw, out _));
+
         [Fact]
         public void EmptyInput_IsEmptyString()
         {

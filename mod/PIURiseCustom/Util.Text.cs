@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Buffers;
 using System.IO;
 using System.Text;
@@ -13,7 +14,7 @@ namespace PIURiseCustom
     internal static partial class Util
     {
         // ===== 텍스트 인코딩 자동 판별 =====
-        // UTF-8(BOM 유무) → 실패 시 CP949(EUC-KR) → Shift-JIS → Latin1 순으로 시도.
+        // UTF-8(BOM 유무) → 실패 시 CP949(EUC-KR)와 Shift-JIS 중 자연스러운 쪽 → Latin1 순으로 시도.
         // 한국어 info.txt·BMS 헤더가 EUC-KR로 저장돼도 제목/아티스트가 깨지지 않게 한다.
         internal static readonly UTF8Encoding Utf8NoBom = new(false, false);
         private static readonly UTF32Encoding Utf32BeNoBom = new(bigEndian: true, byteOrderMark: false);
@@ -200,8 +201,11 @@ namespace PIURiseCustom
 
             if (TryDecodeUtf8Strict(bytes, out string utf8)) return utf8;
 
-            if (TryDecodeCodePage(bytes, _cp949, out string s949)) return s949;
-            if (TryDecodeCodePage(bytes, _cp932, out string s932)) return s932;
+            // CP949와 Shift-JIS는 서로의 바이트를 오류 없이 엉뚱한 글자로 읽는 일이 흔하다. 예전에는 되는 쪽을 순서대로 골라
+            // Shift-JIS 제목 "あ"가 "궇"이 됐다. 그 언어에 거의 안 나오는 글자의 비율이 낮은 쪽을 먼저 본다(같으면 예전처럼 CP949).
+            bool japaneseFirst = OddRatioAsShiftJis(bytes) < OddRatioAsCp949(bytes);
+            if (TryDecodeCodePage(bytes, japaneseFirst ? _cp932 : _cp949, out string first)) return first;
+            if (TryDecodeCodePage(bytes, japaneseFirst ? _cp949 : _cp932, out string second)) return second;
 
             return Encoding.Latin1.GetString(bytes);
         }
@@ -235,6 +239,72 @@ namespace PIURiseCustom
             }
             result = null;
             return false;
+        }
+
+        /// <summary>커스텀 모드들이 같은 뜻으로 읽는 낱말. 한 모드의 config.txt에서 되던 낱말이 다른 모드에서 "알 수 없는 값"이 되지 않게 목록을 맞춘다.</summary>
+        private static readonly HashSet<string> OnWords = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "1", "true", "t", "on", "yes", "y", "enable", "enabled", "켜기", "켜짐", "켬", "사용", "활성", "활성화", "참", "트루", "예", "是", "开", "开启", "启用", "对", "オン", "有効"
+        };
+
+        private static readonly HashSet<string> OffWords = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "0", "false", "f", "off", "no", "n", "disable", "disabled", "끄기", "꺼짐", "끔", "미사용", "사용안함", "사용 안함", "사용 안 함", "비활성", "비활성화", "거짓", "폴스", "아니오", "아니요", "否", "关", "关闭", "禁用", "错", "オフ", "無効"
+        };
+
+        /// <summary>config.txt의 켜기/끄기 값. 모르는 낱말이면 false.</summary>
+        internal static bool TryParseSwitch(string value, out bool on)
+        {
+            string word = (value ?? string.Empty).Trim();
+            on = OnWords.Contains(word);
+            return on || OffWords.Contains(word);
+        }
+
+        /// <summary>
+        /// 난이도 조각의 첫 숫자. "Lv.9"·"9+"·전각 "９"도 읽는다. 전에는 숫자만 있는 조각이 아니면 버려서
+        /// "3, 6, 9+, 12"가 난이도 세 개짜리 곡이 됐다. 숫자가 없거나 0·음수면 false(그 칸은 없는 난이도).
+        /// </summary>
+        internal static bool TryReadLevel(string token, out int level)
+        {
+            level = 0;
+            if (string.IsNullOrEmpty(token)) return false;
+            int i = 0;
+            while (i < token.Length && LevelDigit(token[i]) < 0) i++;
+            if (i == token.Length || (i > 0 && (token[i - 1] is '-' or '－' or '−'))) return false;
+            for (; i < token.Length && LevelDigit(token[i]) is var d && d >= 0; i++)
+                level = Math.Min(level * 10 + d, 9999);
+            return level > 0;
+        }
+
+        private static int LevelDigit(char c)
+            => c is >= '0' and <= '9' ? c - '0' : c is >= '０' and <= '９' ? c - '０' : -1;
+
+        /// <summary>Shift-JIS로 읽을 때 반각 가타카나가 되는 글자의 비율. 한국어 완성형은 한 음절이 반각 가타카나 두 글자로 바뀐다.</summary>
+        internal static double OddRatioAsShiftJis(ReadOnlySpan<byte> bytes)
+        {
+            int total = 0, odd = 0;
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                if (bytes[i] < 0x80) continue;
+                total++;
+                if (bytes[i] >= 0xA1 && bytes[i] <= 0xDF) odd++;
+                else i++; // 2바이트 글자
+            }
+            return total == 0 ? 0.0 : (double)odd / total;
+        }
+
+        /// <summary>CP949로 읽을 때 확장 완성형(똠·뷁·궠…)이 되는 글자의 비율. Shift-JIS 가나·한자는 대부분 여기에 떨어진다.</summary>
+        internal static double OddRatioAsCp949(ReadOnlySpan<byte> bytes)
+        {
+            int total = 0, odd = 0;
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                if (bytes[i] < 0x80) continue;
+                total++;
+                if (bytes[i] < 0xA1 || (i + 1 < bytes.Length && bytes[i + 1] < 0xA1)) odd++;
+                i++; // CP949의 비ASCII는 모두 2바이트
+            }
+            return total == 0 ? 0.0 : (double)odd / total;
         }
 
         private static bool TryDecodeCodePage(ReadOnlySpan<byte> bytes, Lazy<Encoding> lazyEnc, out string result)

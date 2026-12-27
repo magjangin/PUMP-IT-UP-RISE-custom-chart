@@ -304,8 +304,8 @@ namespace PIURiseCustom
             catch { }
         }
 
-        private static readonly char[] InfoSeparators = { ':', '=' };
-        private static readonly char[] LevelSeparators = { ',', '/', '|', ' ', '\t' };
+        private static readonly char[] InfoSeparators = { ':', '=', '：', '＝' }; // 중국어·일본어 입력기의 전각 기호 포함
+        private static readonly char[] LevelSeparators = { ',', '/', '|', ' ', '\t', '，', '、', '／', '　' };
 
         // 헤더 줄에서 제목·아티스트·BPM·레벨을 읽는다. #TITLE을 봤으면 true.
         private static bool ScanHeaderLines(string[] lines, string ext, CustomPack pack)
@@ -389,10 +389,13 @@ namespace PIURiseCustom
                         case "title":
                         case "name":
                         case "곡 제목":
+                        case "곡제목":
                         case "제목":
                         case "曲名":
                         case "歌名":
                         case "标题":
+                        case "標題":
+                        case "タイトル":
                             pack.Title = val;
                             break;
                         case "artist":
@@ -402,6 +405,8 @@ namespace PIURiseCustom
                         case "艺术家":
                         case "作曲":
                         case "曲师":
+                        case "曲師":
+                        case "アーティスト":
                             pack.Artist = val;
                             break;
                         case "bpm":
@@ -454,7 +459,7 @@ namespace PIURiseCustom
             string[] tokens = raw.Split(LevelSeparators, StringSplitOptions.RemoveEmptyEntries);
             foreach (string tok in tokens)
             {
-                if (int.TryParse(tok.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lv) && lv > 0)
+                if (Util.TryReadLevel(tok, out int lv))
                     result.Add(Math.Clamp(lv, 1, 28));
             }
             return result;
