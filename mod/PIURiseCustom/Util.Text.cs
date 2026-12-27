@@ -252,6 +252,38 @@ namespace PIURiseCustom
             "0", "false", "f", "off", "no", "n", "disable", "disabled", "끄기", "꺼짐", "끔", "미사용", "사용안함", "사용 안함", "사용 안 함", "비활성", "비활성화", "거짓", "폴스", "아니오", "아니요", "否", "关", "关闭", "禁用", "错", "オフ", "無効"
         };
 
+        // 배열 정적 필드로 두지 말 것: v0.8.3은 이것을 쓰는 정적 필드보다 아래에 적어 null을 읽었고, 설정 전체가 멈췄다.
+        private const string KeyValueSeparators = "=:＝：";
+
+        /// <summary>config.txt의 "키=값" 줄을 읽어 <paramref name="map"/>에 넣는다(주석·빈 줄은 건너뜀, 같은 키는 뒤엣것).</summary>
+        internal static void ParseKeyValueLines(IEnumerable<string> lines, Dictionary<string, string> map)
+        {
+            if (lines == null) return;
+            foreach (string raw in lines)
+            {
+                if (raw == null) continue;
+                string line = raw.Trim();
+                if (string.IsNullOrEmpty(line) || line[0] == '#' || line.StartsWith("//", StringComparison.Ordinal))
+                    continue;
+
+                int sep = line.AsSpan().IndexOfAny(KeyValueSeparators);
+                if (sep <= 0) continue;
+
+                string k = line.Substring(0, sep).Trim();
+                string val = line.Substring(sep + 1).Trim();
+                // 인라인 주석 제거 (#RRGGBB 색상값의 선두 #은 보호)
+                int commentIdx = val.IndexOf("//", StringComparison.Ordinal);
+                if (commentIdx >= 0) val = val.Substring(0, commentIdx).Trim();
+                // "Sudden=30 # 메모"처럼 공백 뒤 #도 인라인 주석으로 본다(v0.3.27). 값 첫 글자 #(색상)은 공백이 앞에 없어 보호된다.
+                int hashIdx = val.IndexOf(" #", StringComparison.Ordinal);
+                if (hashIdx < 0) hashIdx = val.IndexOf("\t#", StringComparison.Ordinal);
+                if (hashIdx >= 0) val = val.Substring(0, hashIdx).Trim();
+
+                if (!string.IsNullOrEmpty(k))
+                    map[k] = val;
+            }
+        }
+
         /// <summary>config.txt의 켜기/끄기 값. 모르는 낱말이면 false.</summary>
         internal static bool TryParseSwitch(string value, out bool on)
         {
