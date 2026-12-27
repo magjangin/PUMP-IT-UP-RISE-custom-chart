@@ -200,5 +200,20 @@ namespace PIURiseCustom.Tests
             string[] lines = Util.ReadFirstLinesSmart(f.Path, maxLines: 10, maxBytes: 14);
             Assert.Equal(new[] { "가나" }, lines);
         }
+
+        // v0.8.3은 이 읽기가 게임 안에서만 예외로 멈춰 설정이 모두 기본값이 됐다. 그때 이 코드는 시험이 닿지 않는 파일에 있었다.
+        [Theory]
+        [InlineData("AutoPlay=1", "AutoPlay", "1")]
+        [InlineData("AutoPlay : 1", "AutoPlay", "1")]
+        [InlineData("AutoPlay＝켜짐", "AutoPlay", "켜짐")]
+        [InlineData("AutoPlay：on", "AutoPlay", "on")]
+        [InlineData("Sudden=30 # 메모", "Sudden", "30")]
+        [InlineData("KeyViewerPressedColor=#26BFD9D9 // 색", "KeyViewerPressedColor", "#26BFD9D9")]
+        public void ParseKeyValueLines_ReadsKeyAndValue(string line, string key, string value)
+        {
+            var map = new System.Collections.Generic.Dictionary<string, string>();
+            Util.ParseKeyValueLines(new[] { "# 주석", "", "// 주석", "[섹션]", null, line }, map);
+            Assert.Equal(value, Assert.Single(map, p => p.Key == key).Value);
+        }
     }
 }

@@ -179,7 +179,7 @@ SmokeTest=0
         private static Dictionary<string, string> BuildDefaultTemplateMap()
         {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            ParseLines(DefaultTemplateLines, map);
+            Util.ParseKeyValueLines(DefaultTemplateLines, map);
             return map;
         }
 
@@ -241,7 +241,7 @@ SmokeTest=0
 
                 string text = Util.DecodeSmart(bytes);
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                ParseLines(Util.SplitLines(text), fileMap);
+                Util.ParseKeyValueLines(Util.SplitLines(text), fileMap);
 
                 // 템플릿에서 키마다 바로 위의 설명 주석(섹션 머리 "# =====" 제외)을 같이 가져온다
                 var missing = new List<string>();
@@ -319,7 +319,7 @@ SmokeTest=0
                 var map = new Dictionary<string, string>(DefaultTemplateMap, StringComparer.OrdinalIgnoreCase);
 
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                ParseLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
+                Util.ParseKeyValueLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
                 var unknown = new List<string>();
                 _invalidEntries.Clear();
                 foreach (var kv in fileMap)
@@ -446,36 +446,6 @@ SmokeTest=0
             if (s.Equals("Right", StringComparison.OrdinalIgnoreCase) || s == "오른쪽") return "Right";
             if (s.Equals("Center", StringComparison.OrdinalIgnoreCase) || s == "가운데" || s == "중앙") return "Center";
             return Invalid(key, raw, fallback);
-        }
-
-        private static readonly char[] KeyValueSeparators = { '=', ':', '＝', '：' };
-
-        private static void ParseLines(IEnumerable<string> lines, Dictionary<string, string> map)
-        {
-            if (lines == null) return;
-            foreach (string raw in lines)
-            {
-                if (raw == null) continue;
-                string line = raw.Trim();
-                if (string.IsNullOrEmpty(line) || line[0] == '#' || line.StartsWith("//", StringComparison.Ordinal))
-                    continue;
-
-                int sep = line.IndexOfAny(KeyValueSeparators);
-                if (sep <= 0) continue;
-
-                string k = line.Substring(0, sep).Trim();
-                string val = line.Substring(sep + 1).Trim();
-                // 인라인 주석 제거 (#RRGGBB 색상값의 선두 #은 보호)
-                int commentIdx = val.IndexOf("//", StringComparison.Ordinal);
-                if (commentIdx >= 0) val = val.Substring(0, commentIdx).Trim();
-                // "Sudden=30 # 메모"처럼 공백 뒤 #도 인라인 주석으로 본다(v0.3.27). 값 첫 글자 #(색상)은 공백이 앞에 없어 보호된다.
-                int hashIdx = val.IndexOf(" #", StringComparison.Ordinal);
-                if (hashIdx < 0) hashIdx = val.IndexOf("\t#", StringComparison.Ordinal);
-                if (hashIdx >= 0) val = val.Substring(0, hashIdx).Trim();
-
-                if (!string.IsNullOrEmpty(k))
-                    map[k] = val;
-            }
         }
 
         private static bool BootOnly(string key, bool requested, bool current)
