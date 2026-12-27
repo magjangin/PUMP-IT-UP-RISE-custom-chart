@@ -448,6 +448,8 @@ SmokeTest=0
             return Invalid(key, raw, fallback);
         }
 
+        private static readonly char[] KeyValueSeparators = { '=', ':', '＝', '：' };
+
         private static void ParseLines(IEnumerable<string> lines, Dictionary<string, string> map)
         {
             if (lines == null) return;
@@ -458,8 +460,7 @@ SmokeTest=0
                 if (string.IsNullOrEmpty(line) || line[0] == '#' || line.StartsWith("//", StringComparison.Ordinal))
                     continue;
 
-                int sep = line.IndexOf('=');
-                if (sep <= 0) sep = line.IndexOf(':');
+                int sep = line.IndexOfAny(KeyValueSeparators);
                 if (sep <= 0) continue;
 
                 string k = line.Substring(0, sep).Trim();
@@ -488,27 +489,7 @@ SmokeTest=0
         private static bool ParseBool(string key, string raw, bool fallback)
         {
             if (string.IsNullOrWhiteSpace(raw)) return fallback;
-            switch (raw.Trim().ToLowerInvariant())
-            {
-                case "1":
-                case "true":
-                case "on":
-                case "yes":
-                case "켜짐":
-                case "켜기":
-                case "사용":
-                    return true;
-                case "0":
-                case "false":
-                case "off":
-                case "no":
-                case "꺼짐":
-                case "끄기":
-                case "사용안함":
-                    return false;
-                default:
-                    return Invalid(key, raw, fallback);
-            }
+            return Util.TryParseSwitch(raw, out bool on) ? on : Invalid(key, raw, fallback);
         }
 
         private static int ParseInt(string key, string raw, int fallback)

@@ -1,13 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-26 (`v0.8.2`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-27 (`v0.8.3`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.2`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.3`)
 
+- **v0.8.3 (2026-12-27)**: 같은 `info.txt`·`config.txt`·BMS를 커스텀 모드 일곱 곳의 해석기에 읽혀 대조. Shift-JIS를 CP949로 잘못 읽던 것, 난이도 `9+` 버림, 켜기/끄기 낱말 차이를 고침. 깨뜨린 채보 2,300회에서 예외 0.
 - **v0.8.2 (2026-12-26, 10회차 심층 풀코스)**: UTF-32 LE/BE BOM 우선 판별 및 `ReadFirstLinesSmart` 4바이트 경계 정렬(`Util.Text.cs`), BMS 채널 `03` 엄격한 2자리 16진수 파싱으로 공백 혼입 오인 차단(`ChartModel.BmsHelpers.cs`), `SaveCustomConfig.ParseColor` `#RRGGBB[AA]` `IsAllHex` 선검사, `SafePatcher` `buildid` 정규식 타임아웃(1초) 명시, 전 문서 `v0.8.2` 동기화. `dotnet test` 104/104(신규 4건), 1.6.0·1.7.0 양쪽 인터롭 Release `-warnaserror` 경고 0 / 오류 0. Do-Not-Touch(`HudMotion.cs`, `Util.ToFileUri`, 판정·싱크·오프라인 보존) 무변경. **실기 미실시**.
 
   - **실기 (2026-12-26)**: 게시한 v0.8.2 DLL로 `tools/smoke.ps1`이 Steam판과 `H:\pump it up hwa`(1.6.0) 양쪽에서 `PASS`(노트 343개, 두 번 연속 재생).
