@@ -11,6 +11,16 @@ namespace PIURiseCustom.Tests
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         }
 
+        // 맥에서 USB로 옮긴 곡 폴더: "._chart.bms"가 이름순 맨 앞이라 진짜 차트 대신 골라졌다(v0.8.5).
+        [Theory]
+        [InlineData(@"C:\hwa\song\._chart.bms", true)]
+        [InlineData("._cover.png", true)]
+        [InlineData(@"C:\hwa\song\chart._bms.bms", false)]
+        [InlineData(@"C:\hwa\._song\chart.bms", false)]
+        [InlineData(".chart.bms", false)]
+        public void IsMacSidecarFile_MatchesOnlyFileNamePrefix(string path, bool expected) =>
+            Assert.Equal(expected, Util.IsMacSidecarFile(path));
+
         [Fact]
         public void Utf8WithBom_StripsBom()
         {

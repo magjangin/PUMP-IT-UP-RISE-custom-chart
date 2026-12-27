@@ -74,7 +74,10 @@ namespace PIURiseCustom.Tests
             var old = System.Globalization.CultureInfo.CurrentCulture;
             try
             {
-                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+                // 게임과 같은 Invariant 모드에는 de-DE가 없으므로 쉼표 소수점 문화권을 만들어 쓴다.
+                var comma = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+                comma.NumberFormat.NumberDecimalSeparator = ",";
+                System.Globalization.CultureInfo.CurrentCulture = comma;
                 Assert.Contains("12.0→13.1초", SmokeVerdict.Describe(Good()));
             }
             finally { System.Globalization.CultureInfo.CurrentCulture = old; }
