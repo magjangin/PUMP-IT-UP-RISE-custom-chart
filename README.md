@@ -4,7 +4,7 @@
 
 **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP)용 MelonLoader 기반 **커스텀 차트 · 미디어 주입 · 오프라인 모드** 통합 프로젝트입니다.
 
-- **현재 버전:** `v0.8.6`
+- **현재 버전:** `v0.8.7`
 - **제작자:** 화영왕 (`magjangin`)
 - **대상 게임:** PUMP IT UP RISE (Steam AppID `2756930`, Build `27638235`(1.7.0)·`26399668`(1.6.0) 기준 실기 검증)
 - **로더:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
@@ -22,6 +22,7 @@
 - 게임 내장 `StepLoader.LoadUserStep`의 멀티블록(변속) 버그를 우회하여 `PIUMobileStepDLL.Step_t` 구조를 직접 구성합니다.
 - `.ucs`(5/10레인) 및 5키 `.bms`/`.bme`/`.bml`(채널 `16 11 12 13 14` → ↙ ↖ ◎ ↗ ↘), 롱노트(`#WAV` 키음 이름 `holdstart`/`홀드시작` 등으로 시작·끝 페어링), 변속(비변속 곡은 단일 블록 유지) 및 `STOP(09)` 딜레이 블록을 지원합니다. 표준 BMS 롱노트(LNTYPE 1의 `5x` 채널, `#LNOBJ`)는 지원하지 않습니다. 끝이 없는 롱노트 시작은 단타로 배치하고 경고합니다.
 - BMS는 노트 위치를 정확히 표현하는 최소 분할을 자동으로 골라 셋잇단(12·24분 등)도 어긋나지 않게 변환합니다.
+- `#RANDOM`/`#IF`·`#SWITCH` 분기가 있는 BMS는 1번 분기(`#SETRANDOM n`·`#SETSWITCH n`이면 n번)만 읽습니다. 매번 같은 차트가 나옵니다.
 - `info.txt`·차트·`config.txt`는 UTF-8 / EUC-KR(CP949) / Shift-JIS를 자동 판별해 읽습니다.
 
 ### 3. 커스텀 BGM · BGA · 자켓 · 로딩 썸네일

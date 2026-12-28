@@ -22,7 +22,7 @@ namespace PIURiseCustom
 
                 try
                 {
-                    var pack = CustomPackManager.Resolve(name, GetCurrentPlayType(), GetCurrentLevel());
+                    var pack = CustomPackManager.Resolve(name);
                     if (pack == null || string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
                         return true;
 
@@ -48,7 +48,7 @@ namespace PIURiseCustom
 
                 try
                 {
-                    var pack = CustomPackManager.Resolve(name, GetCurrentPlayType(), GetCurrentLevel());
+                    var pack = CustomPackManager.Resolve(name);
                     if (pack == null || string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
                         return true;
 

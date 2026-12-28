@@ -137,12 +137,12 @@ namespace PIURiseCustom
                     break;
                 }
             }
-            DateTime stamp = DateTime.MinValue;
             if (!anyDead)
             {
                 string dir = CustomNotesDir;
                 if (string.IsNullOrEmpty(dir))
                     return;
+                DateTime stamp;
                 try { stamp = Directory.Exists(dir) ? Directory.GetLastWriteTimeUtc(dir) : DateTime.MinValue; }
                 catch { return; }
                 if (stamp == _customNotesDirStamp)

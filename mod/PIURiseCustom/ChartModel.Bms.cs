@@ -32,8 +32,10 @@ namespace PIURiseCustom
         public static ParsedChart ParseBms(string path, float extraOffsetMs)
         {
             // UTF-8 → CP949(EUC-KR) → Shift-JIS 자동 판별 (데이터 라인은 ASCII라 인코딩과 무관, 헤더 문자열만 영향)
-            string[] lines = Util.ReadAllLinesSmart(path);
             string fileName = Path.GetFileName(path);
+            // #RANDOM/#IF 갈래를 풀지 않으면 모든 갈래의 노트가 겹쳐 들어간다(v0.8.7)
+            string[] lines = BmsControlFlow.Apply(Util.ReadAllLinesSmart(path), out var branches);
+            string branchNote = branches.Describe();
 
             double baseBpm = 120.0;
             var extBpm = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
@@ -172,6 +174,7 @@ namespace PIURiseCustom
                 var empty = CreateEmpty(5, (float)baseBpm, 300f);
                 empty.Msg($"[BMS Parser] '{fileName}' -> 비어있는 BMS (BPM={baseBpm}), 빈 Step_t 생성");
                 if (ignoredWarn != null) empty.Warn(ignoredWarn);
+                if (branchNote != null) empty.Warn($"[BMS Parser] '{fileName}' {branchNote}");
                 return empty;
             }
 
@@ -209,6 +212,7 @@ namespace PIURiseCustom
             // 행×레인마다 Il2Cpp Note 객체를 만드는 BuildStep이 불필요하게 무거웠다.
             var chart = new ParsedChart { LaneCount = laneCount };
             if (ignoredWarn != null) chart.Warn(ignoredWarn);
+            if (branchNote != null) chart.Warn($"[BMS Parser] '{fileName}' {branchNote}");
             int split = ChooseBeatSplit(rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat);
             if (split > 0 && ExceedsBlockTempo(baseBpm, effectiveBpmChanges, split))
                 split = 0;

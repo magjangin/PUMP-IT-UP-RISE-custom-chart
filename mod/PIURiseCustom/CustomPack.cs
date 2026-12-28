@@ -67,7 +67,7 @@ namespace PIURiseCustom
             return string.IsNullOrEmpty(rel) ? "." : rel;
         }
 
-        public static SongIdRegistry Load(string root)
+        public static SongIdRegistry Load()
         {
             var reg = new SongIdRegistry();
             try

@@ -453,50 +453,36 @@ namespace PIURiseCustom
             }
         }
 
+        /// <summary>커스텀 곡이면 곡 목록 그림을 팩의 자켓으로 바꾼다(일반·아케이드 공용).</summary>
+        // 반환값이 있는 메서드의 Postfix가 예외를 던지면 IL2CPP 트램펄린이 기본값(null)을 돌려줘 공식 곡 자켓까지 사라진다 → 격리
+        private static void ReplaceEyecatch(SongListContent item, ref Sprite result)
+        {
+            try
+            {
+                if (ModConfig.CustomEnabled?.Value != true || item == null)
+                    return;
+
+                var pack = CustomPackManager.ResolveBySongId(Util.SongId(item.Song));
+                if (pack == null || string.IsNullOrEmpty(pack.JacketPath))
+                    return;
+
+                var sprite = LoadOrGetJacket(pack.JacketPath);
+                if (sprite != null)
+                    result = sprite;
+            }
+            catch { }
+        }
+
         [HarmonyPatch(typeof(SongListContent), nameof(SongListContent.GetEyecatchSprite))]
         internal static class SongListContent_GetEyecatchSprite_Patch
         {
-            // 반환값이 있는 메서드의 Postfix가 예외를 던지면 IL2CPP 트램펄린이 기본값(null)을 돌려줘 공식 곡 자켓까지 사라진다 → 격리
-            private static void Postfix(SongListContent __instance, ref Sprite __result)
-            {
-                try
-                {
-                    if (ModConfig.CustomEnabled?.Value != true || __instance == null)
-                        return;
-
-                    var pack = CustomPackManager.ResolveBySongId(Util.SongId(__instance.Song));
-                    if (pack == null || string.IsNullOrEmpty(pack.JacketPath))
-                        return;
-
-                    var sprite = LoadOrGetJacket(pack.JacketPath);
-                    if (sprite != null)
-                        __result = sprite;
-                }
-                catch { }
-            }
+            private static void Postfix(SongListContent __instance, ref Sprite __result) => ReplaceEyecatch(__instance, ref __result);
         }
 
         [HarmonyPatch(typeof(SongListContent), nameof(SongListContent.GetArcadeEyecatchSprite))]
         internal static class SongListContent_GetArcadeEyecatchSprite_Patch
         {
-            // 반환값이 있는 메서드의 Postfix가 예외를 던지면 IL2CPP 트램펄린이 기본값(null)을 돌려줘 공식 곡 자켓까지 사라진다 → 격리
-            private static void Postfix(SongListContent __instance, ref Sprite __result)
-            {
-                try
-                {
-                    if (ModConfig.CustomEnabled?.Value != true || __instance == null)
-                        return;
-
-                    var pack = CustomPackManager.ResolveBySongId(Util.SongId(__instance.Song));
-                    if (pack == null || string.IsNullOrEmpty(pack.JacketPath))
-                        return;
-
-                    var sprite = LoadOrGetJacket(pack.JacketPath);
-                    if (sprite != null)
-                        __result = sprite;
-                }
-                catch { }
-            }
+            private static void Postfix(SongListContent __instance, ref Sprite __result) => ReplaceEyecatch(__instance, ref __result);
         }
     }
 }
