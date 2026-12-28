@@ -147,6 +147,15 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void HoldByWavName_ReadsStargazerNames()
+        {
+            // STARGAZER 차트의 표기(hold 시작 / hold 끝)
+            var rows = AllRows(ParseBms("#BPM 120\n#WAV001 hold 시작.wav\n#WAV002 hold 끝.wav\n#00013:001000002000\n"));
+            Assert.Equal("...M.", rows[0]);
+            Assert.Equal("...W.", rows[8]);
+        }
+
+        [Fact]
         public void HoldByWavName_ThreeDigitKeysAndHeaderAfterData()
         {
             // 헤더가 데이터 뒤에 와도(v0.3.13) 3자리 #WAV 토큰 길이·홀드 이름을 먼저 읽는다

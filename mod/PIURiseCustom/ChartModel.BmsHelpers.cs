@@ -88,12 +88,15 @@ namespace PIURiseCustom
                     buf[n++] = ch;
             }
             ReadOnlySpan<char> norm = buf.Slice(0, n);
+            // "hold 시작"은 STARGAZER 차트의 표기다. 차트를 옮겨 와도 롱노트로 읽는다(커스텀 모드 네 곳이 같은 이름을 받는다).
             if (norm.IndexOf("홀드시작", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("hold시작", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.IndexOf("holdstart", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.IndexOf("longstart", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.IndexOf("lnstart", StringComparison.OrdinalIgnoreCase) >= 0)
                 return NoteHoldStart;
             if (norm.IndexOf("홀드끝", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                norm.IndexOf("hold끝", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.IndexOf("holdend", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.IndexOf("longend", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 norm.IndexOf("lnend", StringComparison.OrdinalIgnoreCase) >= 0)
