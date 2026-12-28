@@ -6,7 +6,7 @@
 
 面向 **PUMP IT UP RISE**（Steam / Unity 2022.3 IL2CPP）的、基于 MelonLoader 的 **自制谱面 · 媒体注入 · 离线模式** 一体化项目。
 
-- **当前版本：** `v0.8.6`
+- **当前版本：** `v0.8.7`
 - **作者：** 화영왕 (`magjangin`)
 - **目标游戏：** PUMP IT UP RISE（Steam AppID `2756930`，已在 Build `27638235`（1.7.0）和 `26399668`（1.6.0）上实机验证）
 - **加载器：** MelonLoader `0.7.3`（`net6.0` / IL2CPP）
@@ -24,6 +24,7 @@
 - 绕过游戏内置 `StepLoader.LoadUserStep` 的多区块（变速）缺陷，直接构建 `PIUMobileStepDLL.Step_t` 结构。
 - 支持 `.ucs`（5/10 轨道）和 5 键 `.bms`/`.bme`/`.bml`（通道 `16 11 12 13 14` → ↙ ↖ ◎ ↗ ↘）、长条（通过以 `holdstart`/`홀드시작` 等开头的 `#WAV` 键音名配对起点和终点）、变速（无变速的曲目保持单一区块）以及 `STOP(09)` 延迟区块。不支持标准 BMS 长条（LNTYPE 1 的 `5x` 通道、`#LNOBJ`）。没有终点的长条起点会作为单键放置，并给出警告。
 - 对于 BMS，解析器会自动选取能够精确表示音符位置的最小分割，因此三连音（12 分、24 分等）转换时也不会错位。
+- 对于含有 `#RANDOM`/`#IF`、`#SWITCH` 分支的 BMS，只读取第 1 个分支（`#SETRANDOM n`、`#SETSWITCH n` 时为第 n 个），因此每次都是同一份谱面。
 - `info.txt`、谱面和 `config.txt` 会自动识别 UTF-8 / EUC-KR（CP949）/ Shift-JIS 编码后读取。
 
 ### 3. 自定义 BGM · BGA · 封面 · 加载缩略图

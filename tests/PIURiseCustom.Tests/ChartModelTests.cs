@@ -6,6 +6,43 @@ using Xunit;
 
 namespace PIURiseCustom.Tests
 {
+    /// <summary>BMS 갈래(#RANDOM/#IF·#SWITCH)는 늘 같은 하나만 읽는다. 예전에는 모든 갈래의 노트가 겹쳐 들어갔다(v0.8.7).</summary>
+    public class BmsBranchTests
+    {
+        [Fact]
+        public void OnlyOneBranchIsRead_AndLogged()
+        {
+            using var f = TempFile.WithText(".bms", string.Join("\n",
+                "#BPM 120",
+                "#WAV01 note.wav",
+                "#RANDOM 2",
+                "#IF 1",
+                "#00111:01",
+                "#ENDIF",
+                "#IF 2",
+                "#00112:01",
+                "#ENDIF",
+                "#ENDRANDOM",
+                "#SWITCH 2",
+                "#CASE 2",
+                "#00112:01",
+                "#SKIP",
+                "#CASE 1",
+                "#00213:01",
+                "#SKIP",
+                "#DEF",
+                "#00112:01",
+                "#ENDSW"));
+            using var plain = TempFile.WithText(".bms", "#BPM 120\n#WAV01 note.wav\n#00111:01\n#00213:01\n");
+            ParsedChart chart = ChartModel.Parse(f.Path, 0f), expected = ChartModel.Parse(plain.Path, 0f);
+
+            Assert.Equal(2, chart.NoteCount);
+            Assert.Equal(expected.Blocks.SelectMany(b => b.Rows), chart.Blocks.SelectMany(b => b.Rows));
+            Assert.Contains(chart.Logs, l => l.Warn && l.Text.Contains("#RANDOM/#IF"));
+            Assert.DoesNotContain(expected.Logs, l => l.Text.Contains("#RANDOM/#IF"));
+        }
+    }
+
     public class UcsParserTests
     {
         [Fact]

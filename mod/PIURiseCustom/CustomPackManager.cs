@@ -67,7 +67,7 @@ namespace PIURiseCustom
                 return;
 
             int failed = 0;
-            var ids = SongIdRegistry.Load(root);
+            var ids = SongIdRegistry.Load();
 
             // 폴더 하나가 깨져 있어도(권한·잠금·이상한 파일) 나머지 곡은 계속 등록한다.
             // 여기서 예외가 새면 OnInitializeMelon이 실패해 모드 전체가 꺼진다.
@@ -365,7 +365,7 @@ namespace PIURiseCustom
             return null;
         }
 
-        public static CustomPack Resolve(string songId, string playType = null, int level = 0)
+        public static CustomPack Resolve(string songId)
         {
             if (ModConfig.CustomEnabled?.Value != true)
                 return null;

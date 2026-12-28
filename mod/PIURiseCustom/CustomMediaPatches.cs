@@ -206,16 +206,6 @@ namespace PIURiseCustom
             catch { return "Single"; }
         }
 
-        private static int GetCurrentLevel()
-        {
-            try
-            {
-                var pd = PlayerData.Instance;
-                return pd != null ? pd.SelectedLevel : 0;
-            }
-            catch { return 0; }
-        }
-
         // 0. PlayBase.LoadStep(songId, lv, playType): 커스텀 독립 곡의 팩을 Step.Load(byte[])에 전달한다.
         [HarmonyPatch(typeof(PlayBase), nameof(PlayBase.LoadStep))]
         internal static class PlayBase_LoadStep_Patch
@@ -229,7 +219,7 @@ namespace PIURiseCustom
                 try
                 {
                     string effectiveSongId = string.IsNullOrEmpty(songId) ? GetCurrentSongId() : songId;
-                    var pack = CustomPackManager.Resolve(effectiveSongId, playType, lv);
+                    var pack = CustomPackManager.Resolve(effectiveSongId);
                     if (pack == null)
                         return;
 
@@ -268,7 +258,7 @@ namespace PIURiseCustom
                 if (ModConfig.CustomEnabled?.Value != true || !__result || __instance == null || __instance.mStep == null)
                     return;
 
-                var pack = pending ?? CustomPackManager.Resolve(GetCurrentSongId(), GetCurrentPlayType(), GetCurrentLevel());
+                var pack = pending ?? CustomPackManager.Resolve(GetCurrentSongId());
                 if (pack == null)
                     return;
 
@@ -325,7 +315,7 @@ namespace PIURiseCustom
                     if (!isMainAudio && !isPreview)
                         return true;
 
-                    var pack = CustomPackManager.Resolve(name, GetCurrentPlayType(), GetCurrentLevel());
+                    var pack = CustomPackManager.Resolve(name);
                     if (pack == null)
                         return true;
 
