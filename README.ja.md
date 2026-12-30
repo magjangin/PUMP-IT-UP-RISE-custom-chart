@@ -6,10 +6,10 @@
 
 **PUMP IT UP RISE**（Steam / Unity 2022.3 IL2CPP）向けの、MelonLoader ベースの **カスタム譜面・メディア注入・オフラインモード** 統合プロジェクトです。
 
-- **現在のバージョン:** `v0.8.8`
+- **現在のバージョン:** `v0.8.9`
 - **制作者:** 화영왕 (`magjangin`)
 - **対象ゲーム:** PUMP IT UP RISE（Steam AppID `2756930`、Build `27638235`（1.7.0）・`26399668`（1.6.0）で実機検証済み）
-- **ローダー:** MelonLoader `0.7.3`（`net6.0` / IL2CPP）
+- **ローダー:** MelonLoader `0.7.5` または `0.7.3`（`net6.0` / IL2CPP）
 
 ---
 
@@ -53,7 +53,7 @@ Sixtar Gate: STARTRAIL / DEFLATE の共通規格と互換性のある設定フ�
 
 ## インストールと使い方
 
-1. ゲームフォルダに **MelonLoader 0.7.3** をインストールし、ゲームを 1 回起動して `MelonLoader/Il2CppAssemblies/` を生成します。
+1. ゲームフォルダに **MelonLoader 0.7.5** をインストールし、ゲームを 1 回起動して `MelonLoader/Il2CppAssemblies/` を生成します。
 2. ビルドした `PIURiseCustom.dll` を `<ゲームフォルダ>\Mods\` にコピーします。
 3. `<ゲームフォルダ>\hwa\` の下にカスタム楽曲フォルダを配置します。
 

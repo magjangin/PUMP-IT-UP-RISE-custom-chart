@@ -6,10 +6,10 @@
 
 An all-in-one MelonLoader-based project for **PUMP IT UP RISE** (Steam / Unity 2022.3 IL2CPP) that combines **custom charts, media injection, and an offline mode**.
 
-- **Current version:** `v0.8.8`
+- **Current version:** `v0.8.9`
 - **Author:** 화영왕 (`magjangin`)
 - **Target game:** PUMP IT UP RISE (Steam AppID `2756930`, verified in real play on Builds `27638235` (1.7.0) and `26399668` (1.6.0))
-- **Loader:** MelonLoader `0.7.3` (`net6.0` / IL2CPP)
+- **Loader:** MelonLoader `0.7.5` or `0.7.3` (`net6.0` / IL2CPP)
 
 ---
 
@@ -53,7 +53,7 @@ Supports a settings file compatible with the shared Sixtar Gate: STARTRAIL / DEF
 
 ## Installation and usage
 
-1. Install **MelonLoader 0.7.3** into the game folder and run the game once to generate `MelonLoader/Il2CppAssemblies/`.
+1. Install **MelonLoader 0.7.5** into the game folder and run the game once to generate `MelonLoader/Il2CppAssemblies/`.
 2. Copy the built `PIURiseCustom.dll` into `<game folder>\Mods\`.
 3. Place your custom song folders under `<game folder>\hwa\`.
 
