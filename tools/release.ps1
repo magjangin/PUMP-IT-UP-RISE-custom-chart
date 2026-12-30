@@ -123,7 +123,7 @@ $notes = @"
 $section
 
 ### 설치
-PIURiseCustom.dll을 ``<게임>\Mods\``에 복사 (MelonLoader 0.7.3, 검증 빌드 Steam $buildId / 게임 $gameVer)
+PIURiseCustom.dll을 ``<게임>\Mods\``에 복사 (MelonLoader 0.7.5 또는 0.7.3, 검증 빌드 Steam $buildId / 게임 $gameVer)
 
 SHA256 (PIURiseCustom.dll): $sha
 "@
