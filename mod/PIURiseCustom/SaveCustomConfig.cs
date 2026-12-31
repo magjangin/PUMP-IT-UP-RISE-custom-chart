@@ -331,20 +331,7 @@ SmokeTest=0
                 if (!force && writeUtc == _lastWriteUtc && length == _lastLength)
                     return;
 
-                // 기본 템플릿 값을 먼저 깔고 파일 값으로 덮는다(v0.3.6). 예전엔 "파일에 있는 키만" 덮어써서,
-                // 줄을 지운 항목은 기본값으로 돌아가지 않고 게임을 다시 켤 때까지 마지막 값이 남았다.
-                var map = new Dictionary<string, string>(DefaultTemplateMap, StringComparer.OrdinalIgnoreCase);
-
-                var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                Util.ParseKeyValueLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
-                var unknown = new List<string>();
-                _invalidEntries.Clear();
-                foreach (var kv in fileMap)
-                {
-                    map[kv.Key] = kv.Value;
-                    if (!DefaultTemplateMap.ContainsKey(kv.Key)) unknown.Add(kv.Key);
-                }
-                // 오타·다른 게임 전용 키는 조용히 무시되던 것을 한 줄로 알려준다(Sixtar Gate 공용 config라면 정상일 수 있음)
+                var map = LoadMergedConfigMap(out var unknown);
                 if (unknown.Count > 0)
                     Mod.Log?.Msg($"[Config] 이 모드가 쓰지 않는 키 {unknown.Count}개는 무시합니다: {string.Join(", ", unknown)}");
 
@@ -376,7 +363,34 @@ SmokeTest=0
             }
         }
 
+        private static Dictionary<string, string> LoadMergedConfigMap(out List<string> unknown)
+        {
+            // 기본 템플릿 값을 먼저 깔고 파일 값으로 덮는다(v0.3.6). 예전엔 "파일에 있는 키만" 덮어써서,
+            // 줄을 지운 항목은 기본값으로 돌아가지 않고 게임을 다시 켤 때까지 마지막 값이 남았다.
+            var map = new Dictionary<string, string>(DefaultTemplateMap, StringComparer.OrdinalIgnoreCase);
+            var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Util.ParseKeyValueLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
+            unknown = new List<string>();
+            _invalidEntries.Clear();
+            foreach (var kv in fileMap)
+            {
+                map[kv.Key] = kv.Value;
+                if (!DefaultTemplateMap.ContainsKey(kv.Key)) unknown.Add(kv.Key);
+            }
+            return map;
+        }
+
         private static void ApplyConfigMap(Dictionary<string, string> map)
+        {
+            ApplyCoreSettings(map);
+            ApplyPlaySettings(map);
+            ApplyJudgmentBarSettings(map);
+            ApplyKeyViewerSettings(map);
+            ApplyVisualSettings(map);
+            ApplyMarathonAndDiagnosticSettings(map);
+        }
+
+        private static void ApplyCoreSettings(Dictionary<string, string> map)
         {
             // [기본 / 오프라인]
             // OfflineMode·CustomEnabled는 부팅 때만 적용한다. 곡 목록 주입과 서버 스텁(가짜 JWT)이 부팅 시점에 정해지므로
@@ -387,31 +401,40 @@ SmokeTest=0
             // DLC 소유 목록은 부팅 때(SteamManager.CheckAllDLCStatus) 정해지므로 실행 중 변경은 다음 실행부터
             if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool("UnlockAllDlc", v, UnlockAllDlc), UnlockAllDlc);
             if (map.TryGetValue("SkipIntro", out v)) SkipIntro = BootOnly("SkipIntro", ParseBool("SkipIntro", v, SkipIntro), SkipIntro);
+        }
 
+        private static void ApplyPlaySettings(Dictionary<string, string> map)
+        {
             // [플레이]
-            if (map.TryGetValue("AutoPlay", out v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
+            if (map.TryGetValue("AutoPlay", out string v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
             if (map.TryGetValue("AllPerfect", out v)) AllPerfect = ParseBool("AllPerfect", v, AllPerfect);
             if (map.TryGetValue("BlockSave", out v)) BlockSave = ParseBool("BlockSave", v, BlockSave);
             if (map.TryGetValue("MaxScore", out v)) MaxScore = Math.Max(1, ParseInt("MaxScore", v, MaxScore));
+        }
 
+        private static void ApplyJudgmentBarSettings(Dictionary<string, string> map)
+        {
             // [판정바]
-            if (map.TryGetValue("EnableJudgmentBar", out v)) EnableJudgmentBar = ParseBool("EnableJudgmentBar", v, EnableJudgmentBar);
+            if (map.TryGetValue("EnableJudgmentBar", out string v)) EnableJudgmentBar = ParseBool("EnableJudgmentBar", v, EnableJudgmentBar);
             if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool("JudgmentBarVertical", v, JudgmentBarVertical);
             if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt("JudgmentBarShape", v, JudgmentBarShape), 0, 2);
             if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt("JudgmentBarRangeShape", v, JudgmentBarRangeShape), -1, 2);
             if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide("JudgmentBarSide", v, JudgmentBarSide);
+        }
 
+        private static void ApplyKeyViewerSettings(Dictionary<string, string> map)
+        {
             // [키뷰어]
-            if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
+            if (map.TryGetValue("EnableKeyViewer", out string v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
             if (map.TryGetValue("KeyViewerPressedColor", out v)) KeyViewerPressedColor = ParseColor("KeyViewerPressedColor", v, KeyViewerPressedColor);
             if (map.TryGetValue("KeyViewerNormalColor", out v)) KeyViewerNormalColor = ParseColor("KeyViewerNormalColor", v, KeyViewerNormalColor);
             if (map.TryGetValue("KeyViewerGatePressedColor", out v)) KeyViewerGatePressedColor = ParseColor("KeyViewerGatePressedColor", v, KeyViewerGatePressedColor);
+        }
 
-            // [노트 비주얼]
-            ApplyVisualSettings(map);
-
+        private static void ApplyMarathonAndDiagnosticSettings(Dictionary<string, string> map)
+        {
             // [커스텀 곡 마라톤]
-            if (map.TryGetValue("CustomMarathon", out v)) CustomMarathon = ParseBool("CustomMarathon", v, CustomMarathon);
+            if (map.TryGetValue("CustomMarathon", out string v)) CustomMarathon = ParseBool("CustomMarathon", v, CustomMarathon);
             if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = Math.Clamp(ParseFloat("CustomMarathonAutoNext", v, CustomMarathonAutoNext), 0f, 3600f);
 
             // [진단]
