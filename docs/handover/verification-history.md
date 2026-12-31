@@ -1,12 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-31 (`v0.8.11`, 단위 테스트 201건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-31 (`v0.8.12`, 단위 테스트 214건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.11`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.12`)
+
+- **v0.8.12 (2026-12-31, 10회차 3차 풀코스)**: `SaveCustomConfig`/`InGameOverlayUI`/`CustomPackManager.Metadata`/`SongTableInjectorPatches.JacketCache` 긴 메서드 분리, `IsUtf8Bom`·`TryParseHexByte`·`ConfigureVideoUrl`/`AttachVideoHandlers` 공통 헬퍼 통합, `Sprite.Create` null 누수 방지·`DoReplay()` 결과창 생존 가드·`pd.Song` null 가드, `CoShowNoMiss` 진단 로그·`ReadState` 안전 변환·`ReflectionTypeLoadException` 원인 추출·`LateUpdate` 무인자 오버로드 우선 해석, 헤더 스캔 `ReadOnlySpan<char>` 무할당 비교·`TryParseNamedColor` `OrdinalIgnoreCase` 전환, 단독 CR 줄바꿈 보존·예열 예산/JPEG 세그먼트 오버플로 방지. `dotnet test` 214/214(+13), Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.
 
 - **v0.8.11 (2026-12-31, 10회차 2차 풀코스)**: `GameplayOptionPatches`/`SafePatcher`/`CustomPackManager`/`SongTableInjectorPatches.UIPatches`/`CustomMediaPatches`/`CustomChannelPatches`/`NoteVisualPatches` 긴 메서드·중복 정리, `VideoPlayer` 델리게이트 등록 순서 누수 수정, 소비 프리페치 `Task` 정리, AutoPlay 효과음 시계 역행 가드, `Mod` 크래시 로거 정리, `SmokeTest` null 가드, `CoShowNoMiss` `<>1__state`/`<>2__current` 폴백, `SafePatcher.BuildFingerprintMatched`, 확장자·헤더 스캔·`Color` 무할당 최적화, BOM 판별 공용화(`IsMultiByteBom` 등), macOS `._*` 폴더 제외, `AlbumName` NFD 복원, `config.txt` append flush. `dotnet test` 201/201(+20), Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.
 
