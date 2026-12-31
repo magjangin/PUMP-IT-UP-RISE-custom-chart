@@ -169,7 +169,9 @@ namespace PIURiseCustom
                 try
                 {
                     float now = Time.unscaledTime;
-                    if (now - _lastNoteSfxTime < 0.015f)
+                    if (!float.IsFinite(now))
+                        return;
+                    if (_lastNoteSfxTime >= 0f && now >= _lastNoteSfxTime && now - _lastNoteSfxTime < 0.015f)
                         return;
 
                     var am = AudioManager.Instance;
@@ -238,15 +240,7 @@ namespace PIURiseCustom
                     return false;
                 }
 
-                string blockWhy = null;
-                try
-                {
-                    if (Util.IsCurrentSongCustom()) blockWhy = "커스텀 곡";
-                    else if (SaveCustomConfig.AutoPlay) blockWhy = "AutoPlay";
-                    else if (SaveCustomConfig.AllPerfect) blockWhy = "AllPerfect";
-                }
-                catch { blockWhy = "판정 실패(안전하게 차단)"; }
-
+                string blockWhy = EvaluateSaveBlockReason();
                 if (blockWhy != null)
                 {
                     Mod.Log?.Msg($"[SaveGuard] PlayerData.SaveUserPlayResult() 차단됨 ({blockWhy}, BlockSave=0)");
@@ -254,6 +248,21 @@ namespace PIURiseCustom
                 }
 
                 return true;
+            }
+        }
+
+        private static string EvaluateSaveBlockReason()
+        {
+            try
+            {
+                if (Util.IsCurrentSongCustom()) return "커스텀 곡";
+                if (SaveCustomConfig.AutoPlay) return "AutoPlay";
+                if (SaveCustomConfig.AllPerfect) return "AllPerfect";
+                return null;
+            }
+            catch
+            {
+                return "판정 실패(안전하게 차단)";
             }
         }
 
@@ -351,25 +360,47 @@ namespace PIURiseCustom
                 {
                     foreach (var nt in typeof(PlayBase).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
                     {
-                        if (nt != null && nt.Name.Contains("CoShowNoMiss", StringComparison.OrdinalIgnoreCase))
+                        if (nt == null || !nt.Name.Contains("CoShowNoMiss", StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        var m = nt.GetMethod("MoveNext", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                        if (m == null)
+                            continue;
+                        if (!BindStateMembers(nt))
                         {
-                            var m = nt.GetMethod("MoveNext", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                            if (m != null)
-                            {
-                                _stateField = nt.GetField("__1__state", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                                _currentField = nt.GetField("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                                _stateProp = nt.GetProperty("__1__state", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                                _currentProp = nt.GetProperty("__2__current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                                if (_stateProp == null && _stateField == null)
-                                    return null;
-                                CompileAccessors(nt);
-                                return m;
-                            }
+                            Mod.Log?.Warning($"[ClearMark] {nt.FullName}에서 코루틴 상태 필드(__1__state/<>1__state)를 찾지 못했습니다 — 게임 업데이트 확인 필요");
+                            return null;
                         }
+                        CompileAccessors(nt);
+                        return m;
                     }
                 }
                 catch { }
                 return null;
+            }
+
+            private static bool BindStateMembers(Type nt)
+            {
+                const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+                _stateField = nt.GetField("__1__state", flags) ?? nt.GetField("<>1__state", flags);
+                _currentField = nt.GetField("__2__current", flags) ?? nt.GetField("<>2__current", flags);
+                _stateProp = nt.GetProperty("__1__state", flags) ?? nt.GetProperty("<>1__state", flags);
+                _currentProp = nt.GetProperty("__2__current", flags) ?? nt.GetProperty("<>2__current", flags);
+                return _stateProp != null || _stateField != null;
+            }
+
+            private static int ReadState(object instance)
+            {
+                if (_getState != null) return _getState(instance);
+                if (_stateProp != null) return (int)_stateProp.GetValue(instance);
+                if (_stateField != null) return (int)_stateField.GetValue(instance);
+                return -1;
+            }
+
+            private static void WriteCurrent(object instance, object value)
+            {
+                if (_setCurrent != null) _setCurrent(instance, value);
+                else if (_currentProp != null) _currentProp.SetValue(instance, value);
+                else if (_currentField != null) _currentField.SetValue(instance, value);
             }
 
             private static void CompileAccessors(Type nt)
@@ -410,10 +441,7 @@ namespace PIURiseCustom
                     return true;
                 try
                 {
-                    int state = -1;
-                    if (_getState != null) state = _getState(__instance);
-                    else if (_stateProp != null) state = (int)_stateProp.GetValue(__instance);
-                    else if (_stateField != null) state = (int)_stateField.GetValue(__instance);
+                    int state = ReadState(__instance);
 
                     // state 0은 원본이 초기 플래그/WaitForSeconds를 세팅하도록 통과
                     if (state <= 0)
@@ -422,26 +450,17 @@ namespace PIURiseCustom
                         return true;
                     }
 
-                    var mp = AudioManager.Instance?.MusicPlayer;
-                    if (mp != null && !mp.IsPlaybackFinished())
+                    // BGM 종료 5.5초 전까지 대기 (연출 애니메이션이 결과창 전환 전에 끝나도록)
+                    if (TryGetRemainingBgmWindow(8.0, 5.5, out double len, out double cur))
                     {
-                        double len = mp.GetLengthSeconds();
-                        double cur = mp.GetPlaybackTimeSeconds();
-                        // BGM 종료 5.5초 전까지 대기 (연출 애니메이션이 결과창 전환 전에 끝나도록)
-                        if (double.IsFinite(len) && double.IsFinite(cur) && len > 8.0 && (len - cur) > 5.5)
+                        if (!_loggedWaiting)
                         {
-                            if (!_loggedWaiting)
-                            {
-                                _loggedWaiting = true;
-                                Mod.Log?.Msg($"[ClearMark] PERFECT GAME 연출 유예 시작 ({cur:F1}s / {len:F1}s)");
-                            }
-                            if (_setCurrent != null) _setCurrent(__instance, null);
-                            else if (_currentProp != null) _currentProp.SetValue(__instance, null);
-                            else if (_currentField != null) _currentField.SetValue(__instance, null);
-
-                            __result = true;
-                            return false;
+                            _loggedWaiting = true;
+                            Mod.Log?.Msg($"[ClearMark] PERFECT GAME 연출 유예 시작 ({cur:F1}s / {len:F1}s)");
                         }
+                        WriteCurrent(__instance, null);
+                        __result = true;
+                        return false;
                     }
 
                     if (_loggedWaiting)
@@ -459,18 +478,23 @@ namespace PIURiseCustom
         // 6. 부분 채보 테스트 중 마지막 노트가 지난 뒤에도 BGM이 남아있으면 Esc 일시정지 메뉴 허용
         //    (IL2CPP에서 InGameUI.callMenu 내부에 MainStage.get_PauseAllow가 인라인되므로
         //     InGameUI.callMenu를 직접 패치해 호출 중 SoloPlayer._showNoteEnd를 임시 해제한다.)
+        private static bool TryGetRemainingBgmWindow(double minLengthSec, double minRemainSec, out double len, out double cur)
+        {
+            len = 0.0;
+            cur = 0.0;
+            var mp = AudioManager.Instance?.MusicPlayer;
+            if (mp == null || mp.IsPlaybackFinished())
+                return false;
+            len = mp.GetLengthSeconds();
+            cur = mp.GetPlaybackTimeSeconds();
+            return double.IsFinite(len) && double.IsFinite(cur) && len > minLengthSec && (len - cur) > minRemainSec;
+        }
+
         private static bool ShouldAllowPauseDuringRemainingBgm(MainStage stage)
         {
             if (stage == null || stage._ready || stage._startSaveResult)
                 return false;
-
-            var mp = AudioManager.Instance?.MusicPlayer;
-            if (mp == null || mp.IsPlaybackFinished())
-                return false;
-
-            double len = mp.GetLengthSeconds();
-            double cur = mp.GetPlaybackTimeSeconds();
-            return double.IsFinite(len) && double.IsFinite(cur) && len > 5.0 && (len - cur) > 3.0;
+            return TryGetRemainingBgmWindow(5.0, 3.0, out _, out _);
         }
 
         [HarmonyPatch(typeof(MainStage), nameof(MainStage.PauseAllow), MethodType.Getter)]

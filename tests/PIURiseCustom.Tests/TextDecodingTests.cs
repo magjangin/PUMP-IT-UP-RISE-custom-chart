@@ -267,5 +267,67 @@ namespace PIURiseCustom.Tests
             Assert.Throws<ArgumentException>(() => Util.ReadAllBytesShared(""));
             Assert.Throws<ArgumentException>(() => Util.ReadAllBytesShared(null));
         }
+
+        [Theory]
+        [InlineData(new byte[] { 0xFF, 0xFE, 0x00, 0x00, 0x41 }, true, true, false)]
+        [InlineData(new byte[] { 0x00, 0x00, 0xFE, 0xFF, 0x41 }, true, true, false)]
+        [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0x00 }, true, false, true)]
+        [InlineData(new byte[] { 0xFE, 0xFF, 0x00, 0x41 }, true, false, true)]
+        [InlineData(new byte[] { 0xEF, 0xBB, 0xBF, 0x41 }, false, false, false)]
+        [InlineData(new byte[] { 0x41, 0x42, 0x43 }, false, false, false)]
+        [InlineData(new byte[] { 0xFF }, false, false, false)]
+        [InlineData(new byte[0], false, false, false)]
+        public void MultiByteBomHelpers_ClassifyWithoutOverlap(byte[] bytes, bool multi, bool utf32, bool utf16)
+        {
+            Assert.Equal(multi, Util.IsMultiByteBom(bytes));
+            Assert.Equal(utf32, Util.IsUtf32Bom(bytes));
+            Assert.Equal(utf16, Util.IsUtf16Bom(bytes));
+        }
+
+        [Theory]
+        [InlineData("", false)]
+        [InlineData(null, false)]
+        [InlineData(@"H:\hwa\._MyAlbum", true)]
+        [InlineData(@"H:\hwa\MyAlbum", false)]
+        public void IsMacSidecarFile_HandlesEmptyNullAndDirectories(string path, bool expected)
+            => Assert.Equal(expected, Util.IsMacSidecarFile(path));
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ReadFirstLinesSmart_AlignsUtf16ToTwoByteBoundary(bool bigEndian)
+        {
+            Encoding enc = bigEndian ? Encoding.BigEndianUnicode : Encoding.Unicode;
+            byte[] bom = bigEndian ? new byte[] { 0xFE, 0xFF } : new byte[] { 0xFF, 0xFE };
+            byte[] body = enc.GetBytes("가나다");
+            byte[] bytes = new byte[bom.Length + body.Length];
+            Array.Copy(bom, 0, bytes, 0, bom.Length);
+            Array.Copy(body, 0, bytes, bom.Length, body.Length);
+            using var f = TempFile.WithBytes(".txt", bytes);
+            // BOM(2) + "가나"(4) + half of "다"(1) = 7바이트 → 6바이트(BOM + "가나")로 정렬
+            Assert.Equal(new[] { "가나" }, Util.ReadFirstLinesSmart(f.Path, maxLines: 10, maxBytes: 7));
+        }
+
+        [Fact]
+        public void ReadFirstLinesSmart_ReturnsEmptyForNonPositiveLimitsOrEmptyPath()
+        {
+            using var f = TempFile.WithText(".txt", "hello\n");
+            Assert.Empty(Util.ReadFirstLinesSmart(f.Path, maxLines: 0));
+            Assert.Empty(Util.ReadFirstLinesSmart(f.Path, maxBytes: 0));
+            Assert.Empty(Util.ReadFirstLinesSmart(""));
+            Assert.Empty(Util.ReadFirstLinesSmart(null));
+        }
+
+        [Fact]
+        public void ParseKeyValueLines_DuplicateKeyUsesLastValue_AndPreservesHexColor()
+        {
+            var map = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Util.ParseKeyValueLines(new[]
+            {
+                "KeyViewerPressedColor=#112233",
+                "KeyViewerPressedColor=#AABBCCDD # override",
+            }, map);
+            Assert.Equal("#AABBCCDD", map["KeyViewerPressedColor"]);
+        }
     }
 }

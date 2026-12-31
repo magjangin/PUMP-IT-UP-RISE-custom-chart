@@ -233,8 +233,7 @@ SmokeTest=0
             {
                 byte[] bytes = Util.ReadAllBytesShared(ConfigPath);
                 // UTF-16 LE/BE 및 UTF-32 LE/BE 파일에는 UTF-8 바이트를 덧붙이지 않는다(인코딩 손상 방지)
-                if ((bytes.Length >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF))) ||
-                    (bytes.Length >= 4 && bytes[0] == 0x00 && bytes[1] == 0x00 && bytes[2] == 0xFE && bytes[3] == 0xFF))
+                if (Util.IsMultiByteBom(bytes))
                     return;
 
                 bool utf8 = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
@@ -254,6 +253,7 @@ SmokeTest=0
                 {
                     byte[] add = Util.Utf8NoBom.GetBytes(payload);
                     fs.Write(add, 0, add.Length);
+                    fs.Flush(flushToDisk: true);
                 }
                 Mod.Log?.Msg($"[Config] config.txt에 없던 새 설정 항목 {missing.Count}개를 파일 끝에 기본값으로 추가: {string.Join(", ", missing)}");
             }

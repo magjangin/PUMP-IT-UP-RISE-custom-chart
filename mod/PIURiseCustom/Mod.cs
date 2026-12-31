@@ -12,7 +12,7 @@ namespace PIURiseCustom
 {
     public class Mod : MelonMod
     {
-        public const string Version = "0.8.10";
+        public const string Version = "0.8.11";
 
         internal static MelonLogger.Instance Log;
         internal static HarmonyLib.Harmony PatchHarmony;
@@ -80,6 +80,7 @@ namespace PIURiseCustom
             }
             catch (System.Exception ex)
             {
+                _unityLogCallback = null;
                 Log?.Warning($"[Crash] 크래시 로거 등록 실패(무시): {ex.Message}");
             }
         }
@@ -241,6 +242,8 @@ namespace PIURiseCustom
         /// </summary>
         private static void VerifyEnumLayout(System.Type enumType, string[] expected, int verifiedNameCount, string impact)
         {
+            if (enumType == null || expected == null)
+                return;
             try
             {
                 int count = System.Enum.GetNames(enumType).Length;

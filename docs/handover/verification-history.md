@@ -1,12 +1,16 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-27 (`v0.8.5`). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2026-12-31 (`v0.8.11`, 단위 테스트 201건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.9`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.11`)
+
+- **v0.8.11 (2026-12-31, 10회차 2차 풀코스)**: `GameplayOptionPatches`/`SafePatcher`/`CustomPackManager`/`SongTableInjectorPatches.UIPatches`/`CustomMediaPatches`/`CustomChannelPatches`/`NoteVisualPatches` 긴 메서드·중복 정리, `VideoPlayer` 델리게이트 등록 순서 누수 수정, 소비 프리페치 `Task` 정리, AutoPlay 효과음 시계 역행 가드, `Mod` 크래시 로거 정리, `SmokeTest` null 가드, `CoShowNoMiss` `<>1__state`/`<>2__current` 폴백, `SafePatcher.BuildFingerprintMatched`, 확장자·헤더 스캔·`Color` 무할당 최적화, BOM 판별 공용화(`IsMultiByteBom` 등), macOS `._*` 폴더 제외, `AlbumName` NFD 복원, `config.txt` append flush. `dotnet test` 201/201(+20), Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.
+
+- **v0.8.10 (2026-12-31, 10회차 1차 풀코스)**: 파서·차트·설정·에셋·미디어·오버레이·패치 긴 메서드 분리, `Util.IsSpriteAlive`/`DestroySafe` 공용화, 예외 격리 및 실패 로그 보강, `SafePatcher` 정규식 `Compiled | CultureInvariant`, `WriteAllTextAtomic` 공용화 및 UTF-32 BE 보호. `dotnet test` 181/181, Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.
 
 - **v0.8.9 (2026-12-30)**: 리팩토링만. 288줄짜리 PNG 읽기 함수를 단계별로 나눔(무작위·망가뜨린 그림 3,000개에서 결과가 같음). MelonLoader 0.7.5에서 게시 전 Steam판·1.6.0 사본 `tools\smoke.ps1` PASS.
 - **v0.8.8 (2026-12-29)**: 리팩토링만. 465줄짜리 채보 변환 함수를 헤더 읽기·글자판·변속 블록으로 나눔. 플레이 동작은 그대로다(무작위 3,000개·망가뜨린 1,500개·실제 29개에서 결과가 같음). 게시 전 Steam판·1.6.0 사본에서 `tools\smoke.ps1` PASS.

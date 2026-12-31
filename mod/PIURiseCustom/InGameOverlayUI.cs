@@ -96,12 +96,7 @@ namespace PIURiseCustom
 
         private static void DestroyCanvas()
         {
-            try
-            {
-                if (_canvasObj != null)
-                    UnityEngine.Object.Destroy(_canvasObj);
-            }
-            catch { }
+            Util.DestroySafe(_canvasObj);
             _canvasObj = null;
             _judgeRoot = null;
             _kvRoot = null;
@@ -178,10 +173,10 @@ namespace PIURiseCustom
                 {
                     Color col = grade switch
                     {
-                        0 => new Color(0.3f, 0.95f, 1f, 0.95f),
-                        1 => new Color(0.35f, 1f, 0.45f, 0.95f),
-                        2 => new Color(1f, 0.9f, 0.25f, 0.95f),
-                        _ => new Color(1f, 0.35f, 0.25f, 0.95f)
+                        0 => new Color { r = 0.3f, g = 0.95f, b = 1f, a = 0.95f },
+                        1 => new Color { r = 0.35f, g = 1f, b = 0.45f, a = 0.95f },
+                        2 => new Color { r = 1f, g = 0.9f, b = 0.25f, a = 0.95f },
+                        _ => new Color { r = 1f, g = 0.35f, b = 0.25f, a = 0.95f }
                     };
                     // 첫 프레임부터 밝고 길게 보인다. 위치(오차)는 강조와 관계없이 그대로다.
                     PaintTick(t.Img, col, col.a, 1f);
@@ -246,8 +241,8 @@ namespace PIURiseCustom
             {
                 _trendLastAlpha = alpha;
                 _trendLastTightness = tight;
-                _trendMark.color = new Color(1f, 1f, 1f, alpha * (0.6f + 0.35f * tight));
-                _trendEdge.color = new Color(0f, 0f, 0f, alpha * (0.45f + 0.25f * tight));
+                _trendMark.color = new Color { r = 1f, g = 1f, b = 1f, a = alpha * (0.6f + 0.35f * tight) };
+                _trendEdge.color = new Color { r = 0f, g = 0f, b = 0f, a = alpha * (0.45f + 0.25f * tight) };
             }
         }
 
@@ -292,7 +287,7 @@ namespace PIURiseCustom
             }
             catch
             {
-                UnityEngine.Object.Destroy(tex);
+                Util.DestroySafe(tex);
                 throw;
             }
             sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
@@ -403,7 +398,9 @@ namespace PIURiseCustom
             _barH = _barVertical ? 320f : 24f;
             int barShape = SaveCustomConfig.JudgmentBarShape;
             int rangeShape = SaveCustomConfig.JudgmentBarRangeShape < 0 ? barShape : SaveCustomConfig.JudgmentBarRangeShape;
-            string side = (SaveCustomConfig.JudgmentBarSide ?? "Center").Trim().ToLowerInvariant();
+            ReadOnlySpan<char> side = (SaveCustomConfig.JudgmentBarSide ?? "Center").AsSpan().Trim();
+            bool isRight = side.Equals("right", StringComparison.OrdinalIgnoreCase);
+            bool isLeft = side.Equals("left", StringComparison.OrdinalIgnoreCase);
 
             _judgeRoot = new GameObject("JudgmentBar");
             _judgeRoot.transform.SetParent(_canvasObj.transform, false);
@@ -412,12 +409,12 @@ namespace PIURiseCustom
 
             if (_barVertical)
             {
-                float x = side == "right" ? 880f : -880f;
+                float x = isRight ? 880f : -880f;
                 jrt.anchoredPosition = new Vector2(x, 0f);
             }
             else
             {
-                float x = side == "left" ? -720f : (side == "right" ? 720f : 0f);
+                float x = isLeft ? -720f : (isRight ? 720f : 0f);
                 jrt.anchoredPosition = new Vector2(x, -260f);
             }
 
