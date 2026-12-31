@@ -168,80 +168,111 @@ namespace PIURiseCustom
                 return null;
 
             // 캐시를 디스크 확인(File.Exists)보다 먼저 본다 — 이 함수는 리스트 셀 갱신마다 불린다
+            if (TryGetCachedJacket(jacketPath, out var cachedSprite))
+                return cachedSprite;
+
+            if (!File.Exists(jacketPath))
+                return null;
+
+            Texture2D tex = TryLoadPrefetchedTexture(jacketPath, out string how);
+            try
+            {
+                if (tex is null)
+                {
+                    tex = LoadTextureWithUnity(jacketPath, out how);
+                    if (tex is null)
+                        return null;
+                }
+                return CreateCachedSprite(jacketPath, tex, how);
+            }
+            catch (Exception ex)
+            {
+                Util.DestroySafe(tex);
+                lock (_decodeLock) _jacketFailed.Add(jacketPath);
+                Mod.Log?.Warning($"[CustomJacket] 로드 실패 ({jacketPath}): {ex.Message}");
+                return null;
+            }
+        }
+
+        private static bool TryGetCachedJacket(string jacketPath, out Sprite sprite)
+        {
+            sprite = null;
             lock (_decodeLock)
             {
                 if (_jacketCache.TryGetValue(jacketPath, out var cached))
                 {
                     if (cached is not null && cached != null && cached.texture != null)
-                        return cached;
-                    if (cached is not null && cached != null)
                     {
-                        try { UnityEngine.Object.Destroy(cached); } catch { }
+                        sprite = cached;
+                        return true;
                     }
+                    if (cached is not null && cached != null)
+                        Util.DestroySafe(cached);
                     _jacketCache.Remove(jacketPath);
                 }
                 if (_jacketFailed.Contains(jacketPath))
-                    return null;
+                    return true;
             }
+            return false;
+        }
 
-            if (!File.Exists(jacketPath))
+        private static Texture2D TryLoadPrefetchedTexture(string jacketPath, out string how)
+        {
+            how = null;
+            var pending = TakePending(jacketPath);
+            if (pending == null)
                 return null;
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            Texture2D tex = null;
-            Sprite sprite = null;
-            string how = null;
-
-            // 1) 백그라운드에서 미리 푼 결과가 있으면 원시 픽셀만 올린다
-            var pending = TakePending(jacketPath);
-            if (pending != null)
-            {
-                try
-                {
-                    bool wasDone = pending.IsCompleted;
-                    var img = pending.GetAwaiter().GetResult();
-                    if (img != null)
-                    {
-                        double waitMs = sw.Elapsed.TotalMilliseconds;
-                        tex = TextureFromDecoded(img);
-                        double uploadMs = sw.Elapsed.TotalMilliseconds - waitMs;
-                        how = wasDone ? $"미리 디코딩됨, 업로드 {uploadMs:0.0}ms"
-                                      : $"미리 디코딩 대기 {waitMs:0.0}ms + 업로드 {uploadMs:0.0}ms";
-                    }
-                }
-                catch (Exception ex)
-                {
-                    tex = null;
-                    Mod.Log?.Warning($"[CustomJacket] 미리 디코딩 결과 사용 실패 → 기존 방식으로 다시 읽음 ({Path.GetFileName(jacketPath)}): {ex.Message}");
-                }
-            }
-
             try
             {
-                // 2) 예전 방식: 메인 스레드에서 Unity가 직접 디코딩 (JPEG, 미리 풀지 않은 파일, 디코더가 거부한 PNG)
-                if (tex is null)
-                {
-                    sw.Restart();
-                    byte[] bytes = Util.ReadAllBytesShared(jacketPath);
-                    if (bytes == null || bytes.Length == 0)
-                    {
-                        lock (_decodeLock) _jacketFailed.Add(jacketPath);
-                        Mod.Log?.Warning($"[CustomJacket] 빈 이미지 파일 ({jacketPath}) — 재시작 전까지 다시 시도하지 않음");
-                        return null;
-                    }
-                    tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                    bool ok = ImageConversion.LoadImage(tex, new Il2CppStructArray<byte>(bytes), false);
-                    if (!ok || tex.width <= 0 || tex.height <= 0)
-                    {
-                        UnityEngine.Object.Destroy(tex);
-                        tex = null;
-                        lock (_decodeLock) _jacketFailed.Add(jacketPath);
-                        Mod.Log?.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
-                        return null;
-                    }
-                    how = $"메인 스레드 디코딩 {sw.Elapsed.TotalMilliseconds:0.0}ms";
-                }
+                bool wasDone = pending.IsCompleted;
+                var img = pending.GetAwaiter().GetResult();
+                if (img == null)
+                    return null;
+                double waitMs = sw.Elapsed.TotalMilliseconds;
+                var tex = TextureFromDecoded(img);
+                double uploadMs = sw.Elapsed.TotalMilliseconds - waitMs;
+                how = wasDone ? $"미리 디코딩됨, 업로드 {uploadMs:0.0}ms"
+                              : $"미리 디코딩 대기 {waitMs:0.0}ms + 업로드 {uploadMs:0.0}ms";
+                return tex;
+            }
+            catch (Exception ex)
+            {
+                Mod.Log?.Warning($"[CustomJacket] 미리 디코딩 결과 사용 실패 → 기존 방식으로 다시 읽음 ({Path.GetFileName(jacketPath)}): {ex.Message}");
+                return null;
+            }
+        }
 
+        private static Texture2D LoadTextureWithUnity(string jacketPath, out string how)
+        {
+            how = null;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            byte[] bytes = Util.ReadAllBytesShared(jacketPath);
+            if (bytes == null || bytes.Length == 0)
+            {
+                lock (_decodeLock) _jacketFailed.Add(jacketPath);
+                Mod.Log?.Warning($"[CustomJacket] 빈 이미지 파일 ({jacketPath}) — 재시작 전까지 다시 시도하지 않음");
+                return null;
+            }
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            bool ok = ImageConversion.LoadImage(tex, new Il2CppStructArray<byte>(bytes), false);
+            if (!ok || tex.width <= 0 || tex.height <= 0)
+            {
+                Util.DestroySafe(tex);
+                lock (_decodeLock) _jacketFailed.Add(jacketPath);
+                Mod.Log?.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
+                return null;
+            }
+            how = $"메인 스레드 디코딩 {sw.Elapsed.TotalMilliseconds:0.0}ms";
+            return tex;
+        }
+
+        private static Sprite CreateCachedSprite(string jacketPath, Texture2D tex, string how)
+        {
+            Sprite sprite = null;
+            try
+            {
                 sprite = Sprite.Create(
                     tex,
                     new Rect(0f, 0f, tex.width, tex.height),
@@ -249,6 +280,8 @@ namespace PIURiseCustom
                     100f,
                     0,
                     SpriteMeshType.FullRect);
+                if (sprite == null)
+                    throw new InvalidOperationException("Sprite.Create가 null을 반환했습니다.");
 
                 sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
@@ -256,19 +289,10 @@ namespace PIURiseCustom
                 lock (_decodeLock) _jacketCache[jacketPath] = sprite;
                 return sprite;
             }
-            catch (Exception ex)
+            catch
             {
-                if (sprite != null)
-                {
-                    try { UnityEngine.Object.Destroy(sprite); } catch { }
-                }
-                if (tex != null)
-                {
-                    try { UnityEngine.Object.Destroy(tex); } catch { }
-                }
-                lock (_decodeLock) _jacketFailed.Add(jacketPath);
-                Mod.Log?.Warning($"[CustomJacket] 로드 실패 ({jacketPath}): {ex.Message}");
-                return null;
+                Util.DestroySafe(sprite);
+                throw;
             }
         }
 
