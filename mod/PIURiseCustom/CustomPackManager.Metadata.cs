@@ -298,19 +298,19 @@ namespace PIURiseCustom
         {
             try
             {
-                string ext = Path.GetExtension(chartPath)?.ToLowerInvariant();
+                bool isUcs = ExtOf(chartPath).Equals(".ucs", StringComparison.OrdinalIgnoreCase);
                 // 부팅 스캔 시 거대한 BMS 전체를 읽지 않고 헤더 앞부분(최대 200줄 / 32KB)만 읽는다
                 const int headerMaxLines = 200;
                 const int headerMaxBytes = 32768;
                 string[] headLines = Util.ReadFirstLinesSmart(chartPath, maxLines: headerMaxLines, maxBytes: headerMaxBytes);
-                bool sawTitle = ScanHeaderLines(headLines, ext, pack);
+                bool sawTitle = ScanHeaderLines(headLines, isUcs, pack);
                 // BMS 파서는 v0.3.13부터 헤더가 데이터 뒤에 있어도 읽는데, 목록 제목은 앞부분만 봐서 폴더 이름으로 나왔다(v0.3.15).
                 // 앞부분에 #TITLE이 없고 파일이 32KB를 넘거나 200줄 상한에 걸렸다면(8MB 이하) 전체를 한 번 더 훑는다.
-                if (!sawTitle && ext != ".ucs")
+                if (!sawTitle && !isUcs)
                 {
                     long len = new FileInfo(chartPath).Length;
                     if ((len > headerMaxBytes || headLines.Length >= headerMaxLines) && len <= 8L * 1024 * 1024)
-                        ScanHeaderLines(Util.ReadAllLinesSmart(chartPath), ext, pack);
+                        ScanHeaderLines(Util.ReadAllLinesSmart(chartPath), false, pack);
                 }
             }
             catch (Exception ex)
@@ -323,18 +323,29 @@ namespace PIURiseCustom
         private static readonly char[] LevelSeparators = { ',', '/', '|', ' ', '\t', '，', '、', '／', '　' };
 
         // 헤더 줄에서 제목·아티스트·BPM·레벨을 읽는다. #TITLE을 봤으면 true.
-        private static bool ScanHeaderLines(string[] lines, string ext, CustomPack pack)
+        private static bool ScanHeaderLines(string[] lines, bool isUcs, CustomPack pack)
         {
             bool sawTitle = false;
             bool ucsBpmSet = false;
             foreach (string raw in lines)
             {
                 if (raw == null) continue;
-                string line = raw.Trim();
-                if (line.IndexOf('\t') >= 0)
-                    line = line.Replace('\t', ' ');
+                ReadOnlySpan<char> span = raw.AsSpan().Trim();
+                if (span.IsEmpty) continue;
 
-                if (ext == ".ucs")
+                // 대형 BMS 전체 재스캔 시 대부분을 차지하는 데이터 줄(#MMMCC:)과 무관한 줄에서 문자열 할당을 건너뛴다
+                if (isUcs)
+                {
+                    if (span[0] != ':') continue;
+                }
+                else
+                {
+                    if (span[0] != '#' || (span.Length > 6 && span[6] == ':')) continue;
+                }
+
+                string line = span.IndexOf('\t') >= 0 ? span.ToString().Replace('\t', ' ') : span.ToString();
+
+                if (isUcs)
                 {
                     if (line.StartsWith(":Mode=", StringComparison.OrdinalIgnoreCase))
                     {

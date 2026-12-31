@@ -252,7 +252,8 @@ namespace PIURiseCustom
                 throw new ArgumentNullException(nameof(chart));
 
             int laneCount = Math.Max(1, chart.LaneCount);
-            var blocks = chart.Blocks ?? new List<ChartBlock>();
+            var blocks = chart.Blocks;
+            int blockCount = blocks?.Count ?? 0;
             noteObjects = 0;
 
             var step = new Step_t
@@ -260,14 +261,14 @@ namespace PIURiseCustom
                 nNoteOffset = 0,
                 nNote = laneCount,
                 bDirect = 0,
-                nBlock = blocks.Count
+                nBlock = blockCount
             };
 
-            var ilBlocks = new Il2CppReferenceArray<Block>(blocks.Count);
+            var ilBlocks = new Il2CppReferenceArray<Block>(blockCount);
             string emptyRowPattern = new string('.', laneCount);
             float curTimeMs = 0f;
 
-            for (int bi = 0; bi < blocks.Count; bi++)
+            for (int bi = 0; bi < blockCount; bi++)
             {
                 ilBlocks[bi] = BuildBlock(blocks[bi], laneCount, emptyRowPattern, ref curTimeMs, out int blockNotes);
                 noteObjects += blockNotes;

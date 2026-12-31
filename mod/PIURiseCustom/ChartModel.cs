@@ -76,14 +76,16 @@ namespace PIURiseCustom
             if (string.IsNullOrEmpty(path))
                 throw new ArgumentException("차트 파일 경로가 비어 있습니다.", nameof(path));
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            string ext = Path.GetExtension(path)?.ToLowerInvariant();
+            ReadOnlySpan<char> ext = Path.GetExtension(path.AsSpan());
             ParsedChart chart;
-            if (ext == ".ucs")
+            if (ext.Equals(".ucs", StringComparison.OrdinalIgnoreCase))
                 chart = ParseUcs(path, extraOffsetMs);
-            else if (ext == ".bms" || ext == ".bme" || ext == ".bml")
+            else if (ext.Equals(".bms", StringComparison.OrdinalIgnoreCase) ||
+                     ext.Equals(".bme", StringComparison.OrdinalIgnoreCase) ||
+                     ext.Equals(".bml", StringComparison.OrdinalIgnoreCase))
                 chart = ParseBms(path, extraOffsetMs);
             else
-                throw new NotSupportedException($"지원하지 않는 차트 확장자: {ext}");
+                throw new NotSupportedException($"지원하지 않는 차트 확장자: {ext.ToString()}");
             chart.ParseMs = sw.Elapsed.TotalMilliseconds;
             return chart;
         }
