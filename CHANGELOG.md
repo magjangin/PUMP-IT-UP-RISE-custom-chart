@@ -1,5 +1,33 @@
 # Changelog
 
+## [Unreleased]
+
+플레이 동작은 그대로 유지하며, 2차 10회차 풀코스 감사·리팩토링·업데이트 내성·최적화·단위 테스트 확충을 반영한 변경입니다.
+
+### 리팩토링
+- **긴 메서드 분리:** `GameplayOptionPatches.cs`(`EvaluateSaveBlockReason`·`TryGetRemainingBgmWindow`·`BindStateMembers`·`ReadState`·`WriteCurrent`), `SafePatcher.cs`(`PatchFailureStats`·`CollectPatchTypes`·`ApplySinglePatch`·`LogPatchSummary`·`PrecompileAllHelpers`·`LogHelperSummary`), `CustomPackManager.cs`(`TryAddPack`·`ScanTopLevelFolder`), `SongTableInjectorPatches.UIPatches.cs`(`ApplyLoadingCurtain`·`ConfigureTitleText`·`DisableTitleMarqueeBehaviours`), `CustomMediaPatches.cs`(`LoadAudioIntoPlayer`).
+- **중복 헬퍼·매직 상수 정리:** `CustomChannelPatches.cs`(`RenderCustomWordPixels`·`ApplyChannelLabelSprite`, 그림자 알고리즘 무변경), `NoteVisualPatches.cs`(`DestroyCustomLaneSprites`, 레인 배열 길이 기준 통일, `Util.DestroySafe`).
+
+### 감사·안정성
+- **누수·예외·시계 가드:** `CustomMediaPatches.Video.cs`에서 `VideoPlayer` 이벤트 등록 직전에 `Player`/`Error`/`Prepared` 슬롯을 기록해 `add_prepareCompleted` 실패 시에도 델리게이트가 남지 않게 수정하고, `CustomMediaPatches.cs`에서 소비된 프리페치 `Task` 참조를 `finally`로 정리했습니다. `GameplayOptionPatches.cs` AutoPlay 효과음의 비유한·역행 시계 가드, `Mod.cs` 크래시 로거 등록 실패 시 콜백 정리, `SmokeTest.cs` 곡 종료 전환 null 가드, `InGameOverlayUI.cs` `Util.DestroySafe` 통일을 반영했습니다.
+- **업데이트 내성·호환성 보고:** `GameplayOptionPatches.cs` `CoShowNoMiss` 상태 필드의 `<>1__state`/`<>2__current` 폴백 및 누락 경고를 추가하고, `SafePatcher.cs`에 `BuildFingerprintMatched` 및 0개 패치 오류 로그를, `Mod.cs` `VerifyEnumLayout`에 null 방어를 보강했습니다.
+
+### 성능·할당 최적화
+- `ChartModel.cs`와 `CustomPackManager.Metadata.cs`의 확장자 판별을 무할당 `ReadOnlySpan<char>` 비교로 전환하고, 대형 BMS 헤더 재스캔 시 데이터 줄(`#MMMCC:`)의 문자열 할당을 생략했습니다.
+- `InGameOverlayUI.cs` 판정 틱·평균 표시의 `Color` 생성자 호출을 필드 초기화자로 줄이고 `JudgmentBarSide` 비교를 무할당 `OrdinalIgnoreCase`로 변경했으며, `CustomChartParsers.cs` `BuildStep`의 빈 리스트 임시 할당을 제거했습니다.
+
+### 플랫폼·인코딩·경계 감사
+- `Util.Text.cs`에 `IsUtf32LeBom`·`IsUtf32BeBom`·`IsUtf32Bom`·`IsUtf16Bom`·`IsMultiByteBom` 순수 헬퍼를 공용화하고 `SaveCustomConfig.AppendMissingKeys`에 재사용 및 `fs.Flush(flushToDisk: true)`를 추가했습니다.
+- `CustomPackManager.cs` `GetDirectoriesSorted`에서 macOS 부속 폴더(`._*`)를 제외하고, `CustomPackManager.Metadata.cs` `BuildPack`에서 `AlbumName`의 NFD 한글 자모 분리를 복원했습니다.
+
+### 테스트
+- `tests/PIURiseCustom.Tests` 단위 테스트 20건 추가(`181` → `201`건): 멀티바이트 BOM 분류·상호 배타성, `IsMacSidecarFile` 빈/null/폴더 경로, `ReadFirstLinesSmart` UTF-16 LE/BE 2바이트 경계 정렬·비양수 한도, 중복 키 및 `#RRGGBBAA` 보존, 대문자 확장자(`.UCS`/`.BMS`/`.BME`/`.BML`).
+
+### 검증
+- `dotnet build mod\PIURiseCustom\PIURiseCustom.csproj -c Release -p:Deploy=false -warnaserror` 경고 0 / 오류 0.
+- `dotnet build mod\PIURiseSkeleton\PIURiseSkeleton.csproj -c Release -warnaserror` 경고 0 / 오류 0.
+- `dotnet test tests\PIURiseCustom.Tests -c Release` 201/201 통과.
+
 ## [0.8.10] - 2026-12-31
 
 플레이 동작은 그대로 유지하며, 10회차 풀코스 감사·리팩토링·단위 테스트 확충을 반영한 버전입니다.
