@@ -225,5 +225,47 @@ namespace PIURiseCustom.Tests
             Util.ParseKeyValueLines(new[] { "# 주석", "", "// 주석", "[섹션]", null, line }, map);
             Assert.Equal(value, Assert.Single(map, p => p.Key == key).Value);
         }
+
+        [Fact]
+        public void ReadFirstLinesSmart_AlignsUtf32BeToFourByteBoundary()
+        {
+            var utf32Be = new UTF32Encoding(bigEndian: true, byteOrderMark: false);
+            byte[] body = utf32Be.GetBytes("가나다");
+            byte[] bytes = new byte[body.Length + 4];
+            bytes[0] = 0x00; bytes[1] = 0x00; bytes[2] = 0xFE; bytes[3] = 0xFF;
+            Array.Copy(body, 0, bytes, 4, body.Length);
+            using var f = TempFile.WithBytes(".txt", bytes);
+            string[] lines = Util.ReadFirstLinesSmart(f.Path, maxLines: 10, maxBytes: 14);
+            Assert.Equal(new[] { "가나" }, lines);
+        }
+
+        [Fact]
+        public void WriteAllTextAtomic_CreatesAndOverwritesWithoutLeavingTempFiles()
+        {
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "piurise-atomic-" + Guid.NewGuid().ToString("N"));
+            string target = System.IO.Path.Combine(dir, "config.txt");
+            try
+            {
+                Util.WriteAllTextAtomic(target, "OfflineMode=1\n", Util.Utf8NoBom);
+                Assert.Equal("OfflineMode=1\n", System.IO.File.ReadAllText(target, Encoding.UTF8));
+
+                Util.WriteAllTextAtomic(target, "OfflineMode=0\nAutoPlay=1\n", Util.Utf8NoBom);
+                Assert.Equal("OfflineMode=0\nAutoPlay=1\n", System.IO.File.ReadAllText(target, Encoding.UTF8));
+                Assert.Single(System.IO.Directory.GetFiles(dir));
+            }
+            finally
+            {
+                try { if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, recursive: true); } catch { }
+            }
+        }
+
+        [Fact]
+        public void WriteAllTextAtomic_AndReadAllBytesShared_ThrowOnEmptyPath()
+        {
+            Assert.Throws<ArgumentException>(() => Util.WriteAllTextAtomic("", "x"));
+            Assert.Throws<ArgumentException>(() => Util.WriteAllTextAtomic(null, "x"));
+            Assert.Throws<ArgumentException>(() => Util.ReadAllBytesShared(""));
+            Assert.Throws<ArgumentException>(() => Util.ReadAllBytesShared(null));
+        }
     }
 }
