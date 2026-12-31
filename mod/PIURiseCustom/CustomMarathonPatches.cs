@@ -216,6 +216,12 @@ namespace PIURiseCustom
                 pd.SelectedLevel = lv;
                 SongTableInjectorPatches.LastCustomSelectedLevel = lv;
 
+                if (_activeResultUI == null)
+                {
+                    Mod.Log?.Warning("[Marathon] 결과창이 이미 닫혀 다음 곡 자동 진입을 중단합니다");
+                    ClearMarathonSession(clearPlayed: false, destroyBanner: true, resetTransition: true);
+                    return;
+                }
                 DestroyBanner();
                 Mod.Log?.Msg($"[Marathon] 다음 곡 자동 진입: {next.Title} ({next.SongId}, Lv.{lv})");
                 _activeResultUI.DoReplay();

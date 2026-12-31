@@ -171,7 +171,7 @@ namespace PIURiseCustom
                                 pd.Curtain = spr;
                         }
 
-                        Mod.Log?.Msg($"[MainStation.GAMESTART] 복원 완료 → {__state.OrigSongId} ({pd.Song.TitleEng}, Lv.{pd.SelectedLevel})");
+                        Mod.Log?.Msg($"[MainStation.GAMESTART] 복원 완료 → {__state.OrigSongId} ({(pd.Song != null ? pd.Song.TitleEng : "(null)")}, Lv.{pd.SelectedLevel})");
                     }
                 }
                 catch (Exception ex)

@@ -284,6 +284,8 @@ namespace PIURiseCustom
                 tex.Apply();
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                if (sp == null)
+                    throw new InvalidOperationException("Sprite.Create가 null을 반환했습니다.");
             }
             catch
             {

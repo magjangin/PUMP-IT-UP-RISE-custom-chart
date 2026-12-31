@@ -157,7 +157,7 @@ namespace PIURiseCustom
             }
             catch
             {
-                UnityEngine.Object.Destroy(tex);
+                Util.DestroySafe(tex);
                 throw;
             }
         }
