@@ -102,6 +102,9 @@ namespace PIURiseCustom
                         }
                         return decoded;
                     });
+                    // 소비 전 실패(예: 잠금 예외)가 GC 시점에 UnobservedTaskException으로 남지 않게 관찰 처리
+                    task.ContinueWith(static t => _ = t.Exception,
+                        System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted | System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously);
                     _decodePending[path] = (task, bytes);
                     _decodePendingBytes += bytes;
                 }

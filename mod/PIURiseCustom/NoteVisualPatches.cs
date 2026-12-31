@@ -157,8 +157,8 @@ namespace PIURiseCustom
                 try
                 {
                     var tex = old.texture;
-                    UnityEngine.Object.Destroy(old);
-                    if (tex != null) UnityEngine.Object.Destroy(tex);
+                    Util.DestroySafe(old);
+                    Util.DestroySafe(tex);
                 }
                 catch { }
             }

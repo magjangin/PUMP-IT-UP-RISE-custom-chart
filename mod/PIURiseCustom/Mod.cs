@@ -46,7 +46,7 @@ namespace PIURiseCustom
         {
             ClearAllStageSubsystems();
             // 매 프레임 예외 경고는 씬마다 1회씩 다시 허용한다 — 첫 씬의 일시적 예외 하나로 이후 씬의 새 오류가 영영 묻히지 않게(v0.3.26)
-            _overlayTickFailed = _marathonTickFailed = false;
+            _overlayTickFailed = _marathonTickFailed = _smokeTickFailed = false;
             lock (_unityCrashLock) _seenUnityCrashes.Clear();
             Log?.Msg($"Scene loaded: [{buildIndex}] {sceneName}");
         }
