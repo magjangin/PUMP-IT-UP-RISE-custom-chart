@@ -15,6 +15,16 @@ namespace PIURiseCustom
         public bool BgaUrlOk, BgaPlaying;
         public int Perfect, Great, Good, Bad, Miss;
         public int Judged => Perfect + Great + Good + Bad + Miss;
+        // 놓친 노트가 모드 탓인지 PC가 잠깐 멈춘 탓인지 가리는 기록. 합격 여부에는 쓰지 않는다.
+        public FrameHitch Longest;
+        public FrameHitch FirstMiss;        // 첫 BAD/MISS가 난 프레임 (없으면 기본값)
+    }
+
+    /// <summary>한 프레임의 길이와 그때의 음악 위치.</summary>
+    internal readonly struct FrameHitch
+    {
+        internal readonly double Ms, MusicSeconds;
+        internal FrameHitch(double ms, double musicSeconds) { Ms = ms; MusicSeconds = musicSeconds; }
     }
 
     /// <summary>무인 점검의 합격·불합격 판정. 어떤 단계가 깨졌는지 한 줄로 읽히게 이유를 모은다.</summary>
@@ -46,9 +56,14 @@ namespace PIURiseCustom
         {
             if (s == null) return "측정값 없음";
             string bga = !s.BgaExpected ? "없음" : s.BgaUrlOk && s.BgaPlaying ? "재생 중" : "이상";
-            return string.Format(CultureInfo.InvariantCulture,
+            string line = string.Format(CultureInfo.InvariantCulture,
                 "{0}회차: 노트 {1}개 · 음악 {2:0.0}→{3:0.0}초 · BGA {4} · 판정 P{5}/G{6}/g{7}/B{8}/M{9}",
                 s.Round, s.NoteCount, s.BgmBefore, s.BgmAfter, bga, s.Perfect, s.Great, s.Good, s.Bad, s.Miss);
+            if (s.Longest.Ms > 0)
+                line += string.Format(CultureInfo.InvariantCulture, " · 가장 긴 프레임 {0:0}ms(음악 {1:0.0}초)", s.Longest.Ms, s.Longest.MusicSeconds);
+            if (s.FirstMiss.Ms > 0)
+                line += string.Format(CultureInfo.InvariantCulture, " · 첫 BAD/MISS 때 프레임 {0:0}ms(음악 {1:0.0}초)", s.FirstMiss.Ms, s.FirstMiss.MusicSeconds);
+            return line;
         }
     }
 }
