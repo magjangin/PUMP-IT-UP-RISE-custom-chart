@@ -35,6 +35,33 @@ namespace PIURiseCustom
         internal static readonly List<string> FailedPatches = new();
         internal static int AppliedCount { get; private set; }
 
+        private sealed class PatchFailureStats
+        {
+            public readonly SortedDictionary<string, int> ByGroup = new(StringComparer.Ordinal);
+            public int OfflineFailed;
+            public int OnlineGuardFailed;
+            public int SaveGuardFailed;
+
+            public void Record(Type type)
+            {
+                // 패치 클래스는 기능별 정적 클래스(OfflineStubPatches 등) 안에 중첩돼 있다 → 바깥 클래스 이름이 곧 기능 그룹
+                string group = type.DeclaringType?.Name ?? "Mod";
+                ByGroup[group] = ByGroup.TryGetValue(group, out int n) ? n + 1 : 1;
+                if (type.DeclaringType == typeof(OfflineStubPatches))
+                {
+                    OfflineFailed++;
+                    if (type == typeof(OfflineStubPatches.NetworkManager_Send_Patch) ||
+                        type == typeof(OfflineStubPatches.CommonUtil_SetPlayLogAtServer_Patch))
+                        OnlineGuardFailed++;
+                }
+                else if (type == typeof(GameplayOptionPatches.PlayerData_SaveUserPlayResult_BlockSave_Patch) ||
+                         type == typeof(GameplayOptionPatches.PlayerData_TrimMainLog_Guard_Patch))
+                {
+                    SaveGuardFailed++;
+                }
+            }
+        }
+
         public static void ApplyAll(HarmonyLib.Harmony harmony)
         {
             FailedPatches.Clear();
@@ -47,6 +74,21 @@ namespace PIURiseCustom
             }
 
             var allTypes = AccessTools.GetTypesFromAssembly(typeof(SafePatcher).Assembly);
+            var patchTypes = CollectPatchTypes(allTypes);
+            var stats = new PatchFailureStats();
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            int preparedMethods = 0;
+
+            foreach (var type in patchTypes)
+                ApplySinglePatch(harmony, type, stats, ref preparedMethods);
+
+            LogPatchSummary(patchTypes.Count, stats);
+            PrecompileAllHelpers(allTypes, patchTypes, sw, preparedMethods);
+        }
+
+        private static List<Type> CollectPatchTypes(Type[] allTypes)
+        {
             var patchTypes = new List<Type>();
             foreach (var t in allTypes)
             {
@@ -55,81 +97,65 @@ namespace PIURiseCustom
                     patchTypes.Add(t);
             }
             patchTypes.Sort((a, b) => string.CompareOrdinal(a.FullName, b.FullName));
+            return patchTypes;
+        }
 
-            var failedByGroup = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            int offlineFailed = 0;
-            int onlineGuardFailed = 0;
-            int saveGuardFailed = 0;
-
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            int preparedMethods = 0;
-
-            foreach (var type in patchTypes)
+        private static void ApplySinglePatch(HarmonyLib.Harmony harmony, Type type, PatchFailureStats stats, ref int preparedMethods)
+        {
+            try
             {
-                try
-                {
-                    // 패치 본문을 걸기 전에 미리 JIT한다(v0.3.6). 게임 업데이트로 interop에서 필드·메서드가 사라지면
-                    // 예전엔 그 패치가 처음 불릴 때 MissingFieldException 등이 나고, Il2CppInterop 트램펄린이 예외를 삼켜
-                    // Prefix라면 원본 메서드까지 조용히 건너뛰었다. 여기서 실패하면 패치를 아예 걸지 않아 원본이 그대로 돈다.
-                    preparedMethods += PrecompileType(type);
-                    var patched = harmony.CreateClassProcessor(type).Patch();
-                    // 업데이트로 TargetMethod(s)가 빈 목록·null을 돌려주면 Harmony는 예외 없이 "0개 패치"로 끝날 수 있다.
-                    // 그 경우를 '적용 성공'으로 세면 기능이 조용히 빠진다 → 실패로 집계해 그룹별 경고·Error 승격 경로를 그대로 탄다(v0.3.26).
-                    if (patched == null || patched.Count == 0)
-                        throw new InvalidOperationException("대상 메서드 0개 — TargetMethod가 업데이트 후 아무 메서드도 찾지 못했습니다");
-                    AppliedCount++;
-                }
-                catch (Exception ex)
-                {
-                    FailedPatches.Add(type.Name);
-                    // 패치 클래스는 기능별 정적 클래스(OfflineStubPatches 등) 안에 중첩돼 있다 → 바깥 클래스 이름이 곧 기능 그룹
-                    string group = type.DeclaringType?.Name ?? "Mod";
-                    failedByGroup[group] = failedByGroup.TryGetValue(group, out int n) ? n + 1 : 1;
-                    if (type.DeclaringType == typeof(OfflineStubPatches))
-                    {
-                        offlineFailed++;
-                        if (type == typeof(OfflineStubPatches.NetworkManager_Send_Patch) ||
-                            type == typeof(OfflineStubPatches.CommonUtil_SetPlayLogAtServer_Patch))
-                            onlineGuardFailed++;
-                    }
-                    else if (type == typeof(GameplayOptionPatches.PlayerData_SaveUserPlayResult_BlockSave_Patch) ||
-                             type == typeof(GameplayOptionPatches.PlayerData_TrimMainLog_Guard_Patch))
-                    {
-                        saveGuardFailed++;
-                    }
-
-                    Mod.Log?.Warning($"[Patch] 적용 실패(해당 기능만 비활성): {type.FullName} — {DescribeRoot(ex)}");
-                }
+                // 패치 본문을 걸기 전에 미리 JIT한다(v0.3.6). 게임 업데이트로 interop에서 필드·메서드가 사라지면
+                // 예전엔 그 패치가 처음 불릴 때 MissingFieldException 등이 나고, Il2CppInterop 트램펄린이 예외를 삼켜
+                // Prefix라면 원본 메서드까지 조용히 건너뛰었다. 여기서 실패하면 패치를 아예 걸지 않아 원본이 그대로 돈다.
+                preparedMethods += PrecompileType(type);
+                var patched = harmony.CreateClassProcessor(type).Patch();
+                // 업데이트로 TargetMethod(s)가 빈 목록·null을 돌려주면 Harmony는 예외 없이 "0개 패치"로 끝날 수 있다.
+                // 그 경우를 '적용 성공'으로 세면 기능이 조용히 빠진다 → 실패로 집계해 그룹별 경고·Error 승격 경로를 그대로 탄다(v0.3.26).
+                if (patched == null || patched.Count == 0)
+                    throw new InvalidOperationException("대상 메서드 0개 — TargetMethod가 업데이트 후 아무 메서드도 찾지 못했습니다");
+                AppliedCount++;
             }
+            catch (Exception ex)
+            {
+                FailedPatches.Add(type.Name);
+                stats.Record(type);
+                Mod.Log?.Warning($"[Patch] 적용 실패(해당 기능만 비활성): {type.FullName} — {DescribeRoot(ex)}");
+            }
+        }
 
+        private static void LogPatchSummary(int totalCount, PatchFailureStats stats)
+        {
             if (FailedPatches.Count == 0)
             {
-                Mod.Log?.Msg($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용 완료");
+                Mod.Log?.Msg($"[Patch] Harmony 패치 {AppliedCount}/{totalCount}개 적용 완료");
             }
             else
             {
                 var groupSb = new StringBuilder();
-                foreach (var kv in failedByGroup)
+                foreach (var kv in stats.ByGroup)
                 {
                     if (groupSb.Length > 0) groupSb.Append(", ");
                     groupSb.Append(kv.Key).Append(' ').Append(kv.Value).Append('개');
                 }
-                Mod.Log?.Warning($"[Patch] Harmony 패치 {AppliedCount}/{patchTypes.Count}개 적용, 실패 {FailedPatches.Count}개 [{groupSb}]: {string.Join(", ", FailedPatches)} " +
+                Mod.Log?.Warning($"[Patch] Harmony 패치 {AppliedCount}/{totalCount}개 적용, 실패 {FailedPatches.Count}개 [{groupSb}]: {string.Join(", ", FailedPatches)} " +
                                 "— 게임 업데이트로 대상 메서드가 바뀌었을 수 있습니다. docs/hooks.md 업데이트 점검 절차를 따르세요.");
             }
 
             // 오프라인 관문 또는 OnlineGuard가 하나라도 빠지면 실제 서버로 기록이 나갈 수 있다. 다른 기능 실패와 달리 조용히 넘기면 안 된다.
-            if (offlineFailed > 0 && SaveCustomConfig.OfflineMode)
-                Mod.Log?.Error($"[Patch] 오프라인 스텁 패치 {offlineFailed}개 적용 실패 — OfflineMode=1이어도 일부 통신이 실제 서버로 나갈 수 있습니다. " +
+            if (stats.OfflineFailed > 0 && SaveCustomConfig.OfflineMode)
+                Mod.Log?.Error($"[Patch] 오프라인 스텁 패치 {stats.OfflineFailed}개 적용 실패 — OfflineMode=1이어도 일부 통신이 실제 서버로 나갈 수 있습니다. " +
                               "고치기 전에는 온라인 계정으로 플레이하지 마세요 (docs/hooks.md §5-6).");
-            else if (onlineGuardFailed > 0)
-                Mod.Log?.Error($"[OnlineGuard] 온라인 결과 보호 패치 {onlineGuardFailed}개 적용 실패 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다. " +
+            else if (stats.OnlineGuardFailed > 0)
+                Mod.Log?.Error($"[OnlineGuard] 온라인 결과 보호 패치 {stats.OnlineGuardFailed}개 적용 실패 — OfflineMode=0 상태에서 커스텀 곡·AutoPlay·AllPerfect 기록이 서버로 전송될 수 있습니다. " +
                               "고치기 전에는 온라인 계정으로 플레이하지 마세요 (docs/hooks.md §5-6).");
-            if (saveGuardFailed > 0)
-                Mod.Log?.Error($"[SaveGuard] 로컬 세이브 보호 패치 {saveGuardFailed}개 적용 실패 — 커스텀 곡·AutoPlay·AllPerfect 기록이 로컬 세이브/mainLog에 저장될 수 있습니다.");
+            if (stats.SaveGuardFailed > 0)
+                Mod.Log?.Error($"[SaveGuard] 로컬 세이브 보호 패치 {stats.SaveGuardFailed}개 적용 실패 — 커스텀 곡·AutoPlay·AllPerfect 기록이 로컬 세이브/mainLog에 저장될 수 있습니다.");
+        }
 
-            // 패치가 부르는 도우미(파서·오버레이·스텁 응답 등)도 같은 방식으로 미리 JIT한다.
-            // 한 도우미 타입 안의 모든 깨진 메서드를 한 번에 모아 보고하고, 정상 메서드는 계속 JIT한다(v0.3.21).
+        // 패치가 부르는 도우미(파서·오버레이·스텁 응답 등)도 같은 방식으로 미리 JIT한다.
+        // 한 도우미 타입 안의 모든 깨진 메서드를 한 번에 모아 보고하고, 정상 메서드는 계속 JIT한다(v0.3.21).
+        private static void PrecompileAllHelpers(Type[] allTypes, List<Type> patchTypes, System.Diagnostics.Stopwatch sw, int preparedMethods)
+        {
             var helperFailures = new List<string>();
             bool offlineHelperFailed = false;
             bool saveGuardHelperFailed = false;
@@ -149,9 +175,13 @@ namespace PIURiseCustom
                 }
             }
             sw.Stop();
+            LogHelperSummary(helperFailures, offlineHelperFailed, saveGuardHelperFailed, preparedMethods, sw.ElapsedMilliseconds);
+        }
 
+        private static void LogHelperSummary(List<string> helperFailures, bool offlineHelperFailed, bool saveGuardHelperFailed, int preparedMethods, long elapsedMs)
+        {
             if (helperFailures.Count == 0)
-                Mod.Log?.Msg($"[Patch] 사전 JIT 점검 통과 — 메서드 {preparedMethods}개 (패치 적용 포함 {sw.ElapsedMilliseconds}ms)");
+                Mod.Log?.Msg($"[Patch] 사전 JIT 점검 통과 — 메서드 {preparedMethods}개 (패치 적용 포함 {elapsedMs}ms)");
             else
                 Mod.Log?.Warning($"[Patch] 사전 JIT 점검에서 도우미 {helperFailures.Count}곳이 게임 interop과 맞지 않습니다(해당 기능 오동작 가능): " +
                                 string.Join(" | ", helperFailures));
