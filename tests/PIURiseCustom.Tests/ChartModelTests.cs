@@ -570,5 +570,18 @@ namespace PIURiseCustom.Tests
             using var f = TempFile.WithText(".xyz", "hello");
             Assert.Throws<NotSupportedException>(() => ChartModel.Parse(f.Path, 0f));
         }
+
+        [Theory]
+        [InlineData(".UCS", ":Mode=Single\n:BPM=120\nX....\n")]
+        [InlineData(".BMS", "#BPM 120\n#00011:01\n")]
+        [InlineData(".BME", "#BPM 120\n#00011:01\n")]
+        [InlineData(".BML", "#BPM 120\n#00011:01\n")]
+        public void Parse_AcceptsUppercaseExtensions(string ext, string body)
+        {
+            using var f = TempFile.WithText(ext, body);
+            var chart = ChartModel.Parse(f.Path, 0f);
+            Assert.Equal(5, chart.LaneCount);
+            Assert.Equal(1, chart.NoteCount);
+        }
     }
 }
