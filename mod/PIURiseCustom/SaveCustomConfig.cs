@@ -566,23 +566,21 @@ SmokeTest=0
 
         private static bool TryParseNamedColor(string s, out Color color)
         {
-            switch (s.ToLowerInvariant())
-            {
-                case "시안": case "cyan": color = new Color(0f, 1f, 1f, 0.85f); return true;
-                case "마젠타": case "magenta": color = new Color(1f, 0f, 1f, 0.85f); return true;
-                case "노랑": case "yellow": color = new Color(1f, 0.92f, 0.016f, 0.85f); return true;
-                case "빨강": case "red": color = new Color(1f, 0.2f, 0.2f, 0.85f); return true;
-                case "파랑": case "blue": color = new Color(0.2f, 0.45f, 1f, 0.85f); return true;
-                case "초록": case "green": color = new Color(0.2f, 0.9f, 0.35f, 0.85f); return true;
-                case "흰색": case "white": color = new Color(1f, 1f, 1f, 0.9f); return true;
-                case "검정": case "black": color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true;
-                case "주황": case "orange": color = new Color(1f, 0.55f, 0.1f, 0.85f); return true;
-                case "보라": case "purple": color = new Color(0.65f, 0.25f, 1f, 0.85f); return true;
-                case "분홍": case "pink": color = new Color(1f, 0.4f, 0.7f, 0.85f); return true;
-                case "하늘": case "sky": color = new Color(0.35f, 0.8f, 1f, 0.85f); return true;
-                case "민트": case "mint": color = new Color(0.25f, 0.95f, 0.75f, 0.85f); return true;
-                default: color = default; return false;
-            }
+            if (s.Equals("시안", StringComparison.Ordinal) || s.Equals("cyan", StringComparison.OrdinalIgnoreCase)) { color = new Color(0f, 1f, 1f, 0.85f); return true; }
+            if (s.Equals("마젠타", StringComparison.Ordinal) || s.Equals("magenta", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0f, 1f, 0.85f); return true; }
+            if (s.Equals("노랑", StringComparison.Ordinal) || s.Equals("yellow", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.92f, 0.016f, 0.85f); return true; }
+            if (s.Equals("빨강", StringComparison.Ordinal) || s.Equals("red", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.2f, 0.2f, 0.85f); return true; }
+            if (s.Equals("파랑", StringComparison.Ordinal) || s.Equals("blue", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.2f, 0.45f, 1f, 0.85f); return true; }
+            if (s.Equals("초록", StringComparison.Ordinal) || s.Equals("green", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.2f, 0.9f, 0.35f, 0.85f); return true; }
+            if (s.Equals("흰색", StringComparison.Ordinal) || s.Equals("white", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 1f, 1f, 0.9f); return true; }
+            if (s.Equals("검정", StringComparison.Ordinal) || s.Equals("black", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true; }
+            if (s.Equals("주황", StringComparison.Ordinal) || s.Equals("orange", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.55f, 0.1f, 0.85f); return true; }
+            if (s.Equals("보라", StringComparison.Ordinal) || s.Equals("purple", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.65f, 0.25f, 1f, 0.85f); return true; }
+            if (s.Equals("분홍", StringComparison.Ordinal) || s.Equals("pink", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.4f, 0.7f, 0.85f); return true; }
+            if (s.Equals("하늘", StringComparison.Ordinal) || s.Equals("sky", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.35f, 0.8f, 1f, 0.85f); return true; }
+            if (s.Equals("민트", StringComparison.Ordinal) || s.Equals("mint", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.25f, 0.95f, 0.75f, 0.85f); return true; }
+            color = default;
+            return false;
         }
 
         private static bool TryParseHexByte(ReadOnlySpan<char> hex, int start, out byte value) =>

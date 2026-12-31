@@ -360,7 +360,9 @@ namespace PIURiseCustom
                     if (span[0] != '#' || (span.Length > 6 && span[6] == ':')) continue;
                 }
 
-                string line = span.IndexOf('\t') >= 0 ? span.ToString().Replace('\t', ' ') : span.ToString();
+                ReadOnlySpan<char> line = span.IndexOf('\t') >= 0
+                    ? span.ToString().Replace('\t', ' ').AsSpan()
+                    : span;
 
                 if (isUcs)
                     ScanUcsHeaderLine(line, pack, ref ucsBpmSet);
@@ -370,17 +372,17 @@ namespace PIURiseCustom
             return sawTitle;
         }
 
-        private static void ScanUcsHeaderLine(string line, CustomPack pack, ref bool ucsBpmSet)
+        private static void ScanUcsHeaderLine(ReadOnlySpan<char> line, CustomPack pack, ref bool ucsBpmSet)
         {
             if (line.StartsWith(":Mode=", StringComparison.OrdinalIgnoreCase))
             {
-                var mode = line.AsSpan(6).Trim();
+                var mode = line.Slice(6).Trim();
                 if (mode.IndexOf('D') >= 0 || mode.IndexOf('d') >= 0)
                     pack.DoubleLevel = Math.Max(pack.DoubleLevel, 10);
             }
             else if (!ucsBpmSet && line.StartsWith(":BPM=", StringComparison.OrdinalIgnoreCase))
             {
-                var b = line.AsSpan(5).Trim();
+                var b = line.Slice(5).Trim();
                 if (!b.IsEmpty)
                 {
                     pack.BpmText = b.ToString();
@@ -389,26 +391,26 @@ namespace PIURiseCustom
             }
         }
 
-        private static bool ScanBmsHeaderLine(string line, CustomPack pack)
+        private static bool ScanBmsHeaderLine(ReadOnlySpan<char> line, CustomPack pack)
         {
             if (line.StartsWith("#TITLE ", StringComparison.OrdinalIgnoreCase))
             {
-                var t = line.AsSpan(7).Trim();
+                var t = line.Slice(7).Trim();
                 if (!t.IsEmpty) { pack.Title = t.ToString(); return true; }
             }
             else if (line.StartsWith("#ARTIST ", StringComparison.OrdinalIgnoreCase))
             {
-                var a = line.AsSpan(8).Trim();
+                var a = line.Slice(8).Trim();
                 if (!a.IsEmpty) pack.Artist = a.ToString();
             }
             else if (line.StartsWith("#BPM ", StringComparison.OrdinalIgnoreCase))
             {
-                var b = line.AsSpan(5).Trim();
+                var b = line.Slice(5).Trim();
                 if (!b.IsEmpty) pack.BpmText = b.ToString();
             }
             else if (line.StartsWith("#PLAYLEVEL ", StringComparison.OrdinalIgnoreCase))
             {
-                if (int.TryParse(line.AsSpan(11).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lv) && lv > 0)
+                if (int.TryParse(line.Slice(11).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lv) && lv > 0)
                     pack.SingleLevel = Math.Clamp(lv, 1, 28);
             }
             return false;
