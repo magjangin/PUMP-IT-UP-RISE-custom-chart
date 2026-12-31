@@ -373,8 +373,12 @@ namespace PIURiseCustom
                         CompileAccessors(nt);
                         return m;
                     }
+                    Mod.Log?.Warning("[ClearMark] PlayBase에서 CoShowNoMiss 코루틴 타입/MoveNext를 찾지 못했습니다 — 게임 업데이트 확인 필요");
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Mod.Log?.Warning($"[ClearMark] CoShowNoMiss TargetMethod 해석 실패: {ex.GetType().Name}: {ex.Message}");
+                }
                 return null;
             }
 
@@ -391,9 +395,9 @@ namespace PIURiseCustom
             private static int ReadState(object instance)
             {
                 if (_getState != null) return _getState(instance);
-                if (_stateProp != null) return (int)_stateProp.GetValue(instance);
-                if (_stateField != null) return (int)_stateField.GetValue(instance);
-                return -1;
+                object raw = _stateProp != null ? _stateProp.GetValue(instance) : _stateField?.GetValue(instance);
+                if (raw is int i) return i;
+                return raw != null ? Convert.ToInt32(raw, System.Globalization.CultureInfo.InvariantCulture) : -1;
             }
 
             private static void WriteCurrent(object instance, object value)

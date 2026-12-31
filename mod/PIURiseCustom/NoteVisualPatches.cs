@@ -334,9 +334,11 @@ namespace PIURiseCustom
                 {
                     if (_shortTarget == null)
                     {
-                        // LongSpliteScript는 LateUpdate를 오버라이드하므로 각자 선언한 메서드를 정확히 집는다
-                        _shortTarget = AccessTools.DeclaredMethod(typeof(SpliteScript), "LateUpdate");
-                        _longTarget = AccessTools.DeclaredMethod(typeof(LongSpliteScript), "LateUpdate");
+                        // LongSpliteScript는 LateUpdate를 오버라이드하므로 각자 선언한 인자 없는 메서드를 정확히 집는다
+                        _shortTarget = AccessTools.DeclaredMethod(typeof(SpliteScript), "LateUpdate", Type.EmptyTypes)
+                            ?? AccessTools.DeclaredMethod(typeof(SpliteScript), "LateUpdate");
+                        _longTarget = AccessTools.DeclaredMethod(typeof(LongSpliteScript), "LateUpdate", Type.EmptyTypes)
+                            ?? AccessTools.DeclaredMethod(typeof(LongSpliteScript), "LateUpdate");
                         _shortPatch = AccessTools.Method(typeof(LateUpdateHooks), nameof(ShortPostfix));
                         _longPatch = AccessTools.Method(typeof(LateUpdateHooks), nameof(LongPostfix));
                         if (_shortTarget == null)

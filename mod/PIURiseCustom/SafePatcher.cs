@@ -270,6 +270,17 @@ namespace PIURiseCustom
             if (ex == null) return string.Empty;
             var root = ex;
             while (root.InnerException != null) root = root.InnerException;
+            if (root is ReflectionTypeLoadException rtle && rtle.LoaderExceptions != null)
+            {
+                foreach (var le in rtle.LoaderExceptions)
+                {
+                    if (le != null)
+                    {
+                        root = le;
+                        break;
+                    }
+                }
+            }
             return root == ex ? $"{ex.GetType().Name}: {ex.Message}" : $"{ex.Message} -> {root.GetType().Name}: {root.Message}";
         }
 
