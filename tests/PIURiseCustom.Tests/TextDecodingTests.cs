@@ -329,5 +329,44 @@ namespace PIURiseCustom.Tests
             }, map);
             Assert.Equal("#AABBCCDD", map["KeyViewerPressedColor"]);
         }
+
+        [Theory]
+        [InlineData(new byte[] { 0xEF, 0xBB, 0xBF, 0x41 }, true)]
+        [InlineData(new byte[] { 0xEF, 0xBB, 0xBF }, true)]
+        [InlineData(new byte[] { 0xEF, 0xBB }, false)]
+        [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0x00 }, false)]
+        [InlineData(new byte[] { 0xFF, 0xFE, 0x00, 0x00 }, false)]
+        [InlineData(new byte[0], false)]
+        public void IsUtf8Bom_ClassifiesStrictly(byte[] bytes, bool expected)
+            => Assert.Equal(expected, Util.IsUtf8Bom(bytes));
+
+        [Fact]
+        public void ReadFirstLinesSmart_HandlesStandaloneCrNewlines()
+        {
+            using var f = TempFile.WithText(".txt", "#TITLE A\r#ARTIST BBBBBBBBBBBBBBBB\r#BPM 150\r");
+            string[] lines = Util.ReadFirstLinesSmart(f.Path, maxLines: 200, maxBytes: 16);
+            Assert.Equal(new[] { "#TITLE A" }, lines);
+        }
+
+        [Fact]
+        public void ReadAllBytesShared_ReadsFileOpenedWithReadWriteShare()
+        {
+            using var f = TempFile.WithBytes(".txt", Encoding.UTF8.GetBytes("shared-ok"));
+            using var lockStream = new System.IO.FileStream(
+                f.Path,
+                System.IO.FileMode.Open,
+                System.IO.FileAccess.ReadWrite,
+                System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete);
+            Assert.Equal("shared-ok", Encoding.UTF8.GetString(Util.ReadAllBytesShared(f.Path)));
+        }
+
+        [Theory]
+        [InlineData(@"H:\hwa\a%41b\video 1.mp4", "file:///H:/hwa/a%2541b/video%201.mp4")]
+        [InlineData(@"\\srv\share\a b.mp4", "file://srv/share/a%20b.mp4")]
+        [InlineData("/songs/my chart/bg.mp4", "file:///songs/my%20chart/bg.mp4")]
+        [InlineData("", "")]
+        [InlineData(null, "")]
+        public void ToFileUri_HandlesWindowsUncLinuxAndPercentPaths(string input, string expected)
+            => Assert.Equal(expected, Util.ToFileUri(input));
     }
 }
