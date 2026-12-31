@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.8.12] - 2026-12-31
+
+플레이 동작은 그대로 유지하며, 3차 10회차 풀코스 감사·리팩토링·업데이트 내성·최적화·경계 테스트 확충을 반영한 변경입니다.
+
+### 리팩토링
+- **긴 메서드 분리:** `SaveCustomConfig.cs`(`LoadMergedConfigMap`·`ApplyCoreSettings`·`ApplyPlaySettings`·`ApplyJudgmentBarSettings`·`ApplyKeyViewerSettings`·`ApplyMarathonAndDiagnosticSettings`), `InGameOverlayUI.cs`(`CreateJudgmentBarRoot`·`CreateJudgmentBarBands`·`CreateJudgmentBarIndicators`), `CustomPackManager.Metadata.cs`(`CollectNonPreviewMainAudio`·`FindByPreferredSubstring`·`PickLargestMainAudio`·`ScanUcsHeaderLine`·`ScanBmsHeaderLine`), `SongTableInjectorPatches.JacketCache.cs`(`TryGetCachedJacket`·`TryLoadPrefetchedTexture`·`LoadTextureWithUnity`·`CreateCachedSprite`).
+- **중복 헬퍼 통합:** `Util.Text.cs`(`IsUtf8Bom` 공용화 및 `SaveCustomConfig.cs` 재사용), `SaveCustomConfig.cs`(`TryParseHexByte`), `CustomMediaPatches.Video.cs`(`ConfigureVideoUrl`·`AttachVideoHandlers`).
+
+### 감사·안정성
+- **예외 격리·Unity 생존 가드:** `InGameOverlayUI.cs` `CreateSpriteFromPixels`에서 `Sprite.Create` null 반환 시 텍스처 누수 방지, `SongTableInjectorPatches.JacketCache.cs` `Util.DestroySafe` 통일, `SongTableInjectorPatches.UIPatches.cs` `pd.Song` null 가드, `CustomMarathonPatches.cs` `DoReplay()` 직전 `_activeResultUI == null` 생존 확인.
+- **업데이트 내성:** `GameplayOptionPatches.cs` `CoShowNoMiss` `TargetMethod` 진단 로그 보강 및 `ReadState` 변환 안전화, `SafePatcher.cs` `DescribeRoot`의 `ReflectionTypeLoadException.LoaderExceptions` 첫 예외 추출, `NoteVisualPatches.cs` `LateUpdate` 인자 없는 오버로드 우선 해석.
+
+### 성능·할당 최적화
+- `CustomPackManager.Metadata.cs` `ScanHeaderLines`에서 탭이 없는 대다수 헤더 줄을 `ReadOnlySpan<char>`로 직접 비교해 문자열 할당을 제거하고, `SaveCustomConfig.cs` `TryParseNamedColor`의 `ToLowerInvariant()` 할당을 `OrdinalIgnoreCase` 비교로 대체했습니다.
+
+### 파일 I/O·경계 안전성
+- `SaveCustomConfig.cs` `FormatMissingSettingsBlock`에서 단독 `\r` 줄바꿈을 보존하도록 보강하고, `CustomPackManager.cs` `WarmFiles` 예산 비교 및 `CustomPackManager.Metadata.cs` `TryReadJpegDimensions` 세그먼트 경계 계산의 오버플로를 방지했습니다.
+
+### 테스트
+- `tests/PIURiseCustom.Tests` 단위 테스트 13건 추가(`201` → `214`건): `IsUtf8Bom` 엄격 분류, `ReadFirstLinesSmart` 단독 CR 경계 절단, `ReadAllBytesShared` 공유 잠금 읽기, `ToFileUri` Windows/UNC/Linux/`%41` 경로 처리.
+
+### 검증
+- `dotnet build mod\PIURiseCustom\PIURiseCustom.csproj -c Release -p:Deploy=false -warnaserror` 경고 0 / 오류 0.
+- `dotnet build mod\PIURiseSkeleton\PIURiseSkeleton.csproj -c Release -warnaserror` 경고 0 / 오류 0.
+- `dotnet test tests\PIURiseCustom.Tests -c Release` 214/214 통과.
+
 ## [0.8.11] - 2026-12-31
 
 플레이 동작은 그대로 유지하며, 2차 10회차 풀코스 감사·리팩토링·업데이트 내성·최적화·단위 테스트 확충을 반영한 변경입니다.

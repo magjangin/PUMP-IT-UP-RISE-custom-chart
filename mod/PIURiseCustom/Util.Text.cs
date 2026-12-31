@@ -189,6 +189,9 @@ namespace PIURiseCustom
             }
         }
 
+        internal static bool IsUtf8Bom(ReadOnlySpan<byte> bytes) =>
+            bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+
         internal static bool IsUtf32LeBom(ReadOnlySpan<byte> bytes) =>
             bytes.Length >= 4 && bytes[0] == 0xFF && bytes[1] == 0xFE && bytes[2] == 0x00 && bytes[3] == 0x00;
 
@@ -234,7 +237,7 @@ namespace PIURiseCustom
         {
             if (bytes.IsEmpty)
                 return string.Empty;
-            if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+            if (IsUtf8Bom(bytes))
                 return Encoding.UTF8.GetString(bytes.Slice(3));
             // UTF-32 LE BOM(FF FE 00 00)은 UTF-16 LE BOM(FF FE)과 앞 2바이트가 같으므로 반드시 먼저 검사한다
             if (IsUtf32LeBom(bytes))

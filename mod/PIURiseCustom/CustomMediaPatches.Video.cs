@@ -11,6 +11,41 @@ namespace PIURiseCustom
 {
     internal static partial class CustomMediaPatches
     {
+        // VideoPlayer URL·음소거 설정 및 1회성 준비/오류 이벤트 연결 공용 헬퍼
+        private static void AttachVideoHandlers(VideoHandlers target, VideoPlayer vp, Action<VideoPlayer, string> onErrorBody, Action<VideoPlayer> onPreparedBody)
+        {
+            bool handled = false;
+            target.Detach();
+            var onError = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.ErrorEventHandler>(
+                new Action<VideoPlayer, string>((s, msg) =>
+                {
+                    if (handled) return;
+                    handled = true;
+                    onErrorBody(s, msg);
+                }));
+            var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
+                new Action<VideoPlayer>(s =>
+                {
+                    if (handled) return;
+                    handled = true;
+                    onPreparedBody(s);
+                }));
+            target.Player = vp;
+            vp.add_errorReceived(onError);
+            target.Error = onError;
+            vp.add_prepareCompleted(onPrepared);
+            target.Prepared = onPrepared;
+        }
+
+        private static void ConfigureVideoUrl(VideoPlayer vp, string fileUrl, bool looping)
+        {
+            vp.source = VideoSource.Url;
+            vp.url = fileUrl;
+            vp.isLooping = looping;
+            // MP4 자체 오디오 트랙을 꺼서 FMOD BGM(music.ogg)과 소리가 겹치지 않도록 차단
+            vp.audioOutputMode = VideoAudioOutputMode.None;
+        }
+
         // 3a. 커스텀 BGA가 있을 때 공통 BGA(NeedCommonBGA)로 덮어쓰이지 않도록 차단
         [HarmonyPatch(typeof(BGAPlayer), nameof(BGAPlayer.NeedCommonBgaChecker))]
         internal static class BGAPlayer_NeedCommonBgaChecker_Patch
@@ -64,19 +99,14 @@ namespace PIURiseCustom
                         return true;
                     __instance.NeedCommonBGA = false;
                     var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
-                    vp.source = VideoSource.Url;
-                    vp.url = fileUrl;
-                    // MP4 자체 오디오 트랙을 꺼서 FMOD BGM(music.ogg)과 소리가 겹치지 않도록 차단
-                    vp.audioOutputMode = VideoAudioOutputMode.None;
+                    ConfigureVideoUrl(vp, fileUrl, looping: false);
                     Mod.Log?.Msg($"[CustomBGA] '{pack.Title}' 직접 스트리밍 주입 (영상 음소거): {fileUrl}");
 
-                    bool handled = false;
-                    _bgaHandlers.Detach();
-                    var onError = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.ErrorEventHandler>(
-                        new Action<VideoPlayer, string>((s, msg) =>
+                    AttachVideoHandlers(
+                        _bgaHandlers,
+                        vp,
+                        (s, msg) =>
                         {
-                            if (handled) return;
-                            handled = true;
                             Mod.Log?.Warning($"[CustomBGA] VideoPlayer 오류: {msg}");
                             // 네이티브 이벤트에서 불리는 관리 델리게이트라 예외가 새면 Il2CppInterop이 삼키거나 스택만 찍는다 → 직접 남긴다
                             try
@@ -85,12 +115,9 @@ namespace PIURiseCustom
                                     __instance.OnVideoError(s, msg);
                             }
                             catch (Exception ex) { Mod.Log?.Warning($"[CustomBGA] OnVideoError 처리 중 예외: {ex.Message}"); }
-                        }));
-                    var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
-                        new Action<VideoPlayer>(s =>
+                        },
+                        s =>
                         {
-                            if (handled) return;
-                            handled = true;
                             Mod.Log?.Msg($"[CustomBGA] VideoPlayer 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
                             try
                             {
@@ -98,12 +125,7 @@ namespace PIURiseCustom
                                     __instance.OnBGAPrepared(s);
                             }
                             catch (Exception ex) { Mod.Log?.Warning($"[CustomBGA] OnBGAPrepared 처리 중 예외: {ex.Message}"); }
-                        }));
-                    _bgaHandlers.Player = vp;
-                    vp.add_errorReceived(onError);
-                    _bgaHandlers.Error = onError;
-                    vp.add_prepareCompleted(onPrepared);
-                    _bgaHandlers.Prepared = onPrepared;
+                        });
                     vp.Prepare();
                     return false;
                 }
@@ -224,20 +246,14 @@ namespace PIURiseCustom
             {
                 var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
                 vp.Stop();
-                vp.source = VideoSource.Url;
-                vp.url = fileUrl;
-                vp.isLooping = true;
-                // 선곡 프리뷰 MP4도 영상 오디오 음소거 (FMOD PREVIEWAUDIO만 재생)
-                vp.audioOutputMode = VideoAudioOutputMode.None;
+                ConfigureVideoUrl(vp, fileUrl, looping: true);
                 instance._isVideoLoaded = false;
 
-                bool handled = false;
-                _previewHandlers.Detach();
-                var onError = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.ErrorEventHandler>(
-                    new Action<VideoPlayer, string>((s, msg) =>
+                AttachVideoHandlers(
+                    _previewHandlers,
+                    vp,
+                    (_, msg) =>
                     {
-                        if (handled) return;
-                        handled = true;
                         Mod.Log?.Warning($"[PreviewBGA] VideoPlayer 오류 → 음악만 재생 진행: {msg}");
                         try
                         {
@@ -245,12 +261,9 @@ namespace PIURiseCustom
                                 instance._isVideoLoaded = true;
                         }
                         catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 오류 콜백 처리 중 예외: {ex.Message}"); }
-                    }));
-                var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
-                    new Action<VideoPlayer>(s =>
+                    },
+                    s =>
                     {
-                        if (handled) return;
-                        handled = true;
                         Mod.Log?.Msg($"[PreviewBGA] 프리뷰 영상 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
                         try
                         {
@@ -260,12 +273,7 @@ namespace PIURiseCustom
                                 s.Play();
                         }
                         catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 준비 콜백 처리 중 예외: {ex.Message}"); }
-                    }));
-                _previewHandlers.Player = vp;
-                vp.add_errorReceived(onError);
-                _previewHandlers.Error = onError;
-                vp.add_prepareCompleted(onPrepared);
-                _previewHandlers.Prepared = onPrepared;
+                    });
 
                 vp.Prepare();
                 Mod.Log?.Msg($"[PreviewBGA] '{pack.Title}' 선곡 프리뷰 BGA 주입: {Path.GetFileName(pack.BgaPath)}");

@@ -284,6 +284,8 @@ namespace PIURiseCustom
                 tex.Apply();
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                if (sp == null)
+                    throw new InvalidOperationException("Sprite.Create가 null을 반환했습니다.");
             }
             catch
             {
@@ -398,6 +400,14 @@ namespace PIURiseCustom
             _barH = _barVertical ? 320f : 24f;
             int barShape = SaveCustomConfig.JudgmentBarShape;
             int rangeShape = SaveCustomConfig.JudgmentBarRangeShape < 0 ? barShape : SaveCustomConfig.JudgmentBarRangeShape;
+
+            CreateJudgmentBarRoot();
+            CreateJudgmentBarBands(barShape, rangeShape);
+            CreateJudgmentBarIndicators();
+        }
+
+        private static void CreateJudgmentBarRoot()
+        {
             ReadOnlySpan<char> side = (SaveCustomConfig.JudgmentBarSide ?? "Center").AsSpan().Trim();
             bool isRight = side.Equals("right", StringComparison.OrdinalIgnoreCase);
             bool isLeft = side.Equals("left", StringComparison.OrdinalIgnoreCase);
@@ -408,16 +418,13 @@ namespace PIURiseCustom
             jrt.sizeDelta = new Vector2(_barW, _barH);
 
             if (_barVertical)
-            {
-                float x = isRight ? 880f : -880f;
-                jrt.anchoredPosition = new Vector2(x, 0f);
-            }
+                jrt.anchoredPosition = new Vector2(isRight ? 880f : -880f, 0f);
             else
-            {
-                float x = isLeft ? -720f : (isRight ? 720f : 0f);
-                jrt.anchoredPosition = new Vector2(x, -260f);
-            }
+                jrt.anchoredPosition = new Vector2(isLeft ? -720f : (isRight ? 720f : 0f), -260f);
+        }
 
+        private static void CreateJudgmentBarBands(int barShape, int rangeShape)
+        {
             // 배경
             CreateImage("BG", _judgeRoot.transform, new Vector2(_barW + 8f, _barH + 8f), Vector2.zero, new Color(0.05f, 0.05f, 0.08f, 0.72f), barShape);
 
@@ -427,7 +434,10 @@ namespace PIURiseCustom
             CreateBand("Good", _goodWindowMs / maxMs, new Color(1f, 0.85f, 0.2f, 0.35f), rangeShape);
             CreateBand("Great", _greatWindowMs / maxMs, new Color(0.25f, 0.95f, 0.45f, 0.42f), rangeShape);
             CreateBand("Perfect", _perfectWindowMs / maxMs, new Color(0.2f, 0.85f, 1f, 0.55f), rangeShape);
+        }
 
+        private static void CreateJudgmentBarIndicators()
+        {
             // 정확한 판정이 이어질 때 기준선 뒤에 깔리는 빛
             _glowImage = CreateImage("Glow", _judgeRoot.transform, _barVertical ? new Vector2(_barW, SteadyGlow.Width) : new Vector2(SteadyGlow.Width, _barH), Vector2.zero, Color.clear);
             _glowImage.gameObject.SetActive(false);

@@ -87,23 +87,40 @@ namespace PIURiseCustom
             if (preferred != null) return preferred;
 
             // 2순위: 프리뷰 제외하고 이름에 키워드가 들어간 파일 (ogg/mp3/flac 우선, wav 제외해 키음 오인식 방지)
+            var audioNonWav = CollectNonPreviewMainAudio(files);
+            string byKeyword = FindByPreferredSubstring(audioNonWav, BgmPreferredNames);
+            if (byKeyword != null) return byKeyword;
+
+            // 3순위: 가장 큰 .ogg → 그 외 가장 큰 .mp3/.flac (후보가 1개뿐이면 FileInfo 디스크 조회를 생략)
+            return PickLargestMainAudio(audioNonWav);
+        }
+
+        private static List<string> CollectNonPreviewMainAudio(string[] files)
+        {
             var audioNonWav = new List<string>();
             foreach (string f in files)
             {
                 if (IsMainAudio(f) && Path.GetFileNameWithoutExtension(f.AsSpan()).IndexOf("preview", StringComparison.OrdinalIgnoreCase) < 0)
                     audioNonWav.Add(f);
             }
+            return audioNonWav;
+        }
 
-            foreach (string pref in BgmPreferredNames)
+        private static string FindByPreferredSubstring(List<string> candidates, string[] preferredNames)
+        {
+            foreach (string pref in preferredNames)
             {
-                foreach (string f in audioNonWav)
+                foreach (string f in candidates)
                 {
                     if (Path.GetFileNameWithoutExtension(f.AsSpan()).IndexOf(pref.AsSpan(), StringComparison.OrdinalIgnoreCase) >= 0)
                         return f;
                 }
             }
+            return null;
+        }
 
-            // 3순위: 첫 번째 .ogg → .mp3 → .flac (후보가 1개뿐이면 FileInfo 디스크 조회를 생략)
+        private static string PickLargestMainAudio(List<string> audioNonWav)
+        {
             if (audioNonWav.Count == 1)
                 return audioNonWav[0];
             string bestOgg = null;
@@ -258,7 +275,7 @@ namespace PIURiseCustom
                 int lenLo = fs.ReadByte();
                 if (lenHi < 0 || lenLo < 0) break;
                 int segLen = (lenHi << 8) | lenLo;
-                if (segLen < 2 || fs.Position + segLen - 2 > fs.Length) break;
+                if (segLen < 2 || fs.Position + (segLen - 2L) > fs.Length) break;
 
                 // SOFn 전부(C0~CF 중 DHT C4·JPG C8·DAC CC 제외). 예전엔 C0~C2만 봐서 무손실·계층·산술 부호화 JPEG(C3, C5~C7, C9~CB, CD~CF)는
                 // 크기를 못 읽고 로딩 썸네일 후보에서 빠졌다(v0.3.45). 모든 SOFn은 같은 배치(정밀도 1 + 높이 2 + 너비 2)다.
@@ -343,51 +360,60 @@ namespace PIURiseCustom
                     if (span[0] != '#' || (span.Length > 6 && span[6] == ':')) continue;
                 }
 
-                string line = span.IndexOf('\t') >= 0 ? span.ToString().Replace('\t', ' ') : span.ToString();
+                ReadOnlySpan<char> line = span.IndexOf('\t') >= 0
+                    ? span.ToString().Replace('\t', ' ').AsSpan()
+                    : span;
 
                 if (isUcs)
-                {
-                    if (line.StartsWith(":Mode=", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var mode = line.AsSpan(6).Trim();
-                        if (mode.IndexOf('D') >= 0 || mode.IndexOf('d') >= 0)
-                            pack.DoubleLevel = Math.Max(pack.DoubleLevel, 10);
-                    }
-                    else if (!ucsBpmSet && line.StartsWith(":BPM=", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var b = line.AsSpan(5).Trim();
-                        if (!b.IsEmpty)
-                        {
-                            pack.BpmText = b.ToString();
-                            ucsBpmSet = true;
-                        }
-                    }
-                }
-                else
-                {
-                    if (line.StartsWith("#TITLE ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var t = line.AsSpan(7).Trim();
-                        if (!t.IsEmpty) { pack.Title = t.ToString(); sawTitle = true; }
-                    }
-                    else if (line.StartsWith("#ARTIST ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var a = line.AsSpan(8).Trim();
-                        if (!a.IsEmpty) pack.Artist = a.ToString();
-                    }
-                    else if (line.StartsWith("#BPM ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var b = line.AsSpan(5).Trim();
-                        if (!b.IsEmpty) pack.BpmText = b.ToString();
-                    }
-                    else if (line.StartsWith("#PLAYLEVEL ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (int.TryParse(line.AsSpan(11).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lv) && lv > 0)
-                            pack.SingleLevel = Math.Clamp(lv, 1, 28);
-                    }
-                }
+                    ScanUcsHeaderLine(line, pack, ref ucsBpmSet);
+                else if (ScanBmsHeaderLine(line, pack))
+                    sawTitle = true;
             }
             return sawTitle;
+        }
+
+        private static void ScanUcsHeaderLine(ReadOnlySpan<char> line, CustomPack pack, ref bool ucsBpmSet)
+        {
+            if (line.StartsWith(":Mode=", StringComparison.OrdinalIgnoreCase))
+            {
+                var mode = line.Slice(6).Trim();
+                if (mode.IndexOf('D') >= 0 || mode.IndexOf('d') >= 0)
+                    pack.DoubleLevel = Math.Max(pack.DoubleLevel, 10);
+            }
+            else if (!ucsBpmSet && line.StartsWith(":BPM=", StringComparison.OrdinalIgnoreCase))
+            {
+                var b = line.Slice(5).Trim();
+                if (!b.IsEmpty)
+                {
+                    pack.BpmText = b.ToString();
+                    ucsBpmSet = true;
+                }
+            }
+        }
+
+        private static bool ScanBmsHeaderLine(ReadOnlySpan<char> line, CustomPack pack)
+        {
+            if (line.StartsWith("#TITLE ", StringComparison.OrdinalIgnoreCase))
+            {
+                var t = line.Slice(7).Trim();
+                if (!t.IsEmpty) { pack.Title = t.ToString(); return true; }
+            }
+            else if (line.StartsWith("#ARTIST ", StringComparison.OrdinalIgnoreCase))
+            {
+                var a = line.Slice(8).Trim();
+                if (!a.IsEmpty) pack.Artist = a.ToString();
+            }
+            else if (line.StartsWith("#BPM ", StringComparison.OrdinalIgnoreCase))
+            {
+                var b = line.Slice(5).Trim();
+                if (!b.IsEmpty) pack.BpmText = b.ToString();
+            }
+            else if (line.StartsWith("#PLAYLEVEL ", StringComparison.OrdinalIgnoreCase))
+            {
+                if (int.TryParse(line.Slice(11).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lv) && lv > 0)
+                    pack.SingleLevel = Math.Clamp(lv, 1, 28);
+            }
+            return false;
         }
 
         private static void ReadInfoTxt(string infoPath, CustomPack pack)

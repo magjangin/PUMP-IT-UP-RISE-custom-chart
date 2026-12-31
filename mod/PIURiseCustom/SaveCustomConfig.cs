@@ -236,9 +236,7 @@ SmokeTest=0
                 if (Util.IsMultiByteBom(bytes))
                     return;
 
-                bool utf8 = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-                if (!utf8)
-                    utf8 = Util.TryDecodeUtf8Strict(bytes, out _);
+                bool utf8 = Util.IsUtf8Bom(bytes) || Util.TryDecodeUtf8Strict(bytes, out _);
 
                 string text = Util.DecodeSmart(bytes);
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -304,7 +302,9 @@ SmokeTest=0
         {
             // 문자열 비교는 전부 서수(char) 비교로 한다(v0.3.41). 지금 MelonLoader 런타임은 Invariant 모드라 결과가 같지만,
             // ICU 문화권 비교에서는 "…\r\n".EndsWith("\n")가 false라 빈 줄이 하나 더 붙는다(docs/handover/rationale.md).
-            string nl = existingText.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string nl = existingText.Contains("\r\n", StringComparison.Ordinal) ? "\r\n"
+                : existingText.Contains('\r') ? "\r"
+                : "\n";
             var sb = new StringBuilder();
             if (existingText.Length > 0 && existingText[existingText.Length - 1] != '\n' && existingText[existingText.Length - 1] != '\r')
                 sb.Append(nl);
@@ -331,20 +331,7 @@ SmokeTest=0
                 if (!force && writeUtc == _lastWriteUtc && length == _lastLength)
                     return;
 
-                // 기본 템플릿 값을 먼저 깔고 파일 값으로 덮는다(v0.3.6). 예전엔 "파일에 있는 키만" 덮어써서,
-                // 줄을 지운 항목은 기본값으로 돌아가지 않고 게임을 다시 켤 때까지 마지막 값이 남았다.
-                var map = new Dictionary<string, string>(DefaultTemplateMap, StringComparer.OrdinalIgnoreCase);
-
-                var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                Util.ParseKeyValueLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
-                var unknown = new List<string>();
-                _invalidEntries.Clear();
-                foreach (var kv in fileMap)
-                {
-                    map[kv.Key] = kv.Value;
-                    if (!DefaultTemplateMap.ContainsKey(kv.Key)) unknown.Add(kv.Key);
-                }
-                // 오타·다른 게임 전용 키는 조용히 무시되던 것을 한 줄로 알려준다(Sixtar Gate 공용 config라면 정상일 수 있음)
+                var map = LoadMergedConfigMap(out var unknown);
                 if (unknown.Count > 0)
                     Mod.Log?.Msg($"[Config] 이 모드가 쓰지 않는 키 {unknown.Count}개는 무시합니다: {string.Join(", ", unknown)}");
 
@@ -376,7 +363,34 @@ SmokeTest=0
             }
         }
 
+        private static Dictionary<string, string> LoadMergedConfigMap(out List<string> unknown)
+        {
+            // 기본 템플릿 값을 먼저 깔고 파일 값으로 덮는다(v0.3.6). 예전엔 "파일에 있는 키만" 덮어써서,
+            // 줄을 지운 항목은 기본값으로 돌아가지 않고 게임을 다시 켤 때까지 마지막 값이 남았다.
+            var map = new Dictionary<string, string>(DefaultTemplateMap, StringComparer.OrdinalIgnoreCase);
+            var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Util.ParseKeyValueLines(Util.ReadAllLinesSmart(ConfigPath), fileMap);
+            unknown = new List<string>();
+            _invalidEntries.Clear();
+            foreach (var kv in fileMap)
+            {
+                map[kv.Key] = kv.Value;
+                if (!DefaultTemplateMap.ContainsKey(kv.Key)) unknown.Add(kv.Key);
+            }
+            return map;
+        }
+
         private static void ApplyConfigMap(Dictionary<string, string> map)
+        {
+            ApplyCoreSettings(map);
+            ApplyPlaySettings(map);
+            ApplyJudgmentBarSettings(map);
+            ApplyKeyViewerSettings(map);
+            ApplyVisualSettings(map);
+            ApplyMarathonAndDiagnosticSettings(map);
+        }
+
+        private static void ApplyCoreSettings(Dictionary<string, string> map)
         {
             // [기본 / 오프라인]
             // OfflineMode·CustomEnabled는 부팅 때만 적용한다. 곡 목록 주입과 서버 스텁(가짜 JWT)이 부팅 시점에 정해지므로
@@ -387,31 +401,40 @@ SmokeTest=0
             // DLC 소유 목록은 부팅 때(SteamManager.CheckAllDLCStatus) 정해지므로 실행 중 변경은 다음 실행부터
             if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool("UnlockAllDlc", v, UnlockAllDlc), UnlockAllDlc);
             if (map.TryGetValue("SkipIntro", out v)) SkipIntro = BootOnly("SkipIntro", ParseBool("SkipIntro", v, SkipIntro), SkipIntro);
+        }
 
+        private static void ApplyPlaySettings(Dictionary<string, string> map)
+        {
             // [플레이]
-            if (map.TryGetValue("AutoPlay", out v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
+            if (map.TryGetValue("AutoPlay", out string v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
             if (map.TryGetValue("AllPerfect", out v)) AllPerfect = ParseBool("AllPerfect", v, AllPerfect);
             if (map.TryGetValue("BlockSave", out v)) BlockSave = ParseBool("BlockSave", v, BlockSave);
             if (map.TryGetValue("MaxScore", out v)) MaxScore = Math.Max(1, ParseInt("MaxScore", v, MaxScore));
+        }
 
+        private static void ApplyJudgmentBarSettings(Dictionary<string, string> map)
+        {
             // [판정바]
-            if (map.TryGetValue("EnableJudgmentBar", out v)) EnableJudgmentBar = ParseBool("EnableJudgmentBar", v, EnableJudgmentBar);
+            if (map.TryGetValue("EnableJudgmentBar", out string v)) EnableJudgmentBar = ParseBool("EnableJudgmentBar", v, EnableJudgmentBar);
             if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool("JudgmentBarVertical", v, JudgmentBarVertical);
             if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt("JudgmentBarShape", v, JudgmentBarShape), 0, 2);
             if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt("JudgmentBarRangeShape", v, JudgmentBarRangeShape), -1, 2);
             if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide("JudgmentBarSide", v, JudgmentBarSide);
+        }
 
+        private static void ApplyKeyViewerSettings(Dictionary<string, string> map)
+        {
             // [키뷰어]
-            if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
+            if (map.TryGetValue("EnableKeyViewer", out string v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
             if (map.TryGetValue("KeyViewerPressedColor", out v)) KeyViewerPressedColor = ParseColor("KeyViewerPressedColor", v, KeyViewerPressedColor);
             if (map.TryGetValue("KeyViewerNormalColor", out v)) KeyViewerNormalColor = ParseColor("KeyViewerNormalColor", v, KeyViewerNormalColor);
             if (map.TryGetValue("KeyViewerGatePressedColor", out v)) KeyViewerGatePressedColor = ParseColor("KeyViewerGatePressedColor", v, KeyViewerGatePressedColor);
+        }
 
-            // [노트 비주얼]
-            ApplyVisualSettings(map);
-
+        private static void ApplyMarathonAndDiagnosticSettings(Dictionary<string, string> map)
+        {
             // [커스텀 곡 마라톤]
-            if (map.TryGetValue("CustomMarathon", out v)) CustomMarathon = ParseBool("CustomMarathon", v, CustomMarathon);
+            if (map.TryGetValue("CustomMarathon", out string v)) CustomMarathon = ParseBool("CustomMarathon", v, CustomMarathon);
             if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = Math.Clamp(ParseFloat("CustomMarathonAutoNext", v, CustomMarathonAutoNext), 0f, 3600f);
 
             // [진단]
@@ -545,24 +568,25 @@ SmokeTest=0
 
         private static bool TryParseNamedColor(string s, out Color color)
         {
-            switch (s.ToLowerInvariant())
-            {
-                case "시안": case "cyan": color = new Color(0f, 1f, 1f, 0.85f); return true;
-                case "마젠타": case "magenta": color = new Color(1f, 0f, 1f, 0.85f); return true;
-                case "노랑": case "yellow": color = new Color(1f, 0.92f, 0.016f, 0.85f); return true;
-                case "빨강": case "red": color = new Color(1f, 0.2f, 0.2f, 0.85f); return true;
-                case "파랑": case "blue": color = new Color(0.2f, 0.45f, 1f, 0.85f); return true;
-                case "초록": case "green": color = new Color(0.2f, 0.9f, 0.35f, 0.85f); return true;
-                case "흰색": case "white": color = new Color(1f, 1f, 1f, 0.9f); return true;
-                case "검정": case "black": color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true;
-                case "주황": case "orange": color = new Color(1f, 0.55f, 0.1f, 0.85f); return true;
-                case "보라": case "purple": color = new Color(0.65f, 0.25f, 1f, 0.85f); return true;
-                case "분홍": case "pink": color = new Color(1f, 0.4f, 0.7f, 0.85f); return true;
-                case "하늘": case "sky": color = new Color(0.35f, 0.8f, 1f, 0.85f); return true;
-                case "민트": case "mint": color = new Color(0.25f, 0.95f, 0.75f, 0.85f); return true;
-                default: color = default; return false;
-            }
+            if (s.Equals("시안", StringComparison.Ordinal) || s.Equals("cyan", StringComparison.OrdinalIgnoreCase)) { color = new Color(0f, 1f, 1f, 0.85f); return true; }
+            if (s.Equals("마젠타", StringComparison.Ordinal) || s.Equals("magenta", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0f, 1f, 0.85f); return true; }
+            if (s.Equals("노랑", StringComparison.Ordinal) || s.Equals("yellow", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.92f, 0.016f, 0.85f); return true; }
+            if (s.Equals("빨강", StringComparison.Ordinal) || s.Equals("red", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.2f, 0.2f, 0.85f); return true; }
+            if (s.Equals("파랑", StringComparison.Ordinal) || s.Equals("blue", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.2f, 0.45f, 1f, 0.85f); return true; }
+            if (s.Equals("초록", StringComparison.Ordinal) || s.Equals("green", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.2f, 0.9f, 0.35f, 0.85f); return true; }
+            if (s.Equals("흰색", StringComparison.Ordinal) || s.Equals("white", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 1f, 1f, 0.9f); return true; }
+            if (s.Equals("검정", StringComparison.Ordinal) || s.Equals("black", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true; }
+            if (s.Equals("주황", StringComparison.Ordinal) || s.Equals("orange", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.55f, 0.1f, 0.85f); return true; }
+            if (s.Equals("보라", StringComparison.Ordinal) || s.Equals("purple", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.65f, 0.25f, 1f, 0.85f); return true; }
+            if (s.Equals("분홍", StringComparison.Ordinal) || s.Equals("pink", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.4f, 0.7f, 0.85f); return true; }
+            if (s.Equals("하늘", StringComparison.Ordinal) || s.Equals("sky", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.35f, 0.8f, 1f, 0.85f); return true; }
+            if (s.Equals("민트", StringComparison.Ordinal) || s.Equals("mint", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.25f, 0.95f, 0.75f, 0.85f); return true; }
+            color = default;
+            return false;
         }
+
+        private static bool TryParseHexByte(ReadOnlySpan<char> hex, int start, out byte value) =>
+            byte.TryParse(hex.Slice(start, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value);
 
         private static bool TryParseHexColor(string s, out Color color)
         {
@@ -571,26 +595,17 @@ SmokeTest=0
             if (s[0] != '#')
                 return false;
             ReadOnlySpan<char> hex = s.AsSpan(1);
-            if (!IsAllHex(hex))
+            if (!IsAllHex(hex) || (hex.Length != 6 && hex.Length != 8))
                 return false;
-            if (hex.Length == 6 &&
-                byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
-                byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
-                byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
-            {
-                color = new Color(r6 / 255f, g6 / 255f, b6 / 255f, 1f);
-                return true;
-            }
-            if (hex.Length == 8 &&
-                byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
-                byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
-                byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
-                byte.TryParse(hex.Slice(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
-            {
-                color = new Color(r8 / 255f, g8 / 255f, b8 / 255f, a8 / 255f);
-                return true;
-            }
-            return false;
+            if (!TryParseHexByte(hex, 0, out byte r) ||
+                !TryParseHexByte(hex, 2, out byte g) ||
+                !TryParseHexByte(hex, 4, out byte b))
+                return false;
+            byte a = 255;
+            if (hex.Length == 8 && !TryParseHexByte(hex, 6, out a))
+                return false;
+            color = new Color(r / 255f, g / 255f, b / 255f, a / 255f);
+            return true;
         }
 
         private static bool TryParseRgbColor(string s, out Color color)
