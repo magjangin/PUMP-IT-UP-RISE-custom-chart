@@ -267,7 +267,9 @@ namespace PIURiseCustom
             // 표시만 세우면 CheckGameOver가 "이미 끝난 곡"으로 보고 바로 돌아가 종료 처리가 영영 시작되지 않는다(실기 확인).
             _resultShown = false;
             var stage = MainStage.Instance;
-            StageController.Instance.IsGameOver = true;
+            var sc = StageController.Instance;
+            if (stage == null || sc == null) { Fail("곡 종료 시 MainStage 또는 StageController가 없습니다"); return; }
+            sc.IsGameOver = true;
             stage.StartCoroutine(stage.ProcessGameOver());
             Go(Step.Result, ScreenTimeout + ResultInputWaitSeconds);
         }

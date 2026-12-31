@@ -99,10 +99,10 @@ namespace PIURiseCustom
                             }
                             catch (Exception ex) { Mod.Log?.Warning($"[CustomBGA] OnBGAPrepared 처리 중 예외: {ex.Message}"); }
                         }));
-                    vp.add_errorReceived(onError);
-                    vp.add_prepareCompleted(onPrepared);
                     _bgaHandlers.Player = vp;
+                    vp.add_errorReceived(onError);
                     _bgaHandlers.Error = onError;
+                    vp.add_prepareCompleted(onPrepared);
                     _bgaHandlers.Prepared = onPrepared;
                     vp.Prepare();
                     return false;
@@ -261,10 +261,10 @@ namespace PIURiseCustom
                         }
                         catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 준비 콜백 처리 중 예외: {ex.Message}"); }
                     }));
-                vp.add_errorReceived(onError);
-                vp.add_prepareCompleted(onPrepared);
                 _previewHandlers.Player = vp;
+                vp.add_errorReceived(onError);
                 _previewHandlers.Error = onError;
+                vp.add_prepareCompleted(onPrepared);
                 _previewHandlers.Prepared = onPrepared;
 
                 vp.Prepare();

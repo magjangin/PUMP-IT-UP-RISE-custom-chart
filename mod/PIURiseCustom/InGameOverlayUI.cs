@@ -96,12 +96,7 @@ namespace PIURiseCustom
 
         private static void DestroyCanvas()
         {
-            try
-            {
-                if (_canvasObj != null)
-                    UnityEngine.Object.Destroy(_canvasObj);
-            }
-            catch { }
+            Util.DestroySafe(_canvasObj);
             _canvasObj = null;
             _judgeRoot = null;
             _kvRoot = null;
@@ -292,7 +287,7 @@ namespace PIURiseCustom
             }
             catch
             {
-                UnityEngine.Object.Destroy(tex);
+                Util.DestroySafe(tex);
                 throw;
             }
             sp.hideFlags = HideFlags.DontUnloadUnusedAsset;

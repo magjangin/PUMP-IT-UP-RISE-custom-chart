@@ -169,7 +169,9 @@ namespace PIURiseCustom
                 try
                 {
                     float now = Time.unscaledTime;
-                    if (now - _lastNoteSfxTime < 0.015f)
+                    if (!float.IsFinite(now))
+                        return;
+                    if (_lastNoteSfxTime >= 0f && now >= _lastNoteSfxTime && now - _lastNoteSfxTime < 0.015f)
                         return;
 
                     var am = AudioManager.Instance;

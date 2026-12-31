@@ -80,6 +80,7 @@ namespace PIURiseCustom
             }
             catch (System.Exception ex)
             {
+                _unityLogCallback = null;
                 Log?.Warning($"[Crash] 크래시 로거 등록 실패(무시): {ex.Message}");
             }
         }

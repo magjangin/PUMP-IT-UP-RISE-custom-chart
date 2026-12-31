@@ -138,7 +138,8 @@ namespace PIURiseCustom
                     bytes = e.Read.GetAwaiter().GetResult();
                     how = done ? "미리 읽어 둔 바이트" : "미리 읽기 완료 대기";
                 }
-                catch { bytes = null; e.Read = null; } // 미리 읽기가 실패했으면 실패한 Task 참조를 비우고 아래에서 직접 읽는다
+                catch { bytes = null; }
+                finally { e.Read = null; } // 소비하거나 실패한 Task 참조는 즉시 비운다(길이 초과·재읽기 경로에서도 잔류 방지)
             }
             if (bytes == null || bytes.LongLength != len)
                 bytes = Util.ReadAllBytesShared(path); // 미리 읽기 실패, 또는 읽는 도중 파일이 바뀌어 길이가 다르면 다시 읽는다(v0.3.31)
