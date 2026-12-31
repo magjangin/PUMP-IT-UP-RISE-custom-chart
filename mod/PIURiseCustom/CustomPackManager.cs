@@ -286,7 +286,7 @@ namespace PIURiseCustom
                 return Array.Empty<string>();
             try
             {
-                var dirs = Directory.GetDirectories(dir);
+                var dirs = Array.FindAll(Directory.GetDirectories(dir), d => !Util.IsMacSidecarFile(d));
                 Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
                 return dirs;
             }

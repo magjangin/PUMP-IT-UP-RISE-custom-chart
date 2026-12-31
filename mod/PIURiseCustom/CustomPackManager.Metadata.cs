@@ -24,7 +24,7 @@ namespace PIURiseCustom
             {
                 FolderPath = dir,
                 FolderName = folderName,
-                AlbumName = albumName,
+                AlbumName = albumName == null ? null : TextNormalizer.Compose(albumName), // 맥에서 복사한 앨범 폴더명 자모 분리 복원
                 ChartPath = chartPath,
                 BgmPath = bgmPath,
                 PreviewBgmPath = previewPath,

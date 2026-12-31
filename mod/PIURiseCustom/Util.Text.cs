@@ -155,16 +155,12 @@ namespace PIURiseCustom
                 int sliceLen = read;
                 if (fs.Length > read && read > 0)
                 {
-                    bool isUtf32 = read >= 4 &&
-                        ((buf[0] == 0xFF && buf[1] == 0xFE && buf[2] == 0x00 && buf[3] == 0x00) ||
-                         (buf[0] == 0x00 && buf[1] == 0x00 && buf[2] == 0xFE && buf[3] == 0xFF));
-                    bool isUtf16 = !isUtf32 && read >= 2 &&
-                        ((buf[0] == 0xFF && buf[1] == 0xFE) || (buf[0] == 0xFE && buf[1] == 0xFF));
-                    if (isUtf32)
+                    ReadOnlySpan<byte> head = buf.AsSpan(0, read);
+                    if (IsUtf32Bom(head))
                     {
                         sliceLen = read & ~3;
                     }
-                    else if (isUtf16)
+                    else if (IsUtf16Bom(head))
                     {
                         if ((read & 1) != 0)
                             sliceLen = read - 1;
@@ -192,6 +188,23 @@ namespace PIURiseCustom
                 ArrayPool<byte>.Shared.Return(buf);
             }
         }
+
+        internal static bool IsUtf32LeBom(ReadOnlySpan<byte> bytes) =>
+            bytes.Length >= 4 && bytes[0] == 0xFF && bytes[1] == 0xFE && bytes[2] == 0x00 && bytes[3] == 0x00;
+
+        internal static bool IsUtf32BeBom(ReadOnlySpan<byte> bytes) =>
+            bytes.Length >= 4 && bytes[0] == 0x00 && bytes[1] == 0x00 && bytes[2] == 0xFE && bytes[3] == 0xFF;
+
+        internal static bool IsUtf32Bom(ReadOnlySpan<byte> bytes) =>
+            IsUtf32LeBom(bytes) || IsUtf32BeBom(bytes);
+
+        internal static bool IsUtf16Bom(ReadOnlySpan<byte> bytes) =>
+            !IsUtf32Bom(bytes) && bytes.Length >= 2 &&
+            ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF));
+
+        /// <summary>UTF-16/UTF-32 BOM 파일 여부(UTF-8 바이트 덧붙이기 금지 판정용).</summary>
+        internal static bool IsMultiByteBom(ReadOnlySpan<byte> bytes) =>
+            IsUtf32Bom(bytes) || IsUtf16Bom(bytes);
 
         private static int TrimIncompleteUtf8Tail(byte[] buf, int len)
         {
@@ -224,9 +237,9 @@ namespace PIURiseCustom
             if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
                 return Encoding.UTF8.GetString(bytes.Slice(3));
             // UTF-32 LE BOM(FF FE 00 00)은 UTF-16 LE BOM(FF FE)과 앞 2바이트가 같으므로 반드시 먼저 검사한다
-            if (bytes.Length >= 4 && bytes[0] == 0xFF && bytes[1] == 0xFE && bytes[2] == 0x00 && bytes[3] == 0x00)
+            if (IsUtf32LeBom(bytes))
                 return Encoding.UTF32.GetString(bytes.Slice(4));
-            if (bytes.Length >= 4 && bytes[0] == 0x00 && bytes[1] == 0x00 && bytes[2] == 0xFE && bytes[3] == 0xFF)
+            if (IsUtf32BeBom(bytes))
                 return Utf32BeNoBom.GetString(bytes.Slice(4));
             if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
                 return Encoding.Unicode.GetString(bytes.Slice(2));
