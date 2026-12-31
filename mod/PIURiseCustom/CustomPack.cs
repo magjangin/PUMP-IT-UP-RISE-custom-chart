@@ -101,13 +101,13 @@ namespace PIURiseCustom
                 key = ".";
             // 손으로 고친 표에서 두 폴더가 같은 번호를 가리키면 뒤쪽 폴더에 새 번호를 준다
             if (_byKey.TryGetValue(key, out int id) && _usedThisScan.Add(id))
-                return id.ToString();
+                return id.ToString(CultureInfo.InvariantCulture);
 
             id = ++_maxId;
             _byKey[key] = id;
             _usedThisScan.Add(id);
             _changed = true;
-            return id.ToString();
+            return id.ToString(CultureInfo.InvariantCulture);
         }
 
         public void SaveIfChanged()
