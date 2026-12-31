@@ -302,7 +302,9 @@ SmokeTest=0
         {
             // 문자열 비교는 전부 서수(char) 비교로 한다(v0.3.41). 지금 MelonLoader 런타임은 Invariant 모드라 결과가 같지만,
             // ICU 문화권 비교에서는 "…\r\n".EndsWith("\n")가 false라 빈 줄이 하나 더 붙는다(docs/handover/rationale.md).
-            string nl = existingText.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string nl = existingText.Contains("\r\n", StringComparison.Ordinal) ? "\r\n"
+                : existingText.Contains('\r') ? "\r"
+                : "\n";
             var sb = new StringBuilder();
             if (existingText.Length > 0 && existingText[existingText.Length - 1] != '\n' && existingText[existingText.Length - 1] != '\r')
                 sb.Append(nl);

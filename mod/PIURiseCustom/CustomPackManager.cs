@@ -192,7 +192,7 @@ namespace PIURiseCustom
                     try
                     {
                         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
-                        if (total + fs.Length > WarmCacheBudgetBytes) { skipped++; continue; }
+                        if (fs.Length > WarmCacheBudgetBytes - total) { skipped++; continue; }
                         int n;
                         while ((n = fs.Read(buf, 0, buf.Length)) > 0)
                         {

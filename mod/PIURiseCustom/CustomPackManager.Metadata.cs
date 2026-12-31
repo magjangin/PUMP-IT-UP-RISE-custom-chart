@@ -275,7 +275,7 @@ namespace PIURiseCustom
                 int lenLo = fs.ReadByte();
                 if (lenHi < 0 || lenLo < 0) break;
                 int segLen = (lenHi << 8) | lenLo;
-                if (segLen < 2 || fs.Position + segLen - 2 > fs.Length) break;
+                if (segLen < 2 || fs.Position + (segLen - 2L) > fs.Length) break;
 
                 // SOFn 전부(C0~CF 중 DHT C4·JPG C8·DAC CC 제외). 예전엔 C0~C2만 봐서 무손실·계층·산술 부호화 JPEG(C3, C5~C7, C9~CB, CD~CF)는
                 // 크기를 못 읽고 로딩 썸네일 후보에서 빠졌다(v0.3.45). 모든 SOFn은 같은 배치(정밀도 1 + 높이 2 + 너비 2)다.
