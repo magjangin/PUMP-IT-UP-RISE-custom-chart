@@ -193,65 +193,10 @@ namespace PIURiseCustom
                     }
 
                     // 같은 영상이 이미 준비된 상태로 남아 있으면(같은 곡으로 다시 돌아옴 등) Stop → Prepare로 디코더를 다시 열지 않는다
-                    if (vp.source == VideoSource.Url && vp.isPrepared &&
-                        string.Equals(vp.url, fileUrl, StringComparison.Ordinal))
-                    {
-                        _previewHandlers.Detach();
-                        vp.isLooping = true;
-                        vp.audioOutputMode = VideoAudioOutputMode.None;
-                        __instance._isVideoLoaded = true;
-                        if (!vp.isPlaying) vp.Play();
-                        Mod.Log?.Msg($"[PreviewBGA] '{pack.Title}' 이미 준비된 프리뷰 영상 재사용 (Prepare 생략)");
+                    if (ReusePreparedPreview(__instance, vp, pack, fileUrl))
                         return false;
-                    }
 
-                    var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
-                    vp.Stop();
-                    vp.source = VideoSource.Url;
-                    vp.url = fileUrl;
-                    vp.isLooping = true;
-                    // 선곡 프리뷰 MP4도 영상 오디오 음소거 (FMOD PREVIEWAUDIO만 재생)
-                    vp.audioOutputMode = VideoAudioOutputMode.None;
-                    __instance._isVideoLoaded = false;
-
-                    bool handled = false;
-                    _previewHandlers.Detach();
-                    var onError = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.ErrorEventHandler>(
-                        new Action<VideoPlayer, string>((s, msg) =>
-                        {
-                            if (handled) return;
-                            handled = true;
-                            Mod.Log?.Warning($"[PreviewBGA] VideoPlayer 오류 → 음악만 재생 진행: {msg}");
-                            try
-                            {
-                                if (__instance != null)
-                                    __instance._isVideoLoaded = true;
-                            }
-                            catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 오류 콜백 처리 중 예외: {ex.Message}"); }
-                        }));
-                    var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
-                        new Action<VideoPlayer>(s =>
-                        {
-                            if (handled) return;
-                            handled = true;
-                            Mod.Log?.Msg($"[PreviewBGA] 프리뷰 영상 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
-                            try
-                            {
-                                if (__instance != null)
-                                    __instance._isVideoLoaded = true;
-                                if (s != null)
-                                    s.Play();
-                            }
-                            catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 준비 콜백 처리 중 예외: {ex.Message}"); }
-                        }));
-                    vp.add_errorReceived(onError);
-                    vp.add_prepareCompleted(onPrepared);
-                    _previewHandlers.Player = vp;
-                    _previewHandlers.Error = onError;
-                    _previewHandlers.Prepared = onPrepared;
-
-                    vp.Prepare();
-                    Mod.Log?.Msg($"[PreviewBGA] '{pack.Title}' 선곡 프리뷰 BGA 주입: {Path.GetFileName(pack.BgaPath)}");
+                    StartPreviewPrepare(__instance, vp, pack, fileUrl);
                     return false;
                 }
                 catch (Exception ex)
@@ -260,6 +205,70 @@ namespace PIURiseCustom
                     Mod.Log?.Warning($"[PreviewBGA] 로드 실패: {ex.Message}");
                     return true;
                 }
+            }
+
+            private static bool ReusePreparedPreview(EyeCatchUI instance, VideoPlayer vp, CustomPack pack, string fileUrl)
+            {
+                if (vp.source != VideoSource.Url || !vp.isPrepared || !string.Equals(vp.url, fileUrl, StringComparison.Ordinal))
+                    return false;
+                _previewHandlers.Detach();
+                vp.isLooping = true;
+                vp.audioOutputMode = VideoAudioOutputMode.None;
+                instance._isVideoLoaded = true;
+                if (!vp.isPlaying) vp.Play();
+                Mod.Log?.Msg($"[PreviewBGA] '{pack.Title}' 이미 준비된 프리뷰 영상 재사용 (Prepare 생략)");
+                return true;
+            }
+
+            private static void StartPreviewPrepare(EyeCatchUI instance, VideoPlayer vp, CustomPack pack, string fileUrl)
+            {
+                var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
+                vp.Stop();
+                vp.source = VideoSource.Url;
+                vp.url = fileUrl;
+                vp.isLooping = true;
+                // 선곡 프리뷰 MP4도 영상 오디오 음소거 (FMOD PREVIEWAUDIO만 재생)
+                vp.audioOutputMode = VideoAudioOutputMode.None;
+                instance._isVideoLoaded = false;
+
+                bool handled = false;
+                _previewHandlers.Detach();
+                var onError = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.ErrorEventHandler>(
+                    new Action<VideoPlayer, string>((s, msg) =>
+                    {
+                        if (handled) return;
+                        handled = true;
+                        Mod.Log?.Warning($"[PreviewBGA] VideoPlayer 오류 → 음악만 재생 진행: {msg}");
+                        try
+                        {
+                            if (instance != null)
+                                instance._isVideoLoaded = true;
+                        }
+                        catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 오류 콜백 처리 중 예외: {ex.Message}"); }
+                    }));
+                var onPrepared = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<VideoPlayer.EventHandler>(
+                    new Action<VideoPlayer>(s =>
+                    {
+                        if (handled) return;
+                        handled = true;
+                        Mod.Log?.Msg($"[PreviewBGA] 프리뷰 영상 준비 완료 ({prepareWatch.Elapsed.TotalMilliseconds:0}ms)");
+                        try
+                        {
+                            if (instance != null)
+                                instance._isVideoLoaded = true;
+                            if (s != null)
+                                s.Play();
+                        }
+                        catch (Exception ex) { Mod.Log?.Warning($"[PreviewBGA] 준비 콜백 처리 중 예외: {ex.Message}"); }
+                    }));
+                vp.add_errorReceived(onError);
+                vp.add_prepareCompleted(onPrepared);
+                _previewHandlers.Player = vp;
+                _previewHandlers.Error = onError;
+                _previewHandlers.Prepared = onPrepared;
+
+                vp.Prepare();
+                Mod.Log?.Msg($"[PreviewBGA] '{pack.Title}' 선곡 프리뷰 BGA 주입: {Path.GetFileName(pack.BgaPath)}");
             }
         }
 

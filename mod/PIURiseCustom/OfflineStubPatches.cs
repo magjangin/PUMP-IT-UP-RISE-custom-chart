@@ -30,7 +30,7 @@ namespace PIURiseCustom
                 // 메인 스레드에서 타임스탬프와 JSON 문자열만 만들고 파일 I/O는 스레드 풀로 넘겨 프레임 끊김을 막는다
                 int cap = 128 + (req?.Length ?? 0) + (res?.Length ?? 0);
                 var sb = new System.Text.StringBuilder(cap);
-                sb.Append("{\"ts\":"); AppendJsonString(sb, DateTime.UtcNow.ToString("O"));
+                sb.Append("{\"ts\":"); AppendJsonString(sb, DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
                 sb.Append(",\"kind\":"); AppendJsonString(sb, kind);
                 sb.Append(",\"cmd\":"); AppendJsonString(sb, cmd);
                 sb.Append(",\"req\":"); AppendJsonString(sb, req);
@@ -80,7 +80,7 @@ namespace PIURiseCustom
                     case '\r': sb.Append("\\r"); break;
                     case '\t': sb.Append("\\t"); break;
                     default:
-                        if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4"));
+                        if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture));
                         else sb.Append(c);
                         break;
                 }

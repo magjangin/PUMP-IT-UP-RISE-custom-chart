@@ -34,9 +34,48 @@ namespace PIURiseCustom
             if (songs.Count == 0)
                 return;
 
-            // 공식 곡 중 하나를 찾아 Channel/Generation 기본값 및 템플릿 ID 확보.
-            // 템플릿 ID는 GAMESTART·LoadStep이 쓰므로 songTable 곡이 우선이다(v0.3.11). 아케이드 표가 먼저 캐시되면 거기서 임시로 정하되,
-            // 뒤이어 songTable을 주입할 때 songTable 곡으로 다시 정한다(아케이드 전용 곡이 템플릿으로 남지 않게).
+            Song template = PickTemplateSong(table, isMainTable);
+
+            int defaultChannel = template != null ? template.Channel : 1;
+            int defaultGen = template != null ? template.Generation : 0;
+            int defaultLenType = template != null ? template.LengthType : 0;
+            string defaultImgPath = template != null ? template.IcathImgPath : "";
+
+            int injected = 0;
+            int collided = 0;
+            foreach (var pack in songs)
+            {
+                try
+                {
+                    // 업데이트 내성(풀코스 2회차): 게임이 나중에 같은 번호(99xxxx)의 공식 곡을 추가하면 예전엔 table[ID] = 커스텀 곡으로
+                    // 그 공식 곡을 조용히 덮어써 목록에서 사라지게 했다. 이미 있는 항목이 이 모드가 넣은 곡(같은 ID·제목·아티스트)이 아니면
+                    // 공식 곡으로 보고 건너뛴다 — 커스텀 곡 번호는 SaveCustomKey/song_ids.txt에서 바꿀 수 있다.
+                    if (IsForeignSongAt(table, pack))
+                    {
+                        collided++;
+                        Mod.Log?.Error($"[SongInjector] {tableName}: 커스텀 곡 ID {pack.SongId} ({pack.Title})가 게임의 기존 곡 ID와 겹쳐 등록하지 않았습니다 " +
+                                       "— SaveCustomKey/song_ids.txt에서 이 곡의 번호를 쓰지 않은 큰 번호로 바꾼 뒤 게임을 다시 켜세요");
+                        continue;
+                    }
+
+                    table[pack.SongId] = BuildCustomSong(pack, defaultChannel, defaultGen, defaultLenType, defaultImgPath);
+                    injected++;
+                }
+                catch (Exception ex)
+                {
+                    Mod.Log?.Warning($"[SongInjector] {pack.SongId} ({pack.Title}) 등록 실패: {ex.Message}");
+                }
+            }
+
+            Mod.Log?.Msg($"[SongInjector] {tableName}에 hwa 커스텀 곡 {injected}/{songs.Count}개 등록 완료 (템플릿={TemplateOfficialSongId} {TemplateOfficialPlayType} Lv.{TemplateOfficialLevel})" +
+                         (collided > 0 ? $", 기존 곡 ID와 겹쳐 건너뜀 {collided}개" : ""));
+        }
+
+        // 공식 곡 중 하나를 찾아 Channel/Generation 기본값 및 템플릿 ID 확보.
+        // 템플릿 ID는 GAMESTART·LoadStep이 쓰므로 songTable 곡이 우선이다(v0.3.11). 아케이드 표가 먼저 캐시되면 거기서 임시로 정하되,
+        // 뒤이어 songTable을 주입할 때 songTable 곡으로 다시 정한다(아케이드 전용 곡이 템플릿으로 남지 않게).
+        private static Song PickTemplateSong(Il2CppSystem.Collections.Generic.Dictionary<string, Song> table, bool isMainTable)
+        {
             bool mayPickTemplateId = TemplateOfficialSongId == null || (isMainTable && !_templateFromMainTable);
             Song template = null;
             string bestTemplateId = null;
@@ -92,104 +131,63 @@ namespace PIURiseCustom
                 TemplateOfficialLevel = bestTemplateLevel;
                 TemplateOfficialPlayType = "Single";
             }
+            return template;
+        }
 
-            int defaultChannel = template != null ? template.Channel : 1;
-            int defaultGen = template != null ? template.Generation : 0;
-            int defaultLenType = template != null ? template.LengthType : 0;
-            string defaultImgPath = template != null ? template.IcathImgPath : "";
+        private static Song BuildCustomSong(CustomPack pack, int defaultChannel, int defaultGen, int defaultLenType, string defaultImgPath)
+        {
+            var levelsDict = new Il2CppSystem.Collections.Generic.Dictionary<Song.STEP, Il2CppSystem.Collections.Generic.List<int>>();
+            var hiddensDict = new Il2CppSystem.Collections.Generic.Dictionary<Song.STEP, Il2CppSystem.Collections.Generic.List<int>>();
 
-            int injected = 0;
-            int collided = 0;
-            foreach (var pack in songs)
+            int sLv = pack.SingleLevel > 0 ? pack.SingleLevel : 10;
+            int dLv = pack.DoubleLevel > 0 ? pack.DoubleLevel : sLv;
+
+            var singleList = BuildLevelList(pack.SingleLevels, sLv);
+            levelsDict[Song.STEP.Single] = singleList;
+
+            var srcDouble = (pack.DoubleLevels != null && pack.DoubleLevels.Count > 0)
+                ? pack.DoubleLevels
+                : (pack.SingleLevels != null && pack.SingleLevels.Count > 0 ? pack.SingleLevels : null);
+            levelsDict[Song.STEP.HalfDouble] = BuildLevelList(srcDouble, dLv);
+            levelsDict[Song.STEP.Double] = BuildLevelList(srcDouble, dLv);
+
+            hiddensDict[Song.STEP.Single] = new Il2CppSystem.Collections.Generic.List<int>();
+            hiddensDict[Song.STEP.Double] = new Il2CppSystem.Collections.Generic.List<int>();
+            hiddensDict[Song.STEP.HalfDouble] = new Il2CppSystem.Collections.Generic.List<int>();
+
+            return new Song
             {
-                try
-                {
-                    // 업데이트 내성(풀코스 2회차): 게임이 나중에 같은 번호(99xxxx)의 공식 곡을 추가하면 예전엔 table[ID] = 커스텀 곡으로
-                    // 그 공식 곡을 조용히 덮어써 목록에서 사라지게 했다. 이미 있는 항목이 이 모드가 넣은 곡(같은 ID·제목·아티스트)이 아니면
-                    // 공식 곡으로 보고 건너뛴다 — 커스텀 곡 번호는 SaveCustomKey/song_ids.txt에서 바꿀 수 있다.
-                    if (IsForeignSongAt(table, pack))
-                    {
-                        collided++;
-                        Mod.Log?.Error($"[SongInjector] {tableName}: 커스텀 곡 ID {pack.SongId} ({pack.Title})가 게임의 기존 곡 ID와 겹쳐 등록하지 않았습니다 " +
-                                       "— SaveCustomKey/song_ids.txt에서 이 곡의 번호를 쓰지 않은 큰 번호로 바꾼 뒤 게임을 다시 켜세요");
-                        continue;
-                    }
+                ParentID = pack.SongId,
+                ID = pack.SongId,
+                Bpm = string.IsNullOrEmpty(pack.BpmText) ? "120" : pack.BpmText,
+                TitleEng = pack.Title,
+                TitleKor = pack.Title,
+                ArtistEng = pack.Artist,
+                ArtistKor = pack.Artist,
+                Channel = defaultChannel,
+                LockValue = 0,
+                LengthType = defaultLenType,
+                Generation = defaultGen,
+                IcathImgPath = defaultImgPath,
+                Levels = levelsDict,
+                Hiddens = hiddensDict
+            };
+        }
 
-                    var levelsDict = new Il2CppSystem.Collections.Generic.Dictionary<Song.STEP, Il2CppSystem.Collections.Generic.List<int>>();
-                    var hiddensDict = new Il2CppSystem.Collections.Generic.Dictionary<Song.STEP, Il2CppSystem.Collections.Generic.List<int>>();
-
-                    int sLv = pack.SingleLevel > 0 ? pack.SingleLevel : 10;
-                    int dLv = pack.DoubleLevel > 0 ? pack.DoubleLevel : sLv;
-
-                    int singleCap = (pack.SingleLevels != null && pack.SingleLevels.Count > 0) ? pack.SingleLevels.Count : 1;
-                    var singleList = new Il2CppSystem.Collections.Generic.List<int>(singleCap);
-                    if (pack.SingleLevels != null && pack.SingleLevels.Count > 0)
-                    {
-                        for (int i = 0; i < pack.SingleLevels.Count; i++)
-                            singleList.Add(pack.SingleLevels[i]);
-                    }
-                    else
-                    {
-                        singleList.Add(sLv);
-                    }
-                    levelsDict[Song.STEP.Single] = singleList;
-
-                    var srcDouble = (pack.DoubleLevels != null && pack.DoubleLevels.Count > 0)
-                        ? pack.DoubleLevels
-                        : (pack.SingleLevels != null && pack.SingleLevels.Count > 0 ? pack.SingleLevels : null);
-
-                    int doubleCap = (srcDouble != null && srcDouble.Count > 0) ? srcDouble.Count : 1;
-                    var halfDoubleList = new Il2CppSystem.Collections.Generic.List<int>(doubleCap);
-                    var doubleList = new Il2CppSystem.Collections.Generic.List<int>(doubleCap);
-                    if (srcDouble != null && srcDouble.Count > 0)
-                    {
-                        for (int i = 0; i < srcDouble.Count; i++)
-                        {
-                            halfDoubleList.Add(srcDouble[i]);
-                            doubleList.Add(srcDouble[i]);
-                        }
-                    }
-                    else
-                    {
-                        halfDoubleList.Add(dLv);
-                        doubleList.Add(dLv);
-                    }
-                    levelsDict[Song.STEP.HalfDouble] = halfDoubleList;
-                    levelsDict[Song.STEP.Double] = doubleList;
-
-                    hiddensDict[Song.STEP.Single] = new Il2CppSystem.Collections.Generic.List<int>();
-                    hiddensDict[Song.STEP.Double] = new Il2CppSystem.Collections.Generic.List<int>();
-                    hiddensDict[Song.STEP.HalfDouble] = new Il2CppSystem.Collections.Generic.List<int>();
-
-                    var customSong = new Song
-                    {
-                        ParentID = pack.SongId,
-                        ID = pack.SongId,
-                        Bpm = string.IsNullOrEmpty(pack.BpmText) ? "120" : pack.BpmText,
-                        TitleEng = pack.Title,
-                        TitleKor = pack.Title,
-                        ArtistEng = pack.Artist,
-                        ArtistKor = pack.Artist,
-                        Channel = defaultChannel,
-                        LockValue = 0,
-                        LengthType = defaultLenType,
-                        Generation = defaultGen,
-                        IcathImgPath = defaultImgPath,
-                        Levels = levelsDict,
-                        Hiddens = hiddensDict
-                    };
-
-                    table[pack.SongId] = customSong;
-                    injected++;
-                }
-                catch (Exception ex)
-                {
-                    Mod.Log?.Warning($"[SongInjector] {pack.SongId} ({pack.Title}) 등록 실패: {ex.Message}");
-                }
+        private static Il2CppSystem.Collections.Generic.List<int> BuildLevelList(List<int> source, int fallbackLevel)
+        {
+            int cap = (source != null && source.Count > 0) ? source.Count : 1;
+            var list = new Il2CppSystem.Collections.Generic.List<int>(cap);
+            if (source != null && source.Count > 0)
+            {
+                for (int i = 0; i < source.Count; i++)
+                    list.Add(source[i]);
             }
-
-            Mod.Log?.Msg($"[SongInjector] {tableName}에 hwa 커스텀 곡 {injected}/{songs.Count}개 등록 완료 (템플릿={TemplateOfficialSongId} {TemplateOfficialPlayType} Lv.{TemplateOfficialLevel})" +
-                         (collided > 0 ? $", 기존 곡 ID와 겹쳐 건너뜀 {collided}개" : ""));
+            else
+            {
+                list.Add(fallbackLevel);
+            }
+            return list;
         }
 
         /// <summary>

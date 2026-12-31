@@ -267,14 +267,9 @@ namespace PIURiseCustom
                 : new Vector2 { x = 3f, y = _barH - 2f + extend };
         }
 
-        private static bool IsSpriteAlive(Sprite s) => s != null && s.texture != null;
-
         private static void DestroyOrphanSprite(ref Sprite s)
         {
-            if (s != null)
-            {
-                try { UnityEngine.Object.Destroy(s); } catch { }
-            }
+            Util.DestroySafe(s);
             s = null;
         }
 
@@ -284,32 +279,39 @@ namespace PIURiseCustom
             new(255, 255, 255, 255), new(255, 255, 255, 255)
         };
 
+        private static Sprite CreateSpriteFromPixels(int size, Color32[] pixels)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Sprite sp;
+            try
+            {
+                tex.SetPixels32(pixels);
+                tex.Apply();
+                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(tex);
+                throw;
+            }
+            sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return sp;
+        }
+
         private static void EnsureSprites()
         {
-            if (!IsSpriteAlive(_sprWhite))
+            if (!Util.IsSpriteAlive(_sprWhite))
             {
                 DestroyOrphanSprite(ref _sprWhite);
-                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                try
-                {
-                    tex.SetPixels32(White2x2Pixels);
-                    tex.Apply();
-                    tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                    _sprWhite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-                }
-                catch
-                {
-                    UnityEngine.Object.Destroy(tex);
-                    throw;
-                }
-                _sprWhite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                _sprWhite = CreateSpriteFromPixels(2, White2x2Pixels);
             }
-            if (!IsSpriteAlive(_sprCapsule))
+            if (!Util.IsSpriteAlive(_sprCapsule))
             {
                 DestroyOrphanSprite(ref _sprCapsule);
                 _sprCapsule = CreateMaskSprite(64, (dx, dy) => (0.5f - MathF.Sqrt(dx * dx + dy * dy)) * 24f);
             }
-            if (!IsSpriteAlive(_sprDiamond))
+            if (!Util.IsSpriteAlive(_sprDiamond))
             {
                 DestroyOrphanSprite(ref _sprDiamond);
                 _sprDiamond = CreateMaskSprite(64, (dx, dy) => (0.5f - (MathF.Abs(dx) + MathF.Abs(dy))) * 24f);
@@ -336,23 +338,7 @@ namespace PIURiseCustom
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f + 0.5f));
                 }
             }
-
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            Sprite sp;
-            try
-            {
-                tex.SetPixels32(pixels);
-                tex.Apply();
-                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-            }
-            catch
-            {
-                UnityEngine.Object.Destroy(tex);
-                throw;
-            }
-            sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            return sp;
+            return CreateSpriteFromPixels(size, pixels);
         }
 
         private static Sprite GetShapeSprite(int shape) => shape switch
@@ -387,117 +373,121 @@ namespace PIURiseCustom
 
             try
             {
-            _canvasObj = new GameObject("PIURiseCustom_OverlayCanvas");
-            var canvas = _canvasObj.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 9999;
+                _canvasObj = new GameObject("PIURiseCustom_OverlayCanvas");
+                var canvas = _canvasObj.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 9999;
 
-            var scaler = _canvasObj.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
+                var scaler = _canvasObj.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
 
-            // 1. 판정바 생성
-            if (SaveCustomConfig.EnableJudgmentBar)
-            {
-                _barVertical = SaveCustomConfig.JudgmentBarVertical;
-                _barW = _barVertical ? 24f : 320f;
-                _barH = _barVertical ? 320f : 24f;
-                int barShape = SaveCustomConfig.JudgmentBarShape;
-                int rangeShape = SaveCustomConfig.JudgmentBarRangeShape < 0 ? barShape : SaveCustomConfig.JudgmentBarRangeShape;
-                string side = (SaveCustomConfig.JudgmentBarSide ?? "Center").Trim().ToLowerInvariant();
-
-                _judgeRoot = new GameObject("JudgmentBar");
-                _judgeRoot.transform.SetParent(_canvasObj.transform, false);
-                var jrt = _judgeRoot.AddComponent<RectTransform>();
-                jrt.sizeDelta = new Vector2(_barW, _barH);
-
-                if (_barVertical)
-                {
-                    float x = side == "right" ? 880f : -880f;
-                    jrt.anchoredPosition = new Vector2(x, 0f);
-                }
-                else
-                {
-                    float x = side == "left" ? -720f : (side == "right" ? 720f : 0f);
-                    jrt.anchoredPosition = new Vector2(x, -260f);
-                }
-
-                // 배경
-                CreateImage("BG", _judgeRoot.transform, new Vector2(_barW + 8f, _barH + 8f), Vector2.zero, new Color(0.05f, 0.05f, 0.08f, 0.72f), barShape);
-
-                // 구간 밴드
-                float maxMs = MathF.Max(120f, _maxWindowMs);
-                CreateBand("Bad", 1f, new Color(1f, 0.35f, 0.2f, 0.28f), rangeShape);
-                CreateBand("Good", _goodWindowMs / maxMs, new Color(1f, 0.85f, 0.2f, 0.35f), rangeShape);
-                CreateBand("Great", _greatWindowMs / maxMs, new Color(0.25f, 0.95f, 0.45f, 0.42f), rangeShape);
-                CreateBand("Perfect", _perfectWindowMs / maxMs, new Color(0.2f, 0.85f, 1f, 0.55f), rangeShape);
-
-                // 정확한 판정이 이어질 때 기준선 뒤에 깔리는 빛
-                _glowImage = CreateImage("Glow", _judgeRoot.transform, _barVertical ? new Vector2(_barW, SteadyGlow.Width) : new Vector2(SteadyGlow.Width, _barH), Vector2.zero, Color.clear);
-                _glowImage.gameObject.SetActive(false);
-
-                // 중앙선 (흰색 기준선 1개만 유지)
-                Vector2 centerSize = _barVertical ? new Vector2(_barW + 4f, 2f) : new Vector2(2f, _barH + 4f);
-                CreateImage("Center", _judgeRoot.transform, centerSize, Vector2.zero, Color.white);
-
-                // 최근 판정 평균 표시(막대 바깥쪽 가장자리)
-                var trendSize = _barVertical ? new Vector2(OffsetTrend.MarkLength, OffsetTrend.MarkWidth) : new Vector2(OffsetTrend.MarkWidth, OffsetTrend.MarkLength);
-                _trendEdge = CreateImage("TrendEdge", _judgeRoot.transform, new Vector2(trendSize.x + 2f * OffsetTrend.MarkEdge, trendSize.y + 2f * OffsetTrend.MarkEdge), Vector2.zero, Color.black);
-                _trendMark = CreateImage("Trend", _trendEdge.transform, trendSize, Vector2.zero, Color.white);
-                _trendEdge.gameObject.SetActive(false);
-
-                // 틱 풀
-                Vector2 tickSize = _barVertical ? new Vector2(_barW - 2f, 3f) : new Vector2(3f, _barH - 2f);
-                for (int i = 0; i < MaxTicks; i++)
-                {
-                    var img = CreateImage($"Tick_{i}", _judgeRoot.transform, tickSize, Vector2.zero, Color.clear);
-                    img.gameObject.SetActive(false);
-                    _ticks[i] = new TickData { Img = img, Time = -10f, Active = false };
-                }
-            }
-
-            // 2. 키뷰어 생성 (우측 하단 5키)
-            if (SaveCustomConfig.EnableKeyViewer)
-            {
-                _kvRoot = new GameObject("KeyViewer");
-                _kvRoot.transform.SetParent(_canvasObj.transform, false);
-                var krt = _kvRoot.AddComponent<RectTransform>();
-                krt.anchorMin = new Vector2(1f, 0f);
-                krt.anchorMax = new Vector2(1f, 0f);
-                krt.pivot = new Vector2(1f, 0f);
-                krt.anchoredPosition = new Vector2(-36f, 36f);
-                krt.sizeDelta = new Vector2(300f, 64f);
-
-                const float boxW = 52f;
-                const float boxH = 56f;
-                const float gap = 8f;
-                for (int i = 0; i < 5; i++)
-                {
-                    float x = -((4 - i) * (boxW + gap)) - boxW * 0.5f;
-                    var border = CreateImage($"KeyBorder_{i}", _kvRoot.transform, new Vector2(boxW + 4f, boxH + 4f), new Vector2(x, boxH * 0.5f), new Color(1f, 1f, 1f, 0.4f));
-                    border.rectTransform.anchorMin = new Vector2(1f, 0f);
-                    border.rectTransform.anchorMax = new Vector2(1f, 0f);
-
-                    var box = CreateImage($"Key_{i}", border.transform, new Vector2(boxW, boxH), Vector2.zero, SaveCustomConfig.KeyViewerNormalColor);
-                    _kvBoxes[i] = box;
-                }
-            }
-
-            // 3. LaneCoverDebug 선
-            if (SaveCustomConfig.LaneCoverDebug)
-            {
-                _dbgRoot = new GameObject("LaneCoverDebug");
-                _dbgRoot.transform.SetParent(_canvasObj.transform, false);
-                _dbgJudge = CreateImage("DbgJudge", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.red).rectTransform;
-                _dbgSudden = CreateImage("DbgSudden", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.cyan).rectTransform;
-                _dbgHidden = CreateImage("DbgHidden", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.green).rectTransform;
-            }
+                if (SaveCustomConfig.EnableJudgmentBar)
+                    BuildJudgmentBar();
+                if (SaveCustomConfig.EnableKeyViewer)
+                    BuildKeyViewer();
+                if (SaveCustomConfig.LaneCoverDebug)
+                    BuildLaneCoverDebug();
             }
             catch
             {
                 DestroyCanvas();
                 throw;
             }
+        }
+
+        private static void BuildJudgmentBar()
+        {
+            _barVertical = SaveCustomConfig.JudgmentBarVertical;
+            _barW = _barVertical ? 24f : 320f;
+            _barH = _barVertical ? 320f : 24f;
+            int barShape = SaveCustomConfig.JudgmentBarShape;
+            int rangeShape = SaveCustomConfig.JudgmentBarRangeShape < 0 ? barShape : SaveCustomConfig.JudgmentBarRangeShape;
+            string side = (SaveCustomConfig.JudgmentBarSide ?? "Center").Trim().ToLowerInvariant();
+
+            _judgeRoot = new GameObject("JudgmentBar");
+            _judgeRoot.transform.SetParent(_canvasObj.transform, false);
+            var jrt = _judgeRoot.AddComponent<RectTransform>();
+            jrt.sizeDelta = new Vector2(_barW, _barH);
+
+            if (_barVertical)
+            {
+                float x = side == "right" ? 880f : -880f;
+                jrt.anchoredPosition = new Vector2(x, 0f);
+            }
+            else
+            {
+                float x = side == "left" ? -720f : (side == "right" ? 720f : 0f);
+                jrt.anchoredPosition = new Vector2(x, -260f);
+            }
+
+            // 배경
+            CreateImage("BG", _judgeRoot.transform, new Vector2(_barW + 8f, _barH + 8f), Vector2.zero, new Color(0.05f, 0.05f, 0.08f, 0.72f), barShape);
+
+            // 구간 밴드
+            float maxMs = MathF.Max(120f, _maxWindowMs);
+            CreateBand("Bad", 1f, new Color(1f, 0.35f, 0.2f, 0.28f), rangeShape);
+            CreateBand("Good", _goodWindowMs / maxMs, new Color(1f, 0.85f, 0.2f, 0.35f), rangeShape);
+            CreateBand("Great", _greatWindowMs / maxMs, new Color(0.25f, 0.95f, 0.45f, 0.42f), rangeShape);
+            CreateBand("Perfect", _perfectWindowMs / maxMs, new Color(0.2f, 0.85f, 1f, 0.55f), rangeShape);
+
+            // 정확한 판정이 이어질 때 기준선 뒤에 깔리는 빛
+            _glowImage = CreateImage("Glow", _judgeRoot.transform, _barVertical ? new Vector2(_barW, SteadyGlow.Width) : new Vector2(SteadyGlow.Width, _barH), Vector2.zero, Color.clear);
+            _glowImage.gameObject.SetActive(false);
+
+            // 중앙선 (흰색 기준선 1개만 유지)
+            Vector2 centerSize = _barVertical ? new Vector2(_barW + 4f, 2f) : new Vector2(2f, _barH + 4f);
+            CreateImage("Center", _judgeRoot.transform, centerSize, Vector2.zero, Color.white);
+
+            // 최근 판정 평균 표시(막대 바깥쪽 가장자리)
+            var trendSize = _barVertical ? new Vector2(OffsetTrend.MarkLength, OffsetTrend.MarkWidth) : new Vector2(OffsetTrend.MarkWidth, OffsetTrend.MarkLength);
+            _trendEdge = CreateImage("TrendEdge", _judgeRoot.transform, new Vector2(trendSize.x + 2f * OffsetTrend.MarkEdge, trendSize.y + 2f * OffsetTrend.MarkEdge), Vector2.zero, Color.black);
+            _trendMark = CreateImage("Trend", _trendEdge.transform, trendSize, Vector2.zero, Color.white);
+            _trendEdge.gameObject.SetActive(false);
+
+            // 틱 풀
+            Vector2 tickSize = _barVertical ? new Vector2(_barW - 2f, 3f) : new Vector2(3f, _barH - 2f);
+            for (int i = 0; i < MaxTicks; i++)
+            {
+                var img = CreateImage($"Tick_{i}", _judgeRoot.transform, tickSize, Vector2.zero, Color.clear);
+                img.gameObject.SetActive(false);
+                _ticks[i] = new TickData { Img = img, Time = -10f, Active = false };
+            }
+        }
+
+        private static void BuildKeyViewer()
+        {
+            _kvRoot = new GameObject("KeyViewer");
+            _kvRoot.transform.SetParent(_canvasObj.transform, false);
+            var krt = _kvRoot.AddComponent<RectTransform>();
+            krt.anchorMin = new Vector2(1f, 0f);
+            krt.anchorMax = new Vector2(1f, 0f);
+            krt.pivot = new Vector2(1f, 0f);
+            krt.anchoredPosition = new Vector2(-36f, 36f);
+            krt.sizeDelta = new Vector2(300f, 64f);
+
+            const float boxW = 52f;
+            const float boxH = 56f;
+            const float gap = 8f;
+            for (int i = 0; i < 5; i++)
+            {
+                float x = -((4 - i) * (boxW + gap)) - boxW * 0.5f;
+                var border = CreateImage($"KeyBorder_{i}", _kvRoot.transform, new Vector2(boxW + 4f, boxH + 4f), new Vector2(x, boxH * 0.5f), new Color(1f, 1f, 1f, 0.4f));
+                border.rectTransform.anchorMin = new Vector2(1f, 0f);
+                border.rectTransform.anchorMax = new Vector2(1f, 0f);
+
+                var box = CreateImage($"Key_{i}", border.transform, new Vector2(boxW, boxH), Vector2.zero, SaveCustomConfig.KeyViewerNormalColor);
+                _kvBoxes[i] = box;
+            }
+        }
+
+        private static void BuildLaneCoverDebug()
+        {
+            _dbgRoot = new GameObject("LaneCoverDebug");
+            _dbgRoot.transform.SetParent(_canvasObj.transform, false);
+            _dbgJudge = CreateImage("DbgJudge", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.red).rectTransform;
+            _dbgSudden = CreateImage("DbgSudden", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.cyan).rectTransform;
+            _dbgHidden = CreateImage("DbgHidden", _dbgRoot.transform, new Vector2(1920f, 3f), Vector2.zero, Color.green).rectTransform;
         }
 
         private static void CreateBand(string name, float ratio, Color col, int shape)

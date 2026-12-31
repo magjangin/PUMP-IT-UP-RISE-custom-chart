@@ -525,5 +525,50 @@ namespace PIURiseCustom.Tests
             Assert.Equal(2, good.Blocks.Count);
             Assert.Equal(150f, good.Blocks[1].Bpm);
         }
+
+        [Fact]
+        public void ParseUcs_MultiBlock_InheritsHeadersAndWarnsOnInvalidTimingOrWidth()
+        {
+            string ucs =
+                ":Format=1\n" +
+                ":Mode=Single\n" +
+                ":BPM=150\n" +
+                ":Beat=4\n" +
+                ":Split=4\n" +
+                "X....\n" +
+                "...\n" +
+                ":BPM=abc\n" +
+                ":Delay=25\n" +
+                ".X...\n";
+            using var f = TempFile.WithText(".ucs", ucs);
+            var chart = ChartModel.ParseUcs(f.Path, extraOffsetMs: 10f);
+
+            Assert.Equal(5, chart.LaneCount);
+            Assert.Equal(2, chart.Blocks.Count);
+            Assert.Equal(10f, chart.Blocks[0].DelayMs);
+            Assert.Equal(150f, chart.Blocks[1].Bpm);
+            Assert.Equal(4, chart.Blocks[1].Beat);
+            Assert.Equal(4, chart.Blocks[1].Split);
+            Assert.Equal(25f, chart.Blocks[1].DelayMs);
+            Assert.Contains(chart.Logs, l => l.Warn && l.Text.Contains("타이밍 헤더", StringComparison.Ordinal));
+            Assert.Contains(chart.Logs, l => l.Warn && l.Text.Contains("길이가 다른 행", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void ParseUcs_DoubleMode_SetsTenLanes()
+        {
+            string ucs = ":Mode=Double\n:BPM=120\nX.........\n";
+            using var f = TempFile.WithText(".ucs", ucs);
+            var chart = ChartModel.ParseUcs(f.Path, 0f);
+            Assert.Equal(10, chart.LaneCount);
+            Assert.Equal(1, chart.NoteCount);
+        }
+
+        [Fact]
+        public void Parse_UnsupportedExtension_ThrowsNotSupported()
+        {
+            using var f = TempFile.WithText(".xyz", "hello");
+            Assert.Throws<NotSupportedException>(() => ChartModel.Parse(f.Path, 0f));
+        }
     }
 }

@@ -306,6 +306,11 @@ namespace PIURiseCustom
             return "PUMP IT UP RISE_Data";
         }
 
+        private static readonly Regex BuildIdRegex = new(
+            "\"buildid\"\\s*\"(\\d+)\"",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
+            TimeSpan.FromSeconds(1));
+
         private static string TryReadSteamBuildId()
         {
             try
@@ -321,7 +326,7 @@ namespace PIURiseCustom
                 if (!File.Exists(acf)) return null;
 
                 string text = Util.DecodeSmart(Util.ReadAllBytesShared(acf));
-                var m = Regex.Match(text, "\"buildid\"\\s*\"(\\d+)\"", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+                var m = BuildIdRegex.Match(text);
                 return m.Success ? m.Groups[1].Value : null;
             }
             catch

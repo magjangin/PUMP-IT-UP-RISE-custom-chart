@@ -138,151 +138,163 @@ namespace PIURiseCustom
                 float origY = nb.Y;
 
                 // 판정선 월드 Y 추정 (레인별 프레임당 1회 캐시: ArrowMaker 또는 PlayBase.ARROW_Y)
-                float judgeWorldY = 0f;
-                if (needChaos || needCover || needFade || SaveCustomConfig.LaneCoverDebug)
-                {
-                    int laneIdx = noteSplit;
-                    if ((uint)laneIdx < (uint)_frameLaneJudgeValid.Length && _frameLaneJudgeValid[laneIdx])
-                    {
-                        judgeWorldY = _frameLaneJudgeY[laneIdx];
-                    }
-                    else
-                    {
-                        judgeWorldY = hasPlayBase ? playBase.ARROW_Y : 0f;
-                        if (hasParent)
-                        {
-                            var targetArrow = parentLine.TargetArrow;
-                            if (targetArrow != null)
-                                judgeWorldY = targetArrow.transform.position.y;
-                        }
-                        if ((uint)laneIdx < (uint)_frameLaneJudgeValid.Length)
-                        {
-                            _frameLaneJudgeValid[laneIdx] = true;
-                            _frameLaneJudgeY[laneIdx] = judgeWorldY;
-                        }
-                    }
-                }
+                float judgeWorldY = (needChaos || needCover || needFade || needDebug)
+                    ? ResolveJudgeWorldY(noteSplit, parentLine, playBase, hasParent, hasPlayBase)
+                    : 0f;
 
                 // 1. NoteSway (좌우 흔들림, 판정 무관)
                 if (needSway)
-                {
-                    float ampWorld = SaveCustomConfig.NoteSwayAmplitude / 100f; // PPU = 100
-                    if (ampWorld > 0.0001f)
-                    {
-                        float phase = (id * 0.37f) + (noteSplit * 0.9f);
-                        float wave = MathF.Sin(_frameTime * SaveCustomConfig.NoteSwaySpeed * MathF.PI * 2f + phase);
-
-                        float damp = 1f;
-                        if (SaveCustomConfig.NoteSwayDamping && hasParent && hasPlayBase)
-                        {
-                            if (!_frameCurTimeValid)
-                            {
-                                var player = playBase._player;
-                                if (player != null)
-                                {
-                                    _frameCurTimeMs = player.msCurTime;
-                                    _frameCurTimeValid = true;
-                                }
-                            }
-                            if (_frameCurTimeValid)
-                            {
-                                float remainSec = (parentLine._judgeTime - _frameCurTimeMs) / 1000f;
-                                float dampTime = SaveCustomConfig.NoteSwayDampingTime;
-                                if (dampTime > 0.001f && remainSec < dampTime)
-                                    damp = Clamp01(remainSec / dampTime);
-                            }
-                        }
-
-                        lp.x = origX + wave * ampWorld * damp;
-                        if (!needChaos)
-                            tr.localPosition = lp;
-                    }
-                }
+                    ApplyNoteSway(tr, ref lp, nb.X, id, noteSplit, parentLine, playBase, hasParent, hasPlayBase, writeLocalPos: !needChaos);
 
                 // 2. NoteSpeedChaos (매 프레임 origY로 먼저 복원 후 배율 적용 → 누적 폭주 방지)
                 bool hasWorldPos = false;
                 Vector3 wp = default;
                 if (needChaos)
                 {
-                    lp.y = origY;
-                    tr.localPosition = lp;
-
-                    float mult = GetChaosMultiplier(noteSplit, id);
-                    wp = tr.position;
-                    float dy = wp.y - judgeWorldY;
-                    wp.y = judgeWorldY + dy * mult;
-                    tr.position = wp;
+                    wp = ApplyNoteSpeedChaos(tr, ref lp, nb.Y, noteSplit, id, judgeWorldY);
                     hasWorldPos = true;
                 }
 
                 // 3. Sudden / Hidden / FadeIn / FadeOut 알파 계산
-                if (needCover || needFade || SaveCustomConfig.LaneCoverDebug)
-                {
-                    if (!_frameScreenRead)
-                    {
-                        _frameScreenRead = true;
-                        var mainCam = Camera.main;
-                        _frameCam = mainCam != null ? mainCam : null;
-                        _frameScreenH = Screen.height;
-                    }
-                    var cam = _frameCam;
-                    if (cam is not null)
-                    {
-                        if (!hasWorldPos)
-                            wp = tr.position;
-                        Vector3 noteScreen = cam.WorldToScreenPoint(wp);
-                        int screenH = _frameScreenH;
-
-                        // 판정선 화면 좌표는 같은 프레임·같은 judgeWorldY면 한 번만 투영(노트당 WorldToScreenPoint 2회 → 1회)
-                        float judgeGuiY;
-                        bool scrollUp;
-                        float laneHeightPx;
-                        if (_frameJudgeValid && MathF.Abs(judgeWorldY - _frameJudgeWorldY) <= 0.001f)
-                        {
-                            judgeGuiY = _frameJudgeGuiY;
-                            scrollUp = _frameScrollUp;
-                            laneHeightPx = _frameLaneH;
-                        }
-                        else
-                        {
-                            Vector3 judgeWp = wp;
-                            judgeWp.y = judgeWorldY;
-                            Vector3 judgeScreen = cam.WorldToScreenPoint(judgeWp);
-                            judgeGuiY = screenH - judgeScreen.y;
-                            scrollUp = judgeGuiY < screenH * 0.5f;
-                            laneHeightPx = scrollUp
-                                ? MathF.Max(200f, screenH - judgeGuiY)
-                                : MathF.Max(200f, judgeGuiY);
-                            _frameJudgeValid = true;
-                            _frameJudgeWorldY = judgeWorldY;
-                            _frameJudgeGuiY = judgeGuiY;
-                            _frameScrollUp = scrollUp;
-                            _frameLaneH = laneHeightPx;
-                        }
-
-                        // GUI 좌표계(상단=0, 하단=screenH)로 변환
-                        float noteGuiY = screenH - noteScreen.y;
-
-                        LastJudgeScreenY = judgeGuiY;
-                        LastLaneScreenHeight = laneHeightPx;
-                        LastScrollUp = scrollUp;
-
-                        if (needCover || needFade)
-                        {
-                            float alpha = CoverAlpha(longNote, cam, screenH, noteGuiY, judgeGuiY, scrollUp, laneHeightPx);
-                            SetSpriteAlphaIfChanged(note._sp, alpha);
-                            SetSpriteAlphaIfChanged(note._additive, alpha);
-                            if (longNote is not null && longNote._renderers != null)
-                            {
-                                var rends = longNote._renderers;
-                                for (int i = 0; i < rends.Length; i++)
-                                    SetSpriteAlphaIfChanged(rends[i], alpha);
-                            }
-                        }
-                    }
-                }
+                if (needCover || needFade || needDebug)
+                    ApplyNoteCoverAndFade(note, longNote, tr, wp, hasWorldPos, judgeWorldY, needCover || needFade);
             }
             catch { }
+        }
+
+        private static float ResolveJudgeWorldY(int noteSplit, LineBase parentLine, PlayBase playBase, bool hasParent, bool hasPlayBase)
+        {
+            if ((uint)noteSplit < (uint)_frameLaneJudgeValid.Length && _frameLaneJudgeValid[noteSplit])
+                return _frameLaneJudgeY[noteSplit];
+
+            float judgeWorldY = hasPlayBase ? playBase.ARROW_Y : 0f;
+            if (hasParent)
+            {
+                var targetArrow = parentLine.TargetArrow;
+                if (targetArrow != null)
+                    judgeWorldY = targetArrow.transform.position.y;
+            }
+            if ((uint)noteSplit < (uint)_frameLaneJudgeValid.Length)
+            {
+                _frameLaneJudgeValid[noteSplit] = true;
+                _frameLaneJudgeY[noteSplit] = judgeWorldY;
+            }
+            return judgeWorldY;
+        }
+
+        private static void ApplyNoteSway(
+            Transform tr, ref Vector3 lp, float origX, int id, int noteSplit,
+            LineBase parentLine, PlayBase playBase, bool hasParent, bool hasPlayBase, bool writeLocalPos)
+        {
+            float ampWorld = SaveCustomConfig.NoteSwayAmplitude / 100f; // PPU = 100
+            if (ampWorld <= 0.0001f) return;
+
+            float phase = (id * 0.37f) + (noteSplit * 0.9f);
+            float wave = MathF.Sin(_frameTime * SaveCustomConfig.NoteSwaySpeed * MathF.PI * 2f + phase);
+
+            float damp = 1f;
+            if (SaveCustomConfig.NoteSwayDamping && hasParent && hasPlayBase)
+            {
+                if (!_frameCurTimeValid)
+                {
+                    var player = playBase._player;
+                    if (player != null)
+                    {
+                        _frameCurTimeMs = player.msCurTime;
+                        _frameCurTimeValid = true;
+                    }
+                }
+                if (_frameCurTimeValid)
+                {
+                    float remainSec = (parentLine._judgeTime - _frameCurTimeMs) / 1000f;
+                    float dampTime = SaveCustomConfig.NoteSwayDampingTime;
+                    if (dampTime > 0.001f && remainSec < dampTime)
+                        damp = Clamp01(remainSec / dampTime);
+                }
+            }
+
+            lp.x = origX + wave * ampWorld * damp;
+            if (writeLocalPos)
+                tr.localPosition = lp;
+        }
+
+        private static Vector3 ApplyNoteSpeedChaos(Transform tr, ref Vector3 lp, float origY, int noteSplit, int id, float judgeWorldY)
+        {
+            lp.y = origY;
+            tr.localPosition = lp;
+
+            float mult = GetChaosMultiplier(noteSplit, id);
+            Vector3 wp = tr.position;
+            float dy = wp.y - judgeWorldY;
+            wp.y = judgeWorldY + dy * mult;
+            tr.position = wp;
+            return wp;
+        }
+
+        private static void ApplyNoteCoverAndFade(
+            SpliteScript note, LongSpliteScript longNote, Transform tr,
+            Vector3 wp, bool hasWorldPos, float judgeWorldY, bool applyAlpha)
+        {
+            if (!_frameScreenRead)
+            {
+                _frameScreenRead = true;
+                var mainCam = Camera.main;
+                _frameCam = mainCam != null ? mainCam : null;
+                _frameScreenH = Screen.height;
+            }
+            var cam = _frameCam;
+            if (cam is null) return;
+
+            if (!hasWorldPos)
+                wp = tr.position;
+            Vector3 noteScreen = cam.WorldToScreenPoint(wp);
+            int screenH = _frameScreenH;
+
+            // 판정선 화면 좌표는 같은 프레임·같은 judgeWorldY면 한 번만 투영(노트당 WorldToScreenPoint 2회 → 1회)
+            float judgeGuiY;
+            bool scrollUp;
+            float laneHeightPx;
+            if (_frameJudgeValid && MathF.Abs(judgeWorldY - _frameJudgeWorldY) <= 0.001f)
+            {
+                judgeGuiY = _frameJudgeGuiY;
+                scrollUp = _frameScrollUp;
+                laneHeightPx = _frameLaneH;
+            }
+            else
+            {
+                Vector3 judgeWp = wp;
+                judgeWp.y = judgeWorldY;
+                Vector3 judgeScreen = cam.WorldToScreenPoint(judgeWp);
+                judgeGuiY = screenH - judgeScreen.y;
+                scrollUp = judgeGuiY < screenH * 0.5f;
+                laneHeightPx = scrollUp
+                    ? MathF.Max(200f, screenH - judgeGuiY)
+                    : MathF.Max(200f, judgeGuiY);
+                _frameJudgeValid = true;
+                _frameJudgeWorldY = judgeWorldY;
+                _frameJudgeGuiY = judgeGuiY;
+                _frameScrollUp = scrollUp;
+                _frameLaneH = laneHeightPx;
+            }
+
+            // GUI 좌표계(상단=0, 하단=screenH)로 변환
+            float noteGuiY = screenH - noteScreen.y;
+
+            LastJudgeScreenY = judgeGuiY;
+            LastLaneScreenHeight = laneHeightPx;
+            LastScrollUp = scrollUp;
+
+            if (!applyAlpha) return;
+
+            float alpha = CoverAlpha(longNote, cam, screenH, noteGuiY, judgeGuiY, scrollUp, laneHeightPx);
+            SetSpriteAlphaIfChanged(note._sp, alpha);
+            SetSpriteAlphaIfChanged(note._additive, alpha);
+            if (longNote is not null && longNote._renderers != null)
+            {
+                var rends = longNote._renderers;
+                for (int i = 0; i < rends.Length; i++)
+                    SetSpriteAlphaIfChanged(rends[i], alpha);
+            }
         }
     }
 }

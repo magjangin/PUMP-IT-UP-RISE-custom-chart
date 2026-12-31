@@ -84,6 +84,15 @@ namespace PIURiseCustom
             return chosen;
         }
 
+        private static void ClearMarathonSession(bool clearPlayed = true, bool destroyBanner = true, bool resetTransition = false)
+        {
+            if (clearPlayed) _playedIds.Clear();
+            if (resetTransition) _transitionTriggered = false;
+            _activeResultUI = null;
+            _resultShownTime = -1f;
+            if (destroyBanner) DestroyBanner();
+        }
+
         public static void OnUpdate()
         {
             // 결과창 참조는 우리가 null로 비우므로 관리 비교(is null)를 먼저 해 평소엔 IL2CPP 호출(Unity == null)을 하지 않는다.
@@ -105,10 +114,7 @@ namespace PIURiseCustom
             if (_activeResultUI == null)
             {
                 // Unity 객체가 소멸됐다면 참조를 비워 다음 프레임부터 op_Equality(IL2CPP 호출)를 반복하지 않는다
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                if (_bannerCanvasObj is not null)
-                    DestroyBanner();
+                ClearMarathonSession(clearPlayed: false, destroyBanner: _bannerCanvasObj is not null);
                 return;
             }
 
@@ -117,10 +123,7 @@ namespace PIURiseCustom
             if (MarathonKeys.EscapePressed())
             {
                 Mod.Log?.Msg("[Marathon] Esc 입력 — 마라톤 종료");
-                _playedIds.Clear();
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                DestroyBanner();
+                ClearMarathonSession();
                 return;
             }
 
@@ -191,10 +194,7 @@ namespace PIURiseCustom
             if (next == null)
             {
                 Mod.Log?.Msg("[Marathon] 모든 커스텀 곡 완주 완료!");
-                _playedIds.Clear();
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                DestroyBanner();
+                ClearMarathonSession();
                 return;
             }
 
@@ -206,10 +206,7 @@ namespace PIURiseCustom
                 {
                     // 예전엔 그냥 돌아가서, 자동 진행 타이머가 켜져 있으면 이 실패를 매 프레임 조용히 다시 시도했다(v0.3.11)
                     Mod.Log?.Warning($"[Marathon] 다음 곡 {next.SongId}({next.Title})을 곡 표에서 찾지 못해 마라톤을 멈춥니다");
-                    _playedIds.Clear();
-                    _activeResultUI = null;
-                    _resultShownTime = -1f;
-                    DestroyBanner();
+                    ClearMarathonSession();
                     return;
                 }
 
@@ -227,11 +224,7 @@ namespace PIURiseCustom
             catch (Exception ex)
             {
                 Mod.Log?.Warning($"[Marathon] 다음 곡 전환 실패: {ex.Message}");
-                _playedIds.Clear();
-                _transitionTriggered = false;
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                DestroyBanner();
+                ClearMarathonSession(clearPlayed: true, destroyBanner: true, resetTransition: true);
             }
         }
 
@@ -255,10 +248,7 @@ namespace PIURiseCustom
 
         private static void DestroyBanner()
         {
-            if (_bannerCanvasObj != null)
-            {
-                try { UnityEngine.Object.Destroy(_bannerCanvasObj); } catch { }
-            }
+            Util.DestroySafe(_bannerCanvasObj);
             _bannerCanvasObj = null;
             _bannerTmp = null;
             _lastBannerPlayed = -1;
@@ -279,78 +269,9 @@ namespace PIURiseCustom
             try
             {
                 if (_bannerCanvasObj == null)
-                {
-                    _bannerCanvasObj = new GameObject("PIURiseCustom_MarathonBanner");
-                    var canvas = _bannerCanvasObj.AddComponent<Canvas>();
-                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                    canvas.sortingOrder = 10000;
-
-                    var scaler = _bannerCanvasObj.AddComponent<CanvasScaler>();
-                    scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                    scaler.referenceResolution = new Vector2(1920f, 1080f);
-
-                    var bgObj = new GameObject("BG");
-                    bgObj.transform.SetParent(_bannerCanvasObj.transform, false);
-                    var bgImg = bgObj.AddComponent<Image>();
-                    bgImg.color = new Color(0.06f, 0.08f, 0.14f, 0.88f);
-                    bgImg.raycastTarget = false;
-                    var bgRt = bgImg.rectTransform;
-                    bgRt.anchorMin = new Vector2(0.5f, 1f);
-                    bgRt.anchorMax = new Vector2(0.5f, 1f);
-                    bgRt.pivot = new Vector2(0.5f, 1f);
-                    bgRt.anchoredPosition = new Vector2(0f, -20f);
-                    bgRt.sizeDelta = new Vector2(680f, 44f);
-
-                    var txtObj = new GameObject("Label");
-                    txtObj.transform.SetParent(bgObj.transform, false);
-                    _bannerTmp = txtObj.AddComponent<TextMeshProUGUI>();
-                    _bannerTmp.alignment = TextAlignmentOptions.Center;
-                    _bannerTmp.fontSize = 22f;
-                    _bannerTmp.color = Color.white;
-                    _bannerTmp.raycastTarget = false;
-                    if (_cachedBannerFont != null)
-                    {
-                        _bannerTmp.font = _cachedBannerFont;
-                    }
-                    else
-                    {
-                        // 씬 전체 순회(FindObjectOfType)는 최초 1회만 수행하고 폰트를 캐시한다(v0.3.17)
-                        var existingTmp = UnityEngine.Object.FindObjectOfType<TextMeshProUGUI>();
-                        if (existingTmp != null && existingTmp.font != null)
-                        {
-                            _cachedBannerFont = existingTmp.font;
-                            _bannerTmp.font = _cachedBannerFont;
-                        }
-                    }
-                    var txtRt = _bannerTmp.rectTransform;
-                    txtRt.anchorMin = Vector2.zero;
-                    txtRt.anchorMax = Vector2.one;
-                    txtRt.offsetMin = Vector2.zero;
-                    txtRt.offsetMax = Vector2.zero;
-                }
-
+                    EnsureBannerCanvas();
                 if (_bannerTmp != null)
-                {
-                    int played = _playedIds.Count;
-                    int total = CustomPackManager.CatalogSongs.Count;
-                    int tenths = -1;
-                    float autoNext = SaveCustomConfig.CustomMarathonAutoNext;
-                    if (float.IsFinite(autoNext) && autoNext > 0f && _resultShownTime > 0f)
-                    {
-                        float rem = Math.Clamp(autoNext - (Time.unscaledTime - _resultShownTime), 0f, 9999f);
-                        tenths = (int)MathF.Round(rem * 10f);
-                    }
-
-                    // 0.1초 해상도(tenths) 또는 진행 수가 바뀐 프레임에만 문자열을 새로 만들어 TMP에 대입
-                    if (played != _lastBannerPlayed || total != _lastBannerTotal || tenths != _lastBannerTenths)
-                    {
-                        _lastBannerPlayed = played;
-                        _lastBannerTotal = total;
-                        _lastBannerTenths = tenths;
-                        string timerStr = tenths >= 0 ? $" ({tenths / 10}.{tenths % 10}s)" : "";
-                        _bannerTmp.text = $"MARATHON {played}/{total} | Enter: Next{timerStr} | Esc: Stop";
-                    }
-                }
+                    RefreshBannerText();
             }
             catch (Exception ex)
             {
@@ -358,6 +279,80 @@ namespace PIURiseCustom
                 _bannerDisabled = true;
                 DestroyBanner();
                 Mod.Log?.Warning($"[Marathon] 진행 배너를 만들 수 없어 배너만 끕니다(Enter/Esc·자동 진행은 동작): {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        private static void EnsureBannerCanvas()
+        {
+            _bannerCanvasObj = new GameObject("PIURiseCustom_MarathonBanner");
+            var canvas = _bannerCanvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10000;
+
+            var scaler = _bannerCanvasObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+
+            var bgObj = new GameObject("BG");
+            bgObj.transform.SetParent(_bannerCanvasObj.transform, false);
+            var bgImg = bgObj.AddComponent<Image>();
+            bgImg.color = new Color(0.06f, 0.08f, 0.14f, 0.88f);
+            bgImg.raycastTarget = false;
+            var bgRt = bgImg.rectTransform;
+            bgRt.anchorMin = new Vector2(0.5f, 1f);
+            bgRt.anchorMax = new Vector2(0.5f, 1f);
+            bgRt.pivot = new Vector2(0.5f, 1f);
+            bgRt.anchoredPosition = new Vector2(0f, -20f);
+            bgRt.sizeDelta = new Vector2(680f, 44f);
+
+            var txtObj = new GameObject("Label");
+            txtObj.transform.SetParent(bgObj.transform, false);
+            _bannerTmp = txtObj.AddComponent<TextMeshProUGUI>();
+            _bannerTmp.alignment = TextAlignmentOptions.Center;
+            _bannerTmp.fontSize = 22f;
+            _bannerTmp.color = Color.white;
+            _bannerTmp.raycastTarget = false;
+            if (_cachedBannerFont != null)
+            {
+                _bannerTmp.font = _cachedBannerFont;
+            }
+            else
+            {
+                // 씬 전체 순회(FindObjectOfType)는 최초 1회만 수행하고 폰트를 캐시한다(v0.3.17)
+                var existingTmp = UnityEngine.Object.FindObjectOfType<TextMeshProUGUI>();
+                if (existingTmp != null && existingTmp.font != null)
+                {
+                    _cachedBannerFont = existingTmp.font;
+                    _bannerTmp.font = _cachedBannerFont;
+                }
+            }
+            var txtRt = _bannerTmp.rectTransform;
+            txtRt.anchorMin = Vector2.zero;
+            txtRt.anchorMax = Vector2.one;
+            txtRt.offsetMin = Vector2.zero;
+            txtRt.offsetMax = Vector2.zero;
+        }
+
+        private static void RefreshBannerText()
+        {
+            int played = _playedIds.Count;
+            int total = CustomPackManager.CatalogSongs.Count;
+            int tenths = -1;
+            float autoNext = SaveCustomConfig.CustomMarathonAutoNext;
+            if (float.IsFinite(autoNext) && autoNext > 0f && _resultShownTime > 0f)
+            {
+                float rem = Math.Clamp(autoNext - (Time.unscaledTime - _resultShownTime), 0f, 9999f);
+                tenths = (int)MathF.Round(rem * 10f);
+            }
+
+            // 0.1초 해상도(tenths) 또는 진행 수가 바뀐 프레임에만 문자열을 새로 만들어 TMP에 대입
+            if (played != _lastBannerPlayed || total != _lastBannerTotal || tenths != _lastBannerTenths)
+            {
+                _lastBannerPlayed = played;
+                _lastBannerTotal = total;
+                _lastBannerTenths = tenths;
+                string timerStr = tenths >= 0 ? $" ({tenths / 10}.{tenths % 10}s)" : "";
+                _bannerTmp.text = $"MARATHON {played}/{total} | Enter: Next{timerStr} | Esc: Stop";
             }
         }
 

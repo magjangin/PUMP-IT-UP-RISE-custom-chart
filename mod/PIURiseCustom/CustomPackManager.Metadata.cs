@@ -201,68 +201,80 @@ namespace PIURiseCustom
                 Span<byte> header = stackalloc byte[24];
                 if (!ReadExact(fs, header)) return false;
 
-                // PNG: 89 50 4E 47 0D 0A 1A 0A + IHDR(49 48 44 52), width@16..19 height@20..23 (big-endian)
-                if (header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47 &&
-                    header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A &&
-                    header[12] == 0x49 && header[13] == 0x48 && header[14] == 0x44 && header[15] == 0x52)
-                {
-                    width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];
-                    height = (header[20] << 24) | (header[21] << 16) | (header[22] << 8) | header[23];
-                    return width > 0 && height > 0;
-                }
+                if (TryReadPngDimensions(header, out width, out height))
+                    return true;
 
-                // JPEG: FF D8 -> scan SOFn markers (손상 파일에서 수 MB 바이트 단위 스캔으로 부팅이 밀리지 않도록 상한을 둔다)
                 if (header[0] == 0xFF && header[1] == 0xD8)
-                {
-                    const int maxMarkerSteps = 4096;
-                    const long maxScanBytes = 256L * 1024;
-                    int steps = 0;
-                    long scanned = 0;
-                    fs.Position = 2;
-                    while (fs.Position + 4 < fs.Length && ++steps <= maxMarkerSteps)
-                    {
-                        int b = fs.ReadByte();
-                        if (b < 0) break;
-                        if (b != 0xFF)
-                        {
-                            if (++scanned > maxScanBytes) break;
-                            continue;
-                        }
-                        int marker = fs.ReadByte();
-                        while (marker == 0xFF)
-                        {
-                            if (++scanned > maxScanBytes) { marker = -1; break; }
-                            marker = fs.ReadByte();
-                        }
-                        if (marker < 0 || marker == 0xD9 || marker == 0xDA) break;
-                        // 0x00(stuffed), 0x01(TEM), 0xD0..0xD8(RST/SOI)은 길이 필드가 없는 마커
-                        if (marker == 0x00 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8))
-                            continue;
-
-                        int lenHi = fs.ReadByte();
-                        int lenLo = fs.ReadByte();
-                        if (lenHi < 0 || lenLo < 0) break;
-                        int segLen = (lenHi << 8) | lenLo;
-                        if (segLen < 2 || fs.Position + segLen - 2 > fs.Length) break;
-
-                        // SOFn 전부(C0~CF 중 DHT C4·JPG C8·DAC CC 제외). 예전엔 C0~C2만 봐서 무손실·계층·산술 부호화 JPEG(C3, C5~C7, C9~CB, CD~CF)는
-                        // 크기를 못 읽고 로딩 썸네일 후보에서 빠졌다(v0.3.45). 모든 SOFn은 같은 배치(정밀도 1 + 높이 2 + 너비 2)다.
-                        if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)
-                        {
-                            if (segLen < 7) break;
-                            fs.ReadByte(); // precision
-                            int hHi = fs.ReadByte(); int hLo = fs.ReadByte();
-                            int wHi = fs.ReadByte(); int wLo = fs.ReadByte();
-                            if (hHi < 0 || hLo < 0 || wHi < 0 || wLo < 0) break;
-                            height = (hHi << 8) | hLo;
-                            width = (wHi << 8) | wLo;
-                            return width > 0 && height > 0;
-                        }
-                        fs.Position += segLen - 2;
-                    }
-                }
+                    return TryReadJpegDimensions(fs, out width, out height);
             }
             catch { }
+            return false;
+        }
+
+        private static bool TryReadPngDimensions(ReadOnlySpan<byte> header, out int width, out int height)
+        {
+            width = 0;
+            height = 0;
+            // PNG: 8바이트 시그니처 + IHDR(49 48 44 52), width@16..19 height@20..23 (big-endian)
+            if (!PngDecoder.IsPng(header) ||
+                header[12] != 0x49 || header[13] != 0x48 || header[14] != 0x44 || header[15] != 0x52)
+                return false;
+            width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];
+            height = (header[20] << 24) | (header[21] << 16) | (header[22] << 8) | header[23];
+            return width > 0 && height > 0;
+        }
+
+        // JPEG: FF D8 -> scan SOFn markers (손상 파일에서 수 MB 바이트 단위 스캔으로 부팅이 밀리지 않도록 상한을 둔다)
+        private static bool TryReadJpegDimensions(Stream fs, out int width, out int height)
+        {
+            width = 0;
+            height = 0;
+            const int maxMarkerSteps = 4096;
+            const long maxScanBytes = 256L * 1024;
+            int steps = 0;
+            long scanned = 0;
+            fs.Position = 2;
+            while (fs.Position + 4 < fs.Length && ++steps <= maxMarkerSteps)
+            {
+                int b = fs.ReadByte();
+                if (b < 0) break;
+                if (b != 0xFF)
+                {
+                    if (++scanned > maxScanBytes) break;
+                    continue;
+                }
+                int marker = fs.ReadByte();
+                while (marker == 0xFF)
+                {
+                    if (++scanned > maxScanBytes) { marker = -1; break; }
+                    marker = fs.ReadByte();
+                }
+                if (marker < 0 || marker == 0xD9 || marker == 0xDA) break;
+                // 0x00(stuffed), 0x01(TEM), 0xD0..0xD8(RST/SOI)은 길이 필드가 없는 마커
+                if (marker == 0x00 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8))
+                    continue;
+
+                int lenHi = fs.ReadByte();
+                int lenLo = fs.ReadByte();
+                if (lenHi < 0 || lenLo < 0) break;
+                int segLen = (lenHi << 8) | lenLo;
+                if (segLen < 2 || fs.Position + segLen - 2 > fs.Length) break;
+
+                // SOFn 전부(C0~CF 중 DHT C4·JPG C8·DAC CC 제외). 예전엔 C0~C2만 봐서 무손실·계층·산술 부호화 JPEG(C3, C5~C7, C9~CB, CD~CF)는
+                // 크기를 못 읽고 로딩 썸네일 후보에서 빠졌다(v0.3.45). 모든 SOFn은 같은 배치(정밀도 1 + 높이 2 + 너비 2)다.
+                if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)
+                {
+                    if (segLen < 7) break;
+                    fs.ReadByte(); // precision
+                    int hHi = fs.ReadByte(); int hLo = fs.ReadByte();
+                    int wHi = fs.ReadByte(); int wLo = fs.ReadByte();
+                    if (hHi < 0 || hLo < 0 || wHi < 0 || wLo < 0) break;
+                    height = (hHi << 8) | hLo;
+                    width = (wHi << 8) | wLo;
+                    return width > 0 && height > 0;
+                }
+                fs.Position += segLen - 2;
+            }
             return false;
         }
 
@@ -301,7 +313,10 @@ namespace PIURiseCustom
                         ScanHeaderLines(Util.ReadAllLinesSmart(chartPath), ext, pack);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Mod.Log?.Warning($"[hwa] 차트 헤더 읽기 실패 ({Path.GetFileName(chartPath)}): {ex.Message}");
+            }
         }
 
         private static readonly char[] InfoSeparators = { ':', '=', '：', '＝' }; // 중국어·일본어 입력기의 전각 기호 포함
@@ -384,69 +399,74 @@ namespace PIURiseCustom
                     string val = line.Substring(sep + 1).Trim();
                     if (string.IsNullOrEmpty(val)) continue;
 
-                    switch (key)
-                    {
-                        case "title":
-                        case "name":
-                        case "곡 제목":
-                        case "곡제목":
-                        case "제목":
-                        case "曲名":
-                        case "歌名":
-                        case "标题":
-                        case "標題":
-                        case "タイトル":
-                            pack.Title = val;
-                            break;
-                        case "artist":
-                        case "composer":
-                        case "아티스트":
-                        case "작곡":
-                        case "艺术家":
-                        case "作曲":
-                        case "曲师":
-                        case "曲師":
-                        case "アーティスト":
-                            pack.Artist = val;
-                            break;
-                        case "bpm":
-                            pack.BpmText = val;
-                            break;
-                        case "level":
-                        case "levels":
-                        case "single":
-                        case "lv":
-                        case "레벨":
-                        case "난이도":
-                        case "난이도 설정":
-                            {
-                                var parsed = ParseLevelList(val);
-                                if (parsed.Count > 0)
-                                {
-                                    pack.SingleLevels = parsed;
-                                    pack.SingleLevel = parsed[0];
-                                }
-                            }
-                            break;
-                        case "double":
-                        case "더블":
-                        case "더블 난이도":
-                        case "더블 난이도 설정":
-                            {
-                                var parsed = ParseLevelList(val);
-                                if (parsed.Count > 0)
-                                {
-                                    pack.DoubleLevels = parsed;
-                                    pack.DoubleLevel = parsed[0];
-                                }
-                            }
-                            break;
-                    }
+                    ApplyInfoEntry(key, val, pack);
                 }
             }
             catch (Exception ex)
             {
                 Mod.Log?.Warning($"[hwa] info.txt 읽기 실패 ({infoPath}): {ex.Message}");
+            }
+        }
+
+        private static void ApplyInfoEntry(string key, string val, CustomPack pack)
+        {
+            switch (key)
+            {
+                case "title":
+                case "name":
+                case "곡 제목":
+                case "곡제목":
+                case "제목":
+                case "曲名":
+                case "歌名":
+                case "标题":
+                case "標題":
+                case "タイトル":
+                    pack.Title = val;
+                    break;
+                case "artist":
+                case "composer":
+                case "아티스트":
+                case "작곡":
+                case "艺术家":
+                case "作曲":
+                case "曲师":
+                case "曲師":
+                case "アーティスト":
+                    pack.Artist = val;
+                    break;
+                case "bpm":
+                    pack.BpmText = val;
+                    break;
+                case "level":
+                case "levels":
+                case "single":
+                case "lv":
+                case "레벨":
+                case "난이도":
+                case "난이도 설정":
+                    {
+                        var parsed = ParseLevelList(val);
+                        if (parsed.Count > 0)
+                        {
+                            pack.SingleLevels = parsed;
+                            pack.SingleLevel = parsed[0];
+                        }
+                    }
+                    break;
+                case "double":
+                case "더블":
+                case "더블 난이도":
+                case "더블 난이도 설정":
+                    {
+                        var parsed = ParseLevelList(val);
+                        if (parsed.Count > 0)
+                        {
+                            pack.DoubleLevels = parsed;
+                            pack.DoubleLevel = parsed[0];
+                        }
+                    }
+                    break;
             }
         }
 

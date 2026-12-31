@@ -101,13 +101,13 @@ namespace PIURiseCustom
                 key = ".";
             // 손으로 고친 표에서 두 폴더가 같은 번호를 가리키면 뒤쪽 폴더에 새 번호를 준다
             if (_byKey.TryGetValue(key, out int id) && _usedThisScan.Add(id))
-                return id.ToString();
+                return id.ToString(CultureInfo.InvariantCulture);
 
             id = ++_maxId;
             _byKey[key] = id;
             _usedThisScan.Add(id);
             _changed = true;
-            return id.ToString();
+            return id.ToString(CultureInfo.InvariantCulture);
         }
 
         public void SaveIfChanged()
@@ -127,18 +127,8 @@ namespace PIURiseCustom
                 sortedEntries.Sort((a, b) => a.Value.CompareTo(b.Value));
                 for (int i = 0; i < sortedEntries.Count; i++)
                     sb.Append(sortedEntries[i].Value).Append('=').AppendLine(sortedEntries[i].Key);
-                string tmp = path + ".tmp";
-                try
-                {
-                    File.WriteAllText(tmp, sb.ToString(), Util.Utf8NoBom);
-                    File.Move(tmp, path, overwrite: true);
-                    _changed = false;
-                }
-                catch
-                {
-                    try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
-                    throw;
-                }
+                Util.WriteAllTextAtomic(path, sb.ToString(), Util.Utf8NoBom);
+                _changed = false;
             }
             catch (Exception ex)
             {

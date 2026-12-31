@@ -1,5 +1,6 @@
 using Il2Cpp;
 using Il2CppData;
+using UnityEngine;
 
 namespace PIURiseCustom
 {
@@ -25,6 +26,14 @@ namespace PIURiseCustom
         public static bool IsCurrentSongCustom()
         {
             return CustomPackManager.IsCatalogSongId(CurrentSongId());
+        }
+
+        public static bool IsSpriteAlive(Sprite spr) => spr != null && spr.texture != null;
+
+        public static void DestroySafe(UnityEngine.Object obj)
+        {
+            if (obj == null) return;
+            try { UnityEngine.Object.Destroy(obj); } catch { }
         }
     }
 }
