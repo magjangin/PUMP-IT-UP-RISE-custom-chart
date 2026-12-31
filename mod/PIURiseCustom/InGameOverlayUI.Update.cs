@@ -37,169 +37,18 @@ namespace PIURiseCustom
                 BuildCanvasIfNeeded();
                 if (_canvasObj is null) return;
 
-                // 판정바 틱 페이드 갱신
                 if (_judgeRoot is not null)
                 {
-                    float now = Time.unscaledTime;
-                    for (int i = 0; i < MaxTicks; i++)
-                    {
-                        if (!_ticks[i].Active) continue;
-                        var img = _ticks[i].Img;
-                        if (img == null)
-                        {
-                            _ticks[i].Active = false;
-                            _ticks[i].Img = null;
-                            continue;
-                        }
-                        float age = now - _ticks[i].Time;
-                        if (age > 2.5f)
-                        {
-                            img.gameObject.SetActive(false);
-                            _ticks[i].Active = false;
-                        }
-                        else
-                        {
-                            float a = Math.Clamp(1f - age / 2.5f, 0f, 1f);
-                            float pop = HudMotion.Pop(age);
-                            if (pop > 0f || _ticks[i].Popping)
-                            {
-                                PaintTick(img, _ticks[i].BaseColor, a, pop);
-                                _ticks[i].LastAlpha = a;
-                                _ticks[i].Popping = pop > 0f;
-                            }
-                            else if (MathF.Abs(a - _ticks[i].LastAlpha) > 0.004f)
-                            {
-                                Color c = _ticks[i].BaseColor;
-                                c.a = a;
-                                img.color = c;
-                                _ticks[i].LastAlpha = a;
-                            }
-                        }
-                    }
-                }
-
-                if (_judgeRoot is not null)
-                {
+                    UpdateJudgeTicks();
                     UpdateGlow();
                     UpdateTrendMark();
                 }
 
-                // 키뷰어 갱신 (실제 인게임 입력 시스템 GameInputManager 기반)
                 if (_kvRoot is not null)
-                {
-                    var gim = GameInputManager.Instance;
-                    if (gim != null)
-                    {
-                        IntPtr gimPtr = gim.Pointer;
-                        if (gimPtr != _cachedKeyGimPtr || !_cachedKeyTablesValid)
-                        {
-                            _cachedKeyGimPtr = gimPtr;
-                            _cachedKeyTablesValid = true;
-                            _cachedKeyTables = KeyTables.Fetch(gim);
-                        }
-                        var tables = _cachedKeyTables;
-                        double keyNow = HudMotion.Now();
-                        for (int i = 0; i < 5; i++)
-                        {
-                            var box = _kvBoxes[i];
-                            if (box is null) continue;
-                            int state = _kvGlow[i].Step(IsLanePressed(gim, tables, i), keyNow);
-                            if (state == _kvLastState[i]) continue;
-                            _kvLastState[i] = state;
-                            // 누르면 바로 켜지고, 떼면 잠깐 남은 빛이 빠지며 평소 색으로
-                            Color normal = SaveCustomConfig.KeyViewerNormalColor;
-                            Color pressed = i == 2 ? SaveCustomConfig.KeyViewerGatePressedColor : SaveCustomConfig.KeyViewerPressedColor;
-                            box.color = new Color
-                            {
-                                r = HudMotion.KeyMix(normal.r, pressed.r, state),
-                                g = HudMotion.KeyMix(normal.g, pressed.g, state),
-                                b = HudMotion.KeyMix(normal.b, pressed.b, state),
-                                a = HudMotion.KeyMix(normal.a, pressed.a, state)
-                            };
-                        }
-                    }
-                }
+                    UpdateKeyViewer();
 
-                // LaneCoverDebug 진단선 갱신 (빨강=판정선, 하늘=서든/가림 경계, 연두=히든/페이드 끝)
                 if (_dbgRoot is not null)
-                {
-                    float judgeGuiY = NoteVisualPatches.LastJudgeScreenY;
-                    float laneH = NoteVisualPatches.LastLaneScreenHeight;
-                    bool scrollUp = NoteVisualPatches.LastScrollUp;
-                    int screenH = Screen.height;
-
-                    if (judgeGuiY < 0f && screenH > 0)
-                    {
-                        var cam = Camera.main;
-                        var pb = GameplayOptionPatches.ActivePlayBase;
-                        if (cam != null && pb != null)
-                        {
-                            float judgeWorldY = pb.ARROW_Y;
-                            Vector3 js = cam.WorldToScreenPoint(new Vector3(0f, judgeWorldY, 0f));
-                            judgeGuiY = screenH - js.y;
-                            scrollUp = judgeGuiY < screenH * 0.5f;
-                            laneH = scrollUp
-                                ? MathF.Max(200f, screenH - judgeGuiY)
-                                : MathF.Max(200f, judgeGuiY);
-                        }
-                    }
-
-                    if (judgeGuiY >= 0f && screenH > 0)
-                    {
-                        float UToCanvasY(float u)
-                        {
-                            float guiY = scrollUp ? (judgeGuiY + u * laneH) : (judgeGuiY - u * laneH);
-                            return 540f - (guiY / screenH) * 1080f;
-                        }
-
-                        if (_dbgJudge is not null)
-                        {
-                            if (!_dbgJudgeActive) { _dbgJudge.gameObject.SetActive(true); _dbgJudgeActive = true; }
-                            float jy = UToCanvasY(0f);
-                            if (float.IsFinite(jy) && (float.IsNaN(_dbgLastJudgeY) || MathF.Abs(jy - _dbgLastJudgeY) > 0.25f))
-                            {
-                                _dbgJudge.anchoredPosition = new Vector2(0f, jy);
-                                _dbgLastJudgeY = jy;
-                            }
-                        }
-
-                        if (_dbgSudden is not null)
-                        {
-                            bool showSudden = SaveCustomConfig.Sudden > 0.01f || SaveCustomConfig.FadeIn;
-                            if (showSudden != _dbgSuddenActive) { _dbgSudden.gameObject.SetActive(showSudden); _dbgSuddenActive = showSudden; }
-                            if (showSudden)
-                            {
-                                float u = SaveCustomConfig.Sudden > 0.01f
-                                    ? 1f - (SaveCustomConfig.Sudden / 100f)
-                                    : (SaveCustomConfig.FadeInStart - SaveCustomConfig.FadeInLength) / 100f;
-                                float sy = UToCanvasY(u);
-                                if (float.IsFinite(sy) && (float.IsNaN(_dbgLastSuddenY) || MathF.Abs(sy - _dbgLastSuddenY) > 0.25f))
-                                {
-                                    _dbgSudden.anchoredPosition = new Vector2(0f, sy);
-                                    _dbgLastSuddenY = sy;
-                                }
-                            }
-                        }
-
-                        if (_dbgHidden is not null)
-                        {
-                            bool showHidden = SaveCustomConfig.Hidden > 0.01f || SaveCustomConfig.FadeOut;
-                            if (showHidden != _dbgHiddenActive) { _dbgHidden.gameObject.SetActive(showHidden); _dbgHiddenActive = showHidden; }
-                            if (showHidden)
-                            {
-                                float u = SaveCustomConfig.Hidden > 0.01f
-                                    ? SaveCustomConfig.Hidden / 100f
-                                    : (SaveCustomConfig.FadeOutStart - SaveCustomConfig.FadeOutLength) / 100f;
-                                float hy = UToCanvasY(u);
-                                if (float.IsFinite(hy) && (float.IsNaN(_dbgLastHiddenY) || MathF.Abs(hy - _dbgLastHiddenY) > 0.25f))
-                                {
-                                    _dbgHidden.anchoredPosition = new Vector2(0f, hy);
-                                    _dbgLastHiddenY = hy;
-                                }
-                            }
-                        }
-                    }
-                }
+                    UpdateLaneCoverDebug();
             }
             catch (Exception ex)
             {
@@ -208,6 +57,142 @@ namespace PIURiseCustom
                     _loggedError = true;
                     Mod.Log?.Warning($"[OverlayUI] uGUI 갱신 오류: {ex}");
                 }
+            }
+        }
+
+        private static void UpdateJudgeTicks()
+        {
+            float now = Time.unscaledTime;
+            for (int i = 0; i < MaxTicks; i++)
+            {
+                if (!_ticks[i].Active) continue;
+                var img = _ticks[i].Img;
+                if (img == null)
+                {
+                    _ticks[i].Active = false;
+                    _ticks[i].Img = null;
+                    continue;
+                }
+                float age = now - _ticks[i].Time;
+                if (age > 2.5f)
+                {
+                    img.gameObject.SetActive(false);
+                    _ticks[i].Active = false;
+                    continue;
+                }
+                float a = Math.Clamp(1f - age / 2.5f, 0f, 1f);
+                float pop = HudMotion.Pop(age);
+                if (pop > 0f || _ticks[i].Popping)
+                {
+                    PaintTick(img, _ticks[i].BaseColor, a, pop);
+                    _ticks[i].LastAlpha = a;
+                    _ticks[i].Popping = pop > 0f;
+                }
+                else if (MathF.Abs(a - _ticks[i].LastAlpha) > 0.004f)
+                {
+                    Color c = _ticks[i].BaseColor;
+                    c.a = a;
+                    img.color = c;
+                    _ticks[i].LastAlpha = a;
+                }
+            }
+        }
+
+        // 키뷰어 갱신 (실제 인게임 입력 시스템 GameInputManager 기반)
+        private static void UpdateKeyViewer()
+        {
+            var gim = GameInputManager.Instance;
+            if (gim == null) return;
+
+            IntPtr gimPtr = gim.Pointer;
+            if (gimPtr != _cachedKeyGimPtr || !_cachedKeyTablesValid)
+            {
+                _cachedKeyGimPtr = gimPtr;
+                _cachedKeyTablesValid = true;
+                _cachedKeyTables = KeyTables.Fetch(gim);
+            }
+            var tables = _cachedKeyTables;
+            double keyNow = HudMotion.Now();
+            for (int i = 0; i < 5; i++)
+            {
+                var box = _kvBoxes[i];
+                if (box is null) continue;
+                int state = _kvGlow[i].Step(IsLanePressed(gim, tables, i), keyNow);
+                if (state == _kvLastState[i]) continue;
+                _kvLastState[i] = state;
+                // 누르면 바로 켜지고, 떼면 잠깐 남은 빛이 빠지며 평소 색으로
+                Color normal = SaveCustomConfig.KeyViewerNormalColor;
+                Color pressed = i == 2 ? SaveCustomConfig.KeyViewerGatePressedColor : SaveCustomConfig.KeyViewerPressedColor;
+                box.color = new Color
+                {
+                    r = HudMotion.KeyMix(normal.r, pressed.r, state),
+                    g = HudMotion.KeyMix(normal.g, pressed.g, state),
+                    b = HudMotion.KeyMix(normal.b, pressed.b, state),
+                    a = HudMotion.KeyMix(normal.a, pressed.a, state)
+                };
+            }
+        }
+
+        // LaneCoverDebug 진단선 갱신 (빨강=판정선, 하늘=서든/가림 경계, 연두=히든/페이드 끝)
+        private static void UpdateLaneCoverDebug()
+        {
+            float judgeGuiY = NoteVisualPatches.LastJudgeScreenY;
+            float laneH = NoteVisualPatches.LastLaneScreenHeight;
+            bool scrollUp = NoteVisualPatches.LastScrollUp;
+            int screenH = Screen.height;
+
+            if (judgeGuiY < 0f && screenH > 0)
+            {
+                var cam = Camera.main;
+                var pb = GameplayOptionPatches.ActivePlayBase;
+                if (cam != null && pb != null)
+                {
+                    float judgeWorldY = pb.ARROW_Y;
+                    Vector3 js = cam.WorldToScreenPoint(new Vector3(0f, judgeWorldY, 0f));
+                    judgeGuiY = screenH - js.y;
+                    scrollUp = judgeGuiY < screenH * 0.5f;
+                    laneH = scrollUp
+                        ? MathF.Max(200f, screenH - judgeGuiY)
+                        : MathF.Max(200f, judgeGuiY);
+                }
+            }
+
+            if (judgeGuiY < 0f || screenH <= 0)
+                return;
+
+            float UToCanvasY(float u)
+            {
+                float guiY = scrollUp ? (judgeGuiY + u * laneH) : (judgeGuiY - u * laneH);
+                return 540f - (guiY / screenH) * 1080f;
+            }
+
+            UpdateDebugLine(_dbgJudge, true, UToCanvasY(0f), ref _dbgJudgeActive, ref _dbgLastJudgeY);
+
+            bool showSudden = SaveCustomConfig.Sudden > 0.01f || SaveCustomConfig.FadeIn;
+            float suddenU = SaveCustomConfig.Sudden > 0.01f
+                ? 1f - (SaveCustomConfig.Sudden / 100f)
+                : (SaveCustomConfig.FadeInStart - SaveCustomConfig.FadeInLength) / 100f;
+            UpdateDebugLine(_dbgSudden, showSudden, showSudden ? UToCanvasY(suddenU) : float.NaN, ref _dbgSuddenActive, ref _dbgLastSuddenY);
+
+            bool showHidden = SaveCustomConfig.Hidden > 0.01f || SaveCustomConfig.FadeOut;
+            float hiddenU = SaveCustomConfig.Hidden > 0.01f
+                ? SaveCustomConfig.Hidden / 100f
+                : (SaveCustomConfig.FadeOutStart - SaveCustomConfig.FadeOutLength) / 100f;
+            UpdateDebugLine(_dbgHidden, showHidden, showHidden ? UToCanvasY(hiddenU) : float.NaN, ref _dbgHiddenActive, ref _dbgLastHiddenY);
+        }
+
+        private static void UpdateDebugLine(RectTransform line, bool show, float y, ref bool active, ref float lastY)
+        {
+            if (line is null) return;
+            if (show != active)
+            {
+                line.gameObject.SetActive(show);
+                active = show;
+            }
+            if (show && float.IsFinite(y) && (float.IsNaN(lastY) || MathF.Abs(y - lastY) > 0.25f))
+            {
+                line.anchoredPosition = new Vector2(0f, y);
+                lastY = y;
             }
         }
 
