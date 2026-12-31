@@ -243,54 +243,14 @@ SmokeTest=0
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 Util.ParseKeyValueLines(Util.SplitLines(text), fileMap);
 
-                // 템플릿에서 키마다 바로 위의 설명 주석(섹션 머리 "# =====" 제외)을 같이 가져온다
-                var missing = new List<string>();
-                var block = new List<string>();
-                var pendingComments = new List<string>();
-                foreach (string raw in DefaultTemplateLines)
-                {
-                    string line = raw.Trim();
-                    if (line.Length == 0 || line.StartsWith("# =====", StringComparison.Ordinal))
-                    {
-                        pendingComments.Clear();
-                        continue;
-                    }
-                    if (line[0] == '#')
-                    {
-                        pendingComments.Add(line);
-                        continue;
-                    }
-                    int sep = line.IndexOf('=');
-                    if (sep <= 0) { pendingComments.Clear(); continue; }
-                    string key = line.Substring(0, sep).Trim();
-                    if (!fileMap.ContainsKey(key))
-                    {
-                        missing.Add(key);
-                        if (utf8) block.AddRange(pendingComments);
-                        block.Add(line);
-                    }
-                    pendingComments.Clear();
-                }
+                var block = CollectMissingTemplateLines(fileMap, utf8, out var missing);
                 if (missing.Count == 0)
                     return;
 
-                // 문자열 비교는 전부 서수(char) 비교로 한다(v0.3.41). 지금 MelonLoader 런타임은 Invariant 모드라 결과가 같지만,
-                // ICU 문화권 비교에서는 "…\r\n".EndsWith("\n")가 false라 빈 줄이 하나 더 붙는다(docs/handover/rationale.md).
-                string nl = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-                var sb = new StringBuilder();
-                if (text.Length > 0 && text[text.Length - 1] != '\n' && text[text.Length - 1] != '\r')
-                    sb.Append(nl);
-                sb.Append(nl);
-                sb.Append(utf8
-                    ? $"# ===== [v{Mod.Version} 자동 추가: 이 config.txt에 없던 새 설정 항목 (기본값)] ====="
-                    : $"# ===== [Added by PIURiseCustom v{Mod.Version}: new settings (defaults)] =====");
-                sb.Append(nl);
-                foreach (string l in block)
-                    sb.Append(l).Append(nl);
-
+                string payload = FormatMissingSettingsBlock(text, utf8, block);
                 using (var fs = new FileStream(ConfigPath, FileMode.Append, FileAccess.Write, FileShare.Read))
                 {
-                    byte[] add = Util.Utf8NoBom.GetBytes(sb.ToString());
+                    byte[] add = Util.Utf8NoBom.GetBytes(payload);
                     fs.Write(add, 0, add.Length);
                 }
                 Mod.Log?.Msg($"[Config] config.txt에 없던 새 설정 항목 {missing.Count}개를 파일 끝에 기본값으로 추가: {string.Join(", ", missing)}");
@@ -299,6 +259,61 @@ SmokeTest=0
             {
                 Mod.Log?.Warning($"[Config] 새 설정 항목 덧붙이기 실패(기본값으로 동작): {ex.Message}");
             }
+        }
+
+        // 템플릿에서 키마다 바로 위의 설명 주석(섹션 머리 "# =====" 제외)을 같이 가져온다
+        private static List<string> CollectMissingTemplateLines(Dictionary<string, string> fileMap, bool includeComments, out List<string> missing)
+        {
+            missing = new List<string>();
+            var block = new List<string>();
+            var pendingComments = new List<string>();
+            foreach (string raw in DefaultTemplateLines)
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("# =====", StringComparison.Ordinal))
+                {
+                    pendingComments.Clear();
+                    continue;
+                }
+                if (line[0] == '#')
+                {
+                    pendingComments.Add(line);
+                    continue;
+                }
+                int sep = line.IndexOf('=');
+                if (sep <= 0)
+                {
+                    pendingComments.Clear();
+                    continue;
+                }
+                string key = line.Substring(0, sep).Trim();
+                if (!fileMap.ContainsKey(key))
+                {
+                    missing.Add(key);
+                    if (includeComments) block.AddRange(pendingComments);
+                    block.Add(line);
+                }
+                pendingComments.Clear();
+            }
+            return block;
+        }
+
+        private static string FormatMissingSettingsBlock(string existingText, bool utf8, List<string> block)
+        {
+            // 문자열 비교는 전부 서수(char) 비교로 한다(v0.3.41). 지금 MelonLoader 런타임은 Invariant 모드라 결과가 같지만,
+            // ICU 문화권 비교에서는 "…\r\n".EndsWith("\n")가 false라 빈 줄이 하나 더 붙는다(docs/handover/rationale.md).
+            string nl = existingText.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            var sb = new StringBuilder();
+            if (existingText.Length > 0 && existingText[existingText.Length - 1] != '\n' && existingText[existingText.Length - 1] != '\r')
+                sb.Append(nl);
+            sb.Append(nl);
+            sb.Append(utf8
+                ? $"# ===== [v{Mod.Version} 자동 추가: 이 config.txt에 없던 새 설정 항목 (기본값)] ====="
+                : $"# ===== [Added by PIURiseCustom v{Mod.Version}: new settings (defaults)] =====");
+            sb.Append(nl);
+            foreach (string l in block)
+                sb.Append(l).Append(nl);
+            return sb.ToString();
         }
 
         public static void ReloadIfChanged(bool force = false)
@@ -331,81 +346,7 @@ SmokeTest=0
                 if (unknown.Count > 0)
                     Mod.Log?.Msg($"[Config] 이 모드가 쓰지 않는 키 {unknown.Count}개는 무시합니다: {string.Join(", ", unknown)}");
 
-                // [기본 / 오프라인]
-                // OfflineMode·CustomEnabled는 부팅 때만 적용한다. 곡 목록 주입과 서버 스텁(가짜 JWT)이 부팅 시점에 정해지므로
-                // 실행 중에 바꾸면 커스텀 곡이 목록에 남은 채 템플릿 우회가 꺼지거나, 오프라인 토큰으로 실제 서버에 접속하게 된다.
-                if (map.TryGetValue("OfflineMode", out string v)) OfflineMode = BootOnly("OfflineMode", ParseBool("OfflineMode", v, OfflineMode), OfflineMode);
-                if (map.TryGetValue("CustomEnabled", out v)) CustomEnabled = BootOnly("CustomEnabled", ParseBool("CustomEnabled", v, CustomEnabled), CustomEnabled);
-                if (map.TryGetValue("CustomChartOffsetMs", out v)) CustomChartOffsetMs = Math.Clamp(ParseFloat("CustomChartOffsetMs", v, CustomChartOffsetMs), -10000f, 10000f);
-                // DLC 소유 목록은 부팅 때(SteamManager.CheckAllDLCStatus) 정해지므로 실행 중 변경은 다음 실행부터
-                if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool("UnlockAllDlc", v, UnlockAllDlc), UnlockAllDlc);
-                if (map.TryGetValue("SkipIntro", out v)) SkipIntro = BootOnly("SkipIntro", ParseBool("SkipIntro", v, SkipIntro), SkipIntro);
-
-                // [플레이]
-                if (map.TryGetValue("AutoPlay", out v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
-                if (map.TryGetValue("AllPerfect", out v)) AllPerfect = ParseBool("AllPerfect", v, AllPerfect);
-                if (map.TryGetValue("BlockSave", out v)) BlockSave = ParseBool("BlockSave", v, BlockSave);
-                if (map.TryGetValue("MaxScore", out v)) MaxScore = Math.Max(1, ParseInt("MaxScore", v, MaxScore));
-
-                // [판정바]
-                if (map.TryGetValue("EnableJudgmentBar", out v)) EnableJudgmentBar = ParseBool("EnableJudgmentBar", v, EnableJudgmentBar);
-                if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool("JudgmentBarVertical", v, JudgmentBarVertical);
-                if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt("JudgmentBarShape", v, JudgmentBarShape), 0, 2);
-                if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt("JudgmentBarRangeShape", v, JudgmentBarRangeShape), -1, 2);
-                if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide("JudgmentBarSide", v, JudgmentBarSide);
-
-                // [키뷰어]
-                if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
-                if (map.TryGetValue("KeyViewerPressedColor", out v)) KeyViewerPressedColor = ParseColor("KeyViewerPressedColor", v, KeyViewerPressedColor);
-                if (map.TryGetValue("KeyViewerNormalColor", out v)) KeyViewerNormalColor = ParseColor("KeyViewerNormalColor", v, KeyViewerNormalColor);
-                if (map.TryGetValue("KeyViewerGatePressedColor", out v)) KeyViewerGatePressedColor = ParseColor("KeyViewerGatePressedColor", v, KeyViewerGatePressedColor);
-
-                // [노트 흔들림]
-                if (map.TryGetValue("NoteSway", out v)) NoteSway = ParseBool("NoteSway", v, NoteSway);
-                if (map.TryGetValue("NoteSwayAmplitude", out v)) NoteSwayAmplitude = Math.Clamp(ParseFloat("NoteSwayAmplitude", v, NoteSwayAmplitude), 0f, 500f);
-                if (map.TryGetValue("NoteSwaySpeed", out v)) NoteSwaySpeed = Math.Clamp(ParseFloat("NoteSwaySpeed", v, NoteSwaySpeed), 0f, 50f);
-                if (map.TryGetValue("NoteSwayDamping", out v)) NoteSwayDamping = ParseBool("NoteSwayDamping", v, NoteSwayDamping);
-                if (map.TryGetValue("NoteSwayDampingTime", out v)) NoteSwayDampingTime = Math.Clamp(ParseFloat("NoteSwayDampingTime", v, NoteSwayDampingTime), 0.001f, 60f);
-
-                // [노트 속도 카오스]
-                if (map.TryGetValue("NoteSpeedChaos", out v)) NoteSpeedChaos = ParseBool("NoteSpeedChaos", v, NoteSpeedChaos);
-                if (map.TryGetValue("NoteSpeedChaosMin", out v)) NoteSpeedChaosMin = Math.Clamp(ParseFloat("NoteSpeedChaosMin", v, NoteSpeedChaosMin), 0.1f, 20f);
-                if (map.TryGetValue("NoteSpeedChaosMax", out v)) NoteSpeedChaosMax = Math.Clamp(ParseFloat("NoteSpeedChaosMax", v, NoteSpeedChaosMax), NoteSpeedChaosMin, 20f);
-                if (map.TryGetValue("NoteSpeedChaosPerLane", out v)) NoteSpeedChaosPerLane = ParseBool("NoteSpeedChaosPerLane", v, NoteSpeedChaosPerLane);
-
-                // [커스텀 노트 스킨]
-                if (map.TryGetValue("CustomNotes", out v)) CustomNotes = ParseBool("CustomNotes", v, CustomNotes);
-
-                // [서든 / 히든]
-                if (map.TryGetValue("Sudden", out v)) Sudden = Math.Clamp(ParseFloat("Sudden", v, Sudden), 0f, 90f);
-                if (map.TryGetValue("Hidden", out v)) Hidden = Math.Clamp(ParseFloat("Hidden", v, Hidden), 0f, 90f);
-                if (Sudden + Hidden > 90f)
-                    Hidden = MathF.Max(0f, 90f - Sudden);
-                if (map.TryGetValue("LaneCoverSoftness", out v)) LaneCoverSoftness = Math.Clamp(ParseFloat("LaneCoverSoftness", v, LaneCoverSoftness), 0f, 500f);
-
-                // [페이드 인 / 페이드 아웃]
-                if (map.TryGetValue("FadeIn", out v)) FadeIn = ParseBool("FadeIn", v, FadeIn);
-                if (map.TryGetValue("FadeInStart", out v)) FadeInStart = Math.Clamp(ParseFloat("FadeInStart", v, FadeInStart), 0f, 100f);
-                if (map.TryGetValue("FadeInLength", out v)) FadeInLength = Math.Clamp(ParseFloat("FadeInLength", v, FadeInLength), 0.1f, 100f);
-                if (map.TryGetValue("FadeOut", out v)) FadeOut = ParseBool("FadeOut", v, FadeOut);
-                if (map.TryGetValue("FadeOutStart", out v)) FadeOutStart = Math.Clamp(ParseFloat("FadeOutStart", v, FadeOutStart), 0f, 100f);
-                if (map.TryGetValue("FadeOutLength", out v)) FadeOutLength = Math.Clamp(ParseFloat("FadeOutLength", v, FadeOutLength), 0.1f, 100f);
-
-                // [커스텀 곡 마라톤]
-                if (map.TryGetValue("CustomMarathon", out v)) CustomMarathon = ParseBool("CustomMarathon", v, CustomMarathon);
-                if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = Math.Clamp(ParseFloat("CustomMarathonAutoNext", v, CustomMarathonAutoNext), 0f, 3600f);
-
-                // [진단]
-                if (map.TryGetValue("LaneCoverDebug", out v)) LaneCoverDebug = ParseBool("LaneCoverDebug", v, LaneCoverDebug);
-                if (map.TryGetValue("SmokeTest", out v)) SmokeTest = BootOnly("SmokeTest", ParseBool("SmokeTest", v, SmokeTest), SmokeTest);
-                if (SmokeTest)
-                {
-                    // 점검은 사람 손 없이 끝까지 가야 하고 기록을 남기면 안 된다. 파일은 그대로 두고 이번 실행에만 덮는다.
-                    AutoPlay = true;
-                    AllPerfect = false;
-                    BlockSave = true;
-                    CustomMarathon = false;
-                }
+                ApplyConfigMap(map);
 
                 if (_invalidEntries.Count > 0)
                     Mod.Log?.Warning($"[Config] 해석할 수 없는 값 {_invalidEntries.Count}개는 직전 값을 유지합니다: {string.Join(", ", _invalidEntries)} " +
@@ -416,10 +357,7 @@ SmokeTest=0
                 _lastWriteUtc = writeUtc;
                 _lastLength = length;
 
-                // 기존 ModConfig와 동기화
-                if (ModConfig.OfflineMode != null) ModConfig.OfflineMode.Value = OfflineMode;
-                if (ModConfig.CustomEnabled != null) ModConfig.CustomEnabled.Value = CustomEnabled;
-                if (ModConfig.CustomChartOffsetMs != null) ModConfig.CustomChartOffsetMs.Value = CustomChartOffsetMs;
+                SyncModConfig();
 
                 Mod.Log?.Msg(
                     $"[Config] 로드 완료 — UnlockAllDlc={UnlockAllDlc}, AutoPlay={AutoPlay}, AllPerfect={AllPerfect}, BlockSave={BlockSave}, MaxScore={MaxScore}, " +
@@ -434,6 +372,98 @@ SmokeTest=0
             {
                 _invalidEntries.Clear();
             }
+        }
+
+        private static void ApplyConfigMap(Dictionary<string, string> map)
+        {
+            // [기본 / 오프라인]
+            // OfflineMode·CustomEnabled는 부팅 때만 적용한다. 곡 목록 주입과 서버 스텁(가짜 JWT)이 부팅 시점에 정해지므로
+            // 실행 중에 바꾸면 커스텀 곡이 목록에 남은 채 템플릿 우회가 꺼지거나, 오프라인 토큰으로 실제 서버에 접속하게 된다.
+            if (map.TryGetValue("OfflineMode", out string v)) OfflineMode = BootOnly("OfflineMode", ParseBool("OfflineMode", v, OfflineMode), OfflineMode);
+            if (map.TryGetValue("CustomEnabled", out v)) CustomEnabled = BootOnly("CustomEnabled", ParseBool("CustomEnabled", v, CustomEnabled), CustomEnabled);
+            if (map.TryGetValue("CustomChartOffsetMs", out v)) CustomChartOffsetMs = Math.Clamp(ParseFloat("CustomChartOffsetMs", v, CustomChartOffsetMs), -10000f, 10000f);
+            // DLC 소유 목록은 부팅 때(SteamManager.CheckAllDLCStatus) 정해지므로 실행 중 변경은 다음 실행부터
+            if (map.TryGetValue("UnlockAllDlc", out v)) UnlockAllDlc = BootOnly("UnlockAllDlc", ParseBool("UnlockAllDlc", v, UnlockAllDlc), UnlockAllDlc);
+            if (map.TryGetValue("SkipIntro", out v)) SkipIntro = BootOnly("SkipIntro", ParseBool("SkipIntro", v, SkipIntro), SkipIntro);
+
+            // [플레이]
+            if (map.TryGetValue("AutoPlay", out v)) AutoPlay = ParseBool("AutoPlay", v, AutoPlay);
+            if (map.TryGetValue("AllPerfect", out v)) AllPerfect = ParseBool("AllPerfect", v, AllPerfect);
+            if (map.TryGetValue("BlockSave", out v)) BlockSave = ParseBool("BlockSave", v, BlockSave);
+            if (map.TryGetValue("MaxScore", out v)) MaxScore = Math.Max(1, ParseInt("MaxScore", v, MaxScore));
+
+            // [판정바]
+            if (map.TryGetValue("EnableJudgmentBar", out v)) EnableJudgmentBar = ParseBool("EnableJudgmentBar", v, EnableJudgmentBar);
+            if (map.TryGetValue("JudgmentBarVertical", out v)) JudgmentBarVertical = ParseBool("JudgmentBarVertical", v, JudgmentBarVertical);
+            if (map.TryGetValue("JudgmentBarShape", out v)) JudgmentBarShape = Math.Clamp(ParseInt("JudgmentBarShape", v, JudgmentBarShape), 0, 2);
+            if (map.TryGetValue("JudgmentBarRangeShape", out v)) JudgmentBarRangeShape = Math.Clamp(ParseInt("JudgmentBarRangeShape", v, JudgmentBarRangeShape), -1, 2);
+            if (map.TryGetValue("JudgmentBarSide", out v)) JudgmentBarSide = NormalizeSide("JudgmentBarSide", v, JudgmentBarSide);
+
+            // [키뷰어]
+            if (map.TryGetValue("EnableKeyViewer", out v)) EnableKeyViewer = ParseBool("EnableKeyViewer", v, EnableKeyViewer);
+            if (map.TryGetValue("KeyViewerPressedColor", out v)) KeyViewerPressedColor = ParseColor("KeyViewerPressedColor", v, KeyViewerPressedColor);
+            if (map.TryGetValue("KeyViewerNormalColor", out v)) KeyViewerNormalColor = ParseColor("KeyViewerNormalColor", v, KeyViewerNormalColor);
+            if (map.TryGetValue("KeyViewerGatePressedColor", out v)) KeyViewerGatePressedColor = ParseColor("KeyViewerGatePressedColor", v, KeyViewerGatePressedColor);
+
+            // [노트 비주얼]
+            ApplyVisualSettings(map);
+
+            // [커스텀 곡 마라톤]
+            if (map.TryGetValue("CustomMarathon", out v)) CustomMarathon = ParseBool("CustomMarathon", v, CustomMarathon);
+            if (map.TryGetValue("CustomMarathonAutoNext", out v)) CustomMarathonAutoNext = Math.Clamp(ParseFloat("CustomMarathonAutoNext", v, CustomMarathonAutoNext), 0f, 3600f);
+
+            // [진단]
+            if (map.TryGetValue("LaneCoverDebug", out v)) LaneCoverDebug = ParseBool("LaneCoverDebug", v, LaneCoverDebug);
+            if (map.TryGetValue("SmokeTest", out v)) SmokeTest = BootOnly("SmokeTest", ParseBool("SmokeTest", v, SmokeTest), SmokeTest);
+            if (SmokeTest)
+            {
+                // 점검은 사람 손 없이 끝까지 가야 하고 기록을 남기면 안 된다. 파일은 그대로 두고 이번 실행에만 덮는다.
+                AutoPlay = true;
+                AllPerfect = false;
+                BlockSave = true;
+                CustomMarathon = false;
+            }
+        }
+
+        private static void ApplyVisualSettings(Dictionary<string, string> map)
+        {
+            // [노트 흔들림]
+            if (map.TryGetValue("NoteSway", out string v)) NoteSway = ParseBool("NoteSway", v, NoteSway);
+            if (map.TryGetValue("NoteSwayAmplitude", out v)) NoteSwayAmplitude = Math.Clamp(ParseFloat("NoteSwayAmplitude", v, NoteSwayAmplitude), 0f, 500f);
+            if (map.TryGetValue("NoteSwaySpeed", out v)) NoteSwaySpeed = Math.Clamp(ParseFloat("NoteSwaySpeed", v, NoteSwaySpeed), 0f, 50f);
+            if (map.TryGetValue("NoteSwayDamping", out v)) NoteSwayDamping = ParseBool("NoteSwayDamping", v, NoteSwayDamping);
+            if (map.TryGetValue("NoteSwayDampingTime", out v)) NoteSwayDampingTime = Math.Clamp(ParseFloat("NoteSwayDampingTime", v, NoteSwayDampingTime), 0.001f, 60f);
+
+            // [노트 속도 카오스]
+            if (map.TryGetValue("NoteSpeedChaos", out v)) NoteSpeedChaos = ParseBool("NoteSpeedChaos", v, NoteSpeedChaos);
+            if (map.TryGetValue("NoteSpeedChaosMin", out v)) NoteSpeedChaosMin = Math.Clamp(ParseFloat("NoteSpeedChaosMin", v, NoteSpeedChaosMin), 0.1f, 20f);
+            if (map.TryGetValue("NoteSpeedChaosMax", out v)) NoteSpeedChaosMax = Math.Clamp(ParseFloat("NoteSpeedChaosMax", v, NoteSpeedChaosMax), NoteSpeedChaosMin, 20f);
+            if (map.TryGetValue("NoteSpeedChaosPerLane", out v)) NoteSpeedChaosPerLane = ParseBool("NoteSpeedChaosPerLane", v, NoteSpeedChaosPerLane);
+
+            // [커스텀 노트 스킨]
+            if (map.TryGetValue("CustomNotes", out v)) CustomNotes = ParseBool("CustomNotes", v, CustomNotes);
+
+            // [서든 / 히든]
+            if (map.TryGetValue("Sudden", out v)) Sudden = Math.Clamp(ParseFloat("Sudden", v, Sudden), 0f, 90f);
+            if (map.TryGetValue("Hidden", out v)) Hidden = Math.Clamp(ParseFloat("Hidden", v, Hidden), 0f, 90f);
+            if (Sudden + Hidden > 90f)
+                Hidden = MathF.Max(0f, 90f - Sudden);
+            if (map.TryGetValue("LaneCoverSoftness", out v)) LaneCoverSoftness = Math.Clamp(ParseFloat("LaneCoverSoftness", v, LaneCoverSoftness), 0f, 500f);
+
+            // [페이드 인 / 페이드 아웃]
+            if (map.TryGetValue("FadeIn", out v)) FadeIn = ParseBool("FadeIn", v, FadeIn);
+            if (map.TryGetValue("FadeInStart", out v)) FadeInStart = Math.Clamp(ParseFloat("FadeInStart", v, FadeInStart), 0f, 100f);
+            if (map.TryGetValue("FadeInLength", out v)) FadeInLength = Math.Clamp(ParseFloat("FadeInLength", v, FadeInLength), 0.1f, 100f);
+            if (map.TryGetValue("FadeOut", out v)) FadeOut = ParseBool("FadeOut", v, FadeOut);
+            if (map.TryGetValue("FadeOutStart", out v)) FadeOutStart = Math.Clamp(ParseFloat("FadeOutStart", v, FadeOutStart), 0f, 100f);
+            if (map.TryGetValue("FadeOutLength", out v)) FadeOutLength = Math.Clamp(ParseFloat("FadeOutLength", v, FadeOutLength), 0.1f, 100f);
+        }
+
+        private static void SyncModConfig()
+        {
+            if (ModConfig.OfflineMode != null) ModConfig.OfflineMode.Value = OfflineMode;
+            if (ModConfig.CustomEnabled != null) ModConfig.CustomEnabled.Value = CustomEnabled;
+            if (ModConfig.CustomChartOffsetMs != null) ModConfig.CustomChartOffsetMs.Value = CustomChartOffsetMs;
         }
 
         // 알 수 없는 값은 다른 항목처럼 직전 값을 유지하고 "해석할 수 없는 값" 한 줄에 모은다(v0.3.44).
@@ -505,97 +535,108 @@ SmokeTest=0
                 return fallback;
 
             string s = raw.Trim();
+            if (TryParseNamedColor(s, out Color named)) return named;
+            if (TryParseHexColor(s, out Color hexColor)) return hexColor;
+            if (TryParseRgbColor(s, out Color rgbColor)) return rgbColor;
+            return Invalid(key, raw, fallback);
+        }
 
-            // 한글/영문 색 이름
+        private static bool TryParseNamedColor(string s, out Color color)
+        {
             switch (s.ToLowerInvariant())
             {
-                case "시안": case "cyan": return new Color(0f, 1f, 1f, 0.85f);
-                case "마젠타": case "magenta": return new Color(1f, 0f, 1f, 0.85f);
-                case "노랑": case "yellow": return new Color(1f, 0.92f, 0.016f, 0.85f);
-                case "빨강": case "red": return new Color(1f, 0.2f, 0.2f, 0.85f);
-                case "파랑": case "blue": return new Color(0.2f, 0.45f, 1f, 0.85f);
-                case "초록": case "green": return new Color(0.2f, 0.9f, 0.35f, 0.85f);
-                case "흰색": case "white": return new Color(1f, 1f, 1f, 0.9f);
-                case "검정": case "black": return new Color(0.08f, 0.08f, 0.08f, 0.85f);
-                case "주황": case "orange": return new Color(1f, 0.55f, 0.1f, 0.85f);
-                case "보라": case "purple": return new Color(0.65f, 0.25f, 1f, 0.85f);
-                case "분홍": case "pink": return new Color(1f, 0.4f, 0.7f, 0.85f);
-                case "하늘": case "sky": return new Color(0.35f, 0.8f, 1f, 0.85f);
-                case "민트": case "mint": return new Color(0.25f, 0.95f, 0.75f, 0.85f);
+                case "시안": case "cyan": color = new Color(0f, 1f, 1f, 0.85f); return true;
+                case "마젠타": case "magenta": color = new Color(1f, 0f, 1f, 0.85f); return true;
+                case "노랑": case "yellow": color = new Color(1f, 0.92f, 0.016f, 0.85f); return true;
+                case "빨강": case "red": color = new Color(1f, 0.2f, 0.2f, 0.85f); return true;
+                case "파랑": case "blue": color = new Color(0.2f, 0.45f, 1f, 0.85f); return true;
+                case "초록": case "green": color = new Color(0.2f, 0.9f, 0.35f, 0.85f); return true;
+                case "흰색": case "white": color = new Color(1f, 1f, 1f, 0.9f); return true;
+                case "검정": case "black": color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true;
+                case "주황": case "orange": color = new Color(1f, 0.55f, 0.1f, 0.85f); return true;
+                case "보라": case "purple": color = new Color(0.65f, 0.25f, 1f, 0.85f); return true;
+                case "분홍": case "pink": color = new Color(1f, 0.4f, 0.7f, 0.85f); return true;
+                case "하늘": case "sky": color = new Color(0.35f, 0.8f, 1f, 0.85f); return true;
+                case "민트": case "mint": color = new Color(0.25f, 0.95f, 0.75f, 0.85f); return true;
+                default: color = default; return false;
             }
+        }
 
+        private static bool TryParseHexColor(string s, out Color color)
+        {
+            color = default;
             // #RRGGBB 또는 #RRGGBBAA (NumberStyles.HexNumber의 공백 허용 오인 방지를 위해 전 문자 16진수 확인)
-            if (s[0] == '#')
+            if (s[0] != '#')
+                return false;
+            ReadOnlySpan<char> hex = s.AsSpan(1);
+            if (!IsAllHex(hex))
+                return false;
+            if (hex.Length == 6 &&
+                byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
+                byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
+                byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
             {
-                ReadOnlySpan<char> hex = s.AsSpan(1);
-                if (IsAllHex(hex))
-                {
-                    if (hex.Length == 6 &&
-                        byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
-                        byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
-                        byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
-                    {
-                        return new Color(r6 / 255f, g6 / 255f, b6 / 255f, 1f);
-                    }
-                    if (hex.Length == 8 &&
-                        byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
-                        byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
-                        byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
-                        byte.TryParse(hex.Slice(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
-                    {
-                        return new Color(r8 / 255f, g8 / 255f, b8 / 255f, a8 / 255f);
-                    }
-                }
+                color = new Color(r6 / 255f, g6 / 255f, b6 / 255f, 1f);
+                return true;
             }
+            if (hex.Length == 8 &&
+                byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
+                byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
+                byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
+                byte.TryParse(hex.Slice(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
+            {
+                color = new Color(r8 / 255f, g8 / 255f, b8 / 255f, a8 / 255f);
+                return true;
+            }
+            return false;
+        }
 
+        private static bool TryParseRgbColor(string s, out Color color)
+        {
+            color = default;
             // R,G,B 또는 R,G,B,A (0..255 또는 0..1) — ReadOnlySpan 쉼표 분할로 배열·문자열 할당 제거
             ReadOnlySpan<char> span = s.AsSpan();
             int c1 = span.IndexOf(',');
-            if (c1 >= 0)
+            if (c1 < 0) return false;
+            ReadOnlySpan<char> rest1 = span.Slice(c1 + 1);
+            int c2Rel = rest1.IndexOf(',');
+            if (c2Rel < 0) return false;
+
+            ReadOnlySpan<char> p0 = span.Slice(0, c1).Trim();
+            ReadOnlySpan<char> p1 = rest1.Slice(0, c2Rel).Trim();
+            ReadOnlySpan<char> rest2 = rest1.Slice(c2Rel + 1);
+            int c3Rel = rest2.IndexOf(',');
+            bool hasAlpha = c3Rel >= 0;
+            ReadOnlySpan<char> p2 = (hasAlpha ? rest2.Slice(0, c3Rel) : rest2).Trim();
+            ReadOnlySpan<char> p3 = hasAlpha ? rest2.Slice(c3Rel + 1).Trim() : ReadOnlySpan<char>.Empty;
+            if (hasAlpha && p3.IndexOf(',') >= 0) return false;
+
+            if (!float.TryParse(p0, NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) || !float.IsFinite(cr) ||
+                !float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) || !float.IsFinite(cg) ||
+                !float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) || !float.IsFinite(cb))
+                return false;
+
+            bool scale255 = cr > 1f || cg > 1f || cb > 1f;
+            float ca;
+            if (hasAlpha)
             {
-                ReadOnlySpan<char> rest1 = span.Slice(c1 + 1);
-                int c2Rel = rest1.IndexOf(',');
-                if (c2Rel >= 0)
-                {
-                    ReadOnlySpan<char> p0 = span.Slice(0, c1).Trim();
-                    ReadOnlySpan<char> p1 = rest1.Slice(0, c2Rel).Trim();
-                    ReadOnlySpan<char> rest2 = rest1.Slice(c2Rel + 1);
-                    int c3Rel = rest2.IndexOf(',');
-                    bool hasAlpha = c3Rel >= 0;
-                    ReadOnlySpan<char> p2 = (hasAlpha ? rest2.Slice(0, c3Rel) : rest2).Trim();
-                    ReadOnlySpan<char> p3 = hasAlpha ? rest2.Slice(c3Rel + 1).Trim() : ReadOnlySpan<char>.Empty;
-                    bool extraComma = hasAlpha && p3.IndexOf(',') >= 0;
-
-                    if (!extraComma &&
-                        float.TryParse(p0, NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) && float.IsFinite(cr) &&
-                        float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) && float.IsFinite(cg) &&
-                        float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) && float.IsFinite(cb))
-                    {
-                        bool scale255 = cr > 1f || cg > 1f || cb > 1f;
-                        float ca;
-                        if (hasAlpha)
-                        {
-                            // 알파만 잘못된 값도 조용히 넘기지 않고 "해석할 수 없는 값"에 모은다(v0.3.44)
-                            if (!float.TryParse(p3, NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
-                                return Invalid(key, raw, fallback);
-                            if (ca > 1f) scale255 = true;
-                        }
-                        else
-                        {
-                            ca = scale255 ? 255f : 1f;
-                        }
-
-                        float div = scale255 ? 255f : 1f;
-                        return new Color(
-                            Math.Clamp(cr / div, 0f, 1f),
-                            Math.Clamp(cg / div, 0f, 1f),
-                            Math.Clamp(cb / div, 0f, 1f),
-                            Math.Clamp(ca / div, 0f, 1f));
-                    }
-                }
+                // 알파만 잘못된 값도 조용히 넘기지 않고 "해석할 수 없는 값"에 모은다(v0.3.44)
+                if (!float.TryParse(p3, NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
+                    return false;
+                if (ca > 1f) scale255 = true;
+            }
+            else
+            {
+                ca = scale255 ? 255f : 1f;
             }
 
-            return Invalid(key, raw, fallback);
+            float div = scale255 ? 255f : 1f;
+            color = new Color(
+                Math.Clamp(cr / div, 0f, 1f),
+                Math.Clamp(cg / div, 0f, 1f),
+                Math.Clamp(cb / div, 0f, 1f),
+                Math.Clamp(ca / div, 0f, 1f));
+            return true;
         }
     }
 }

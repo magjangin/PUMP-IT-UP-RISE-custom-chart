@@ -140,58 +140,7 @@ namespace PIURiseCustom
 
                 if (line[0] == ':')
                 {
-                    int eq = line.IndexOf('=');
-                    if (eq < 0) continue;
-                    ReadOnlySpan<char> key = line.AsSpan(1, eq - 1).Trim();
-                    ReadOnlySpan<char> val = line.AsSpan(eq + 1).Trim();
-
-                    if (key.Equals("Format", StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    if (key.Equals("Mode", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Double / D-Performance 등은 10레인, Single / S-Performance는 5레인
-                        laneCount = val.IndexOf('d') >= 0 || val.IndexOf('D') >= 0 ? 10 : 5;
-                        continue;
-                    }
-
-                    if (!readingHeaders || cur == null)
-                    {
-                        cur = new ChartBlock();
-                        if (blocks.Count > 0)
-                        {
-                            var prev = blocks[blocks.Count - 1];
-                            cur.Bpm = prev.Bpm;
-                            cur.Beat = prev.Beat;
-                            cur.Split = prev.Split;
-                        }
-                        blocks.Add(cur);
-                        readingHeaders = true;
-                    }
-
-                    bool isTimingKey = key.Equals("BPM", StringComparison.OrdinalIgnoreCase)
-                        || key.Equals("Delay", StringComparison.OrdinalIgnoreCase)
-                        || key.Equals("Beat", StringComparison.OrdinalIgnoreCase)
-                        || key.Equals("Split", StringComparison.OrdinalIgnoreCase);
-                    if (!float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out float fval) || !float.IsFinite(fval))
-                    {
-                        if (isTimingKey)
-                        {
-                            badHeaderValues++;
-                            firstBadHeader ??= line;
-                        }
-                    }
-                    else
-                    {
-                        if (key.Equals("BPM", StringComparison.OrdinalIgnoreCase))
-                            cur.Bpm = Math.Clamp(fval, 0.1f, 999f);
-                        else if (key.Equals("Delay", StringComparison.OrdinalIgnoreCase))
-                            cur.DelayMs = Math.Clamp(fval, -999999f, 999999f);
-                        else if (key.Equals("Beat", StringComparison.OrdinalIgnoreCase))
-                            cur.Beat = (int)Math.Clamp(fval, 1f, 64f);
-                        else if (key.Equals("Split", StringComparison.OrdinalIgnoreCase))
-                            cur.Split = (int)Math.Clamp(fval, 1f, 128f);
-                    }
+                    ApplyUcsHeader(line, ref laneCount, ref cur, ref readingHeaders, blocks, ref badHeaderValues, ref firstBadHeader);
                 }
                 else
                 {
@@ -227,6 +176,63 @@ namespace PIURiseCustom
             if (badWidthRows > 0)
                 chart.Warn($"[UCS Parser] '{Path.GetFileName(path)}' 레인 수({laneCount})와 길이가 다른 행 {badWidthRows}개 — 모자란 칸은 빈 칸, 넘치는 칸은 버립니다(:Mode= 헤더 확인)");
             return chart;
+        }
+
+        private static void ApplyUcsHeader(
+            string line, ref int laneCount, ref ChartBlock cur, ref bool readingHeaders,
+            List<ChartBlock> blocks, ref int badHeaderValues, ref string firstBadHeader)
+        {
+            int eq = line.IndexOf('=');
+            if (eq < 0) return;
+            ReadOnlySpan<char> key = line.AsSpan(1, eq - 1).Trim();
+            ReadOnlySpan<char> val = line.AsSpan(eq + 1).Trim();
+
+            if (key.Equals("Format", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (key.Equals("Mode", StringComparison.OrdinalIgnoreCase))
+            {
+                // Double / D-Performance 등은 10레인, Single / S-Performance는 5레인
+                laneCount = val.IndexOf('d') >= 0 || val.IndexOf('D') >= 0 ? 10 : 5;
+                return;
+            }
+
+            if (!readingHeaders || cur == null)
+            {
+                cur = new ChartBlock();
+                if (blocks.Count > 0)
+                {
+                    var prev = blocks[blocks.Count - 1];
+                    cur.Bpm = prev.Bpm;
+                    cur.Beat = prev.Beat;
+                    cur.Split = prev.Split;
+                }
+                blocks.Add(cur);
+                readingHeaders = true;
+            }
+
+            bool isTimingKey = key.Equals("BPM", StringComparison.OrdinalIgnoreCase)
+                || key.Equals("Delay", StringComparison.OrdinalIgnoreCase)
+                || key.Equals("Beat", StringComparison.OrdinalIgnoreCase)
+                || key.Equals("Split", StringComparison.OrdinalIgnoreCase);
+            if (!float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out float fval) || !float.IsFinite(fval))
+            {
+                if (isTimingKey)
+                {
+                    badHeaderValues++;
+                    firstBadHeader ??= line;
+                }
+                return;
+            }
+
+            if (key.Equals("BPM", StringComparison.OrdinalIgnoreCase))
+                cur.Bpm = Math.Clamp(fval, 0.1f, 999f);
+            else if (key.Equals("Delay", StringComparison.OrdinalIgnoreCase))
+                cur.DelayMs = Math.Clamp(fval, -999999f, 999999f);
+            else if (key.Equals("Beat", StringComparison.OrdinalIgnoreCase))
+                cur.Beat = (int)Math.Clamp(fval, 1f, 64f);
+            else if (key.Equals("Split", StringComparison.OrdinalIgnoreCase))
+                cur.Split = (int)Math.Clamp(fval, 1f, 128f);
         }
     }
 }

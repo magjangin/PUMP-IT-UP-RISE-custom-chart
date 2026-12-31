@@ -269,80 +269,77 @@ namespace PIURiseCustom
 
             for (int bi = 0; bi < blocks.Count; bi++)
             {
-                var b = blocks[bi];
-                // ChartModel이 Split≥1·BPM 유한값으로 고정하지만, 파서가 바뀌어도 0 나누기·NaN 시각이 게임으로 넘어가지 않게 한 번 더 막는다(v0.3.36)
-                int split = Math.Max(1, b?.Split ?? 1);
-                float bpm = b != null && float.IsFinite(b.Bpm) && b.Bpm > 0f ? b.Bpm : 120f;
-                float delayMs = b != null && float.IsFinite(b.DelayMs) ? b.DelayMs : 0f;
-                float msPerLine = 60000f / Math.Max(0.001f, split * bpm);
-                float startMs = curTimeMs + delayMs;
-                if (!float.IsFinite(startMs)) startMs = curTimeMs;
-                float msGap = delayMs / Math.Max(0.001f, split * msPerLine);
-                if (!float.IsFinite(msGap)) msGap = 0f;
-                var rows = b?.Rows;
-                int rowCount = rows?.Count ?? 0;
-
-                var div = new Div
-                {
-                    msStart = startMs,
-                    _BPM = msPerLine, // StepLoader.LoadUserStep 규약: +0x14 필드에 msPerLine 저장
-                    BeatPerLine = 1f / split,
-                    _msGap = msGap,
-                    Speed = 1f,
-                    nBeatSplit = (byte)Math.Clamp(split, 1, 255),
-                    nBeatPerMeasure = (byte)Math.Clamp(b?.Beat ?? 4, 1, 255),
-                    bmFlags = 0,
-                    nLine = rowCount
-                };
-
-                var lineList = new Il2CppSystem.Collections.Generic.List<Il2CppReferenceArray<Note>>(rowCount);
-
-                for (int ri = 0; ri < rowCount; ri++)
-                {
-                    string rowStr = rows[ri];
-                    int rowLen = rowStr?.Length ?? 0;
-                    var noteArr = new Il2CppReferenceArray<Note>(laneCount);
-                    if (rowLen == 0 || (rowLen == laneCount && string.Equals(rowStr, emptyRowPattern, StringComparison.Ordinal)))
-                    {
-                        for (int c = 0; c < laneCount; c++)
-                        {
-                            var note = new Note();
-                            note.dw = DW_EMPTY;
-                            noteArr[c] = note;
-                        }
-                    }
-                    else
-                    {
-                        for (int c = 0; c < laneCount; c++)
-                        {
-                            // mExtra(+0x14)는 새 객체에서 이미 0이다. dw 한 번으로 mAttr·mVisualEffect·mBank_Param을 쓴다.
-                            var note = new Note();
-                            note.dw = PackedFor(c < rowLen ? rowStr[c] : '.');
-                            noteArr[c] = note;
-                        }
-                    }
-                    noteObjects += laneCount;
-                    lineList.Add(noteArr);
-                }
-
-                div.pLine = lineList;
-
-                var block = new Block
-                {
-                    DivSel = 0,
-                    nDiv = 1
-                };
-                var divArr = new Il2CppReferenceArray<Div>(1);
-                divArr[0] = div;
-                block.pDiv = divArr;
-
-                ilBlocks[bi] = block;
-                float nextTimeMs = startMs + (rowCount * msPerLine);
-                curTimeMs = float.IsFinite(nextTimeMs) ? nextTimeMs : curTimeMs;
+                ilBlocks[bi] = BuildBlock(blocks[bi], laneCount, emptyRowPattern, ref curTimeMs, out int blockNotes);
+                noteObjects += blockNotes;
             }
 
             step.pBlock = ilBlocks;
             return step;
+        }
+
+        private static Block BuildBlock(ChartBlock b, int laneCount, string emptyRowPattern, ref float curTimeMs, out int noteObjects)
+        {
+            // ChartModel이 Split≥1·BPM 유한값으로 고정하지만, 파서가 바뀌어도 0 나누기·NaN 시각이 게임으로 넘어가지 않게 한 번 더 막는다(v0.3.36)
+            int split = Math.Max(1, b?.Split ?? 1);
+            float bpm = b != null && float.IsFinite(b.Bpm) && b.Bpm > 0f ? b.Bpm : 120f;
+            float delayMs = b != null && float.IsFinite(b.DelayMs) ? b.DelayMs : 0f;
+            float msPerLine = 60000f / Math.Max(0.001f, split * bpm);
+            float startMs = curTimeMs + delayMs;
+            if (!float.IsFinite(startMs)) startMs = curTimeMs;
+            float msGap = delayMs / Math.Max(0.001f, split * msPerLine);
+            if (!float.IsFinite(msGap)) msGap = 0f;
+            var rows = b?.Rows;
+            int rowCount = rows?.Count ?? 0;
+
+            var div = new Div
+            {
+                msStart = startMs,
+                _BPM = msPerLine, // StepLoader.LoadUserStep 규약: +0x14 필드에 msPerLine 저장
+                BeatPerLine = 1f / split,
+                _msGap = msGap,
+                Speed = 1f,
+                nBeatSplit = (byte)Math.Clamp(split, 1, 255),
+                nBeatPerMeasure = (byte)Math.Clamp(b?.Beat ?? 4, 1, 255),
+                bmFlags = 0,
+                nLine = rowCount
+            };
+
+            var lineList = new Il2CppSystem.Collections.Generic.List<Il2CppReferenceArray<Note>>(rowCount);
+            noteObjects = 0;
+            for (int ri = 0; ri < rowCount; ri++)
+            {
+                lineList.Add(BuildRow(rows[ri], laneCount, emptyRowPattern));
+                noteObjects += laneCount;
+            }
+            div.pLine = lineList;
+
+            var block = new Block
+            {
+                DivSel = 0,
+                nDiv = 1
+            };
+            var divArr = new Il2CppReferenceArray<Div>(1);
+            divArr[0] = div;
+            block.pDiv = divArr;
+
+            float nextTimeMs = startMs + (rowCount * msPerLine);
+            curTimeMs = float.IsFinite(nextTimeMs) ? nextTimeMs : curTimeMs;
+            return block;
+        }
+
+        private static Il2CppReferenceArray<Note> BuildRow(string rowStr, int laneCount, string emptyRowPattern)
+        {
+            int rowLen = rowStr?.Length ?? 0;
+            var noteArr = new Il2CppReferenceArray<Note>(laneCount);
+            bool isEmpty = rowLen == 0 || (rowLen == laneCount && string.Equals(rowStr, emptyRowPattern, StringComparison.Ordinal));
+            for (int c = 0; c < laneCount; c++)
+            {
+                // mExtra(+0x14)는 새 객체에서 이미 0이다. dw 한 번으로 mAttr·mVisualEffect·mBank_Param을 쓴다.
+                var note = new Note();
+                note.dw = isEmpty ? DW_EMPTY : PackedFor(c < rowLen ? rowStr[c] : '.');
+                noteArr[c] = note;
+            }
+            return noteArr;
         }
     }
 }
