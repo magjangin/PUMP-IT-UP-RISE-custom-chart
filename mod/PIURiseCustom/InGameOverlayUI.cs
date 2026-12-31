@@ -267,14 +267,9 @@ namespace PIURiseCustom
                 : new Vector2 { x = 3f, y = _barH - 2f + extend };
         }
 
-        private static bool IsSpriteAlive(Sprite s) => s != null && s.texture != null;
-
         private static void DestroyOrphanSprite(ref Sprite s)
         {
-            if (s != null)
-            {
-                try { UnityEngine.Object.Destroy(s); } catch { }
-            }
+            Util.DestroySafe(s);
             s = null;
         }
 
@@ -284,32 +279,39 @@ namespace PIURiseCustom
             new(255, 255, 255, 255), new(255, 255, 255, 255)
         };
 
+        private static Sprite CreateSpriteFromPixels(int size, Color32[] pixels)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Sprite sp;
+            try
+            {
+                tex.SetPixels32(pixels);
+                tex.Apply();
+                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(tex);
+                throw;
+            }
+            sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return sp;
+        }
+
         private static void EnsureSprites()
         {
-            if (!IsSpriteAlive(_sprWhite))
+            if (!Util.IsSpriteAlive(_sprWhite))
             {
                 DestroyOrphanSprite(ref _sprWhite);
-                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                try
-                {
-                    tex.SetPixels32(White2x2Pixels);
-                    tex.Apply();
-                    tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                    _sprWhite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-                }
-                catch
-                {
-                    UnityEngine.Object.Destroy(tex);
-                    throw;
-                }
-                _sprWhite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                _sprWhite = CreateSpriteFromPixels(2, White2x2Pixels);
             }
-            if (!IsSpriteAlive(_sprCapsule))
+            if (!Util.IsSpriteAlive(_sprCapsule))
             {
                 DestroyOrphanSprite(ref _sprCapsule);
                 _sprCapsule = CreateMaskSprite(64, (dx, dy) => (0.5f - MathF.Sqrt(dx * dx + dy * dy)) * 24f);
             }
-            if (!IsSpriteAlive(_sprDiamond))
+            if (!Util.IsSpriteAlive(_sprDiamond))
             {
                 DestroyOrphanSprite(ref _sprDiamond);
                 _sprDiamond = CreateMaskSprite(64, (dx, dy) => (0.5f - (MathF.Abs(dx) + MathF.Abs(dy))) * 24f);
@@ -336,23 +338,7 @@ namespace PIURiseCustom
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f + 0.5f));
                 }
             }
-
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            Sprite sp;
-            try
-            {
-                tex.SetPixels32(pixels);
-                tex.Apply();
-                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-            }
-            catch
-            {
-                UnityEngine.Object.Destroy(tex);
-                throw;
-            }
-            sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            return sp;
+            return CreateSpriteFromPixels(size, pixels);
         }
 
         private static Sprite GetShapeSprite(int shape) => shape switch

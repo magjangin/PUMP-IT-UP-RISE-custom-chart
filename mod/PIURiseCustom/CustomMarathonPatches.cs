@@ -84,6 +84,15 @@ namespace PIURiseCustom
             return chosen;
         }
 
+        private static void ClearMarathonSession(bool clearPlayed = true, bool destroyBanner = true, bool resetTransition = false)
+        {
+            if (clearPlayed) _playedIds.Clear();
+            if (resetTransition) _transitionTriggered = false;
+            _activeResultUI = null;
+            _resultShownTime = -1f;
+            if (destroyBanner) DestroyBanner();
+        }
+
         public static void OnUpdate()
         {
             // 결과창 참조는 우리가 null로 비우므로 관리 비교(is null)를 먼저 해 평소엔 IL2CPP 호출(Unity == null)을 하지 않는다.
@@ -105,10 +114,7 @@ namespace PIURiseCustom
             if (_activeResultUI == null)
             {
                 // Unity 객체가 소멸됐다면 참조를 비워 다음 프레임부터 op_Equality(IL2CPP 호출)를 반복하지 않는다
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                if (_bannerCanvasObj is not null)
-                    DestroyBanner();
+                ClearMarathonSession(clearPlayed: false, destroyBanner: _bannerCanvasObj is not null);
                 return;
             }
 
@@ -117,10 +123,7 @@ namespace PIURiseCustom
             if (MarathonKeys.EscapePressed())
             {
                 Mod.Log?.Msg("[Marathon] Esc 입력 — 마라톤 종료");
-                _playedIds.Clear();
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                DestroyBanner();
+                ClearMarathonSession();
                 return;
             }
 
@@ -191,10 +194,7 @@ namespace PIURiseCustom
             if (next == null)
             {
                 Mod.Log?.Msg("[Marathon] 모든 커스텀 곡 완주 완료!");
-                _playedIds.Clear();
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                DestroyBanner();
+                ClearMarathonSession();
                 return;
             }
 
@@ -206,10 +206,7 @@ namespace PIURiseCustom
                 {
                     // 예전엔 그냥 돌아가서, 자동 진행 타이머가 켜져 있으면 이 실패를 매 프레임 조용히 다시 시도했다(v0.3.11)
                     Mod.Log?.Warning($"[Marathon] 다음 곡 {next.SongId}({next.Title})을 곡 표에서 찾지 못해 마라톤을 멈춥니다");
-                    _playedIds.Clear();
-                    _activeResultUI = null;
-                    _resultShownTime = -1f;
-                    DestroyBanner();
+                    ClearMarathonSession();
                     return;
                 }
 
@@ -227,11 +224,7 @@ namespace PIURiseCustom
             catch (Exception ex)
             {
                 Mod.Log?.Warning($"[Marathon] 다음 곡 전환 실패: {ex.Message}");
-                _playedIds.Clear();
-                _transitionTriggered = false;
-                _activeResultUI = null;
-                _resultShownTime = -1f;
-                DestroyBanner();
+                ClearMarathonSession(clearPlayed: true, destroyBanner: true, resetTransition: true);
             }
         }
 
@@ -255,10 +248,7 @@ namespace PIURiseCustom
 
         private static void DestroyBanner()
         {
-            if (_bannerCanvasObj != null)
-            {
-                try { UnityEngine.Object.Destroy(_bannerCanvasObj); } catch { }
-            }
+            Util.DestroySafe(_bannerCanvasObj);
             _bannerCanvasObj = null;
             _bannerTmp = null;
             _lastBannerPlayed = -1;

@@ -326,6 +326,17 @@ namespace PIURiseCustom
             }
         }
 
+        private static void ApplyJacketForSong(UnityEngine.UI.Image img, Song song, bool preferLoadingThumb)
+        {
+            if (ModConfig.CustomEnabled?.Value != true || song is null || img == null)
+                return;
+            var pack = CustomPackManager.ResolveBySongId(Util.SongId(song));
+            string path = preferLoadingThumb ? (pack?.LoadingThumbnailPath ?? pack?.JacketPath) : pack?.JacketPath;
+            if (string.IsNullOrEmpty(path))
+                return;
+            SetSpriteIfChanged(img, LoadOrGetJacket(path));
+        }
+
         // 결과 화면(DANCE GRADE) 상단 바 자켓 이미지 교체
         [HarmonyPatch(typeof(ResultDefaultGameInfo), nameof(ResultDefaultGameInfo.SetData))]
         internal static class ResultDefaultGameInfo_SetData_Patch
@@ -334,18 +345,8 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (ModConfig.CustomEnabled?.Value != true || __instance is null || song is null)
-                        return;
-
-                    var pack = CustomPackManager.ResolveBySongId(Util.SongId(song));
-                    if (pack == null || string.IsNullOrEmpty(pack.JacketPath))
-                        return;
-
-                    if (__instance == null || __instance._cover == null)
-                        return;
-
-                    var sprite = LoadOrGetJacket(pack.JacketPath);
-                    SetSpriteIfChanged(__instance._cover, sprite);
+                    if (__instance is null || __instance == null) return;
+                    ApplyJacketForSong(__instance._cover, song, preferLoadingThumb: false);
                 }
                 catch { }
             }
@@ -358,19 +359,8 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (ModConfig.CustomEnabled?.Value != true || __instance is null || currentSong is null)
-                        return;
-
-                    var pack = CustomPackManager.ResolveBySongId(Util.SongId(currentSong));
-                    string loadingImg = pack?.LoadingThumbnailPath ?? pack?.JacketPath;
-                    if (string.IsNullOrEmpty(loadingImg))
-                        return;
-
-                    if (__instance == null || __instance._bgImage == null)
-                        return;
-
-                    var sprite = LoadOrGetJacket(loadingImg);
-                    SetSpriteIfChanged(__instance._bgImage, sprite);
+                    if (__instance is null || __instance == null) return;
+                    ApplyJacketForSong(__instance._bgImage, currentSong, preferLoadingThumb: true);
                 }
                 catch { }
             }
@@ -439,15 +429,8 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (ModConfig.CustomEnabled?.Value != true)
-                        return;
-                    var pack = CustomPackManager.ResolveBySongId(Util.SongId(currentSong));
-                    string loadingImg = pack?.LoadingThumbnailPath ?? pack?.JacketPath;
-                    if (string.IsNullOrEmpty(loadingImg) || __instance == null || __instance._bgImage == null)
-                        return;
-
-                    var sprite = LoadOrGetJacket(loadingImg);
-                    SetSpriteIfChanged(__instance._bgImage, sprite);
+                    if (__instance is null || __instance == null) return;
+                    ApplyJacketForSong(__instance._bgImage, currentSong, preferLoadingThumb: true);
                 }
                 catch { }
             }

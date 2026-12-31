@@ -215,9 +215,8 @@ namespace PIURiseCustom
         {
             width = 0;
             height = 0;
-            // PNG: 89 50 4E 47 0D 0A 1A 0A + IHDR(49 48 44 52), width@16..19 height@20..23 (big-endian)
-            if (header[0] != 0x89 || header[1] != 0x50 || header[2] != 0x4E || header[3] != 0x47 ||
-                header[4] != 0x0D || header[5] != 0x0A || header[6] != 0x1A || header[7] != 0x0A ||
+            // PNG: 8바이트 시그니처 + IHDR(49 48 44 52), width@16..19 height@20..23 (big-endian)
+            if (!PngDecoder.IsPng(header) ||
                 header[12] != 0x49 || header[13] != 0x48 || header[14] != 0x44 || header[15] != 0x52)
                 return false;
             width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];

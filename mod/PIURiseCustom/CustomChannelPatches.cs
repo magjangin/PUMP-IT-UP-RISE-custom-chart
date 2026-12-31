@@ -49,14 +49,11 @@ namespace PIURiseCustom
             new[] { "10001", "11011", "10101", "10101", "10001", "10001", "10001" }  // M
         };
 
-        private static bool IsSpriteAlive(Sprite spr) => spr != null && spr.texture != null;
-
         private static Sprite GetCustomChannelSprite(bool selected)
         {
             Sprite cached = selected ? _customLabelSelected : _customLabelUnselected;
-            if (IsSpriteAlive(cached)) return cached;
-            if (cached != null)
-                UnityEngine.Object.Destroy(cached);
+            if (Util.IsSpriteAlive(cached)) return cached;
+            Util.DestroySafe(cached);
 
             // 5x7 비트맵 폰트로 "CUSTOM" 텍스트 텍스처 생성 (256x64, 투명 배경)
             const int w = 256;
