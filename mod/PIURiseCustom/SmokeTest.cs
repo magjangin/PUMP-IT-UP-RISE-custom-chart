@@ -42,6 +42,8 @@ namespace PIURiseCustom
         private static float _savedVolume = -1f;
         private static string _songId, _lastError;
         private static SmokeSample _sample;
+        private static double _lastFrameAt;     // 플레이 중 직전 프레임 시각(0 = 아직 없음)
+        private static FrameHitch _longestFrame, _firstMissFrame;
         private static readonly List<string> _notes = new();
         private static readonly List<InputDevice> _lockedDevices = new();
 
@@ -74,6 +76,8 @@ namespace PIURiseCustom
         {
             if (!Enabled || _step == Step.Done)
                 return;
+            if (_step == Step.Playing)
+                TrackFrame();
             float now = Time.realtimeSinceStartup;
             if (now < _nextTick)
                 return;
@@ -218,7 +222,23 @@ namespace PIURiseCustom
             _stageStarted = _chartInjected = _bgmInjected = _resultShown = false;
             _playingSince = _probeAt = _resultReadyAt = -1f;
             _sample = null;
+            _lastFrameAt = 0;
+            _longestFrame = _firstMissFrame = default;
             Go(Step.StageStart, ScreenTimeout);
+        }
+
+        /// <summary>프레임이 길게 끊긴 때와 첫 BAD/MISS가 난 때를 적어 둔다. 둘이 겹치면 채보가 아니라 끊김 탓이다.</summary>
+        private static void TrackFrame()
+        {
+            double at = HudMotion.Now();
+            double ms = _lastFrameAt > 0 ? (at - _lastFrameAt) * 1000d : 0d;
+            _lastFrameAt = at;
+            bool firstMiss = _firstMissFrame.Ms <= 0 && Mod.JudgeCounts[3] + Mod.JudgeCounts[4] > 0;
+            if (ms <= _longestFrame.Ms && !firstMiss)
+                return;
+            var frame = new FrameHitch(ms, AudioManager.Instance?.MusicPlayer?.GetPlaybackTimeSeconds() ?? -1);
+            if (ms > _longestFrame.Ms) _longestFrame = frame;
+            if (firstMiss) _firstMissFrame = frame;
         }
 
         /// <summary>곡이 시작되고 얼마 뒤 노트·음악·영상·판정을 재고, 이상이 없으면 곡 끝으로 넘긴다.</summary>
@@ -256,6 +276,7 @@ namespace PIURiseCustom
             }
             s.Perfect = Mod.JudgeCounts[0]; s.Great = Mod.JudgeCounts[1]; s.Good = Mod.JudgeCounts[2];
             s.Bad = Mod.JudgeCounts[3]; s.Miss = Mod.JudgeCounts[4];
+            s.Longest = _longestFrame; s.FirstMiss = _firstMissFrame;
 
             var problems = SmokeVerdict.Problems(s);
             string line = SmokeVerdict.Describe(s);

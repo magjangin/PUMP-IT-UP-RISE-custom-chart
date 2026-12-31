@@ -61,6 +61,21 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void Hitches_AreDescribedButDoNotDecideTheVerdict()
+        {
+            var s = Good();
+            Assert.DoesNotContain("프레임", SmokeVerdict.Describe(s));
+            s.Longest = new FrameHitch(183.4, 1.26);
+            Assert.Empty(SmokeVerdict.Problems(s));
+            Assert.EndsWith("가장 긴 프레임 183ms(음악 1.3초)", SmokeVerdict.Describe(s));
+
+            s.Bad = 1;
+            s.FirstMiss = new FrameHitch(16.7, 4.0);
+            Assert.Equal(new[] { "자동 연주인데 BAD/MISS 1개" }, SmokeVerdict.Problems(s));
+            Assert.EndsWith("첫 BAD/MISS 때 프레임 17ms(음악 4.0초)", SmokeVerdict.Describe(s));
+        }
+
+        [Fact]
         public void NoJudgementAtAll_Fails()
         {
             var s = Good();
