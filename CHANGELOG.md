@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.10] - 2026-12-31
 
-플레이 동작과 버전(`0.8.9`)은 그대로 두고, 1~8회차 코드 감사·리팩토링·단위 테스트 확충을 반영했습니다.
+플레이 동작은 그대로 유지하며, 10회차 풀코스 감사·리팩토링·단위 테스트 확충을 반영한 버전입니다.
 
 ### 리팩토링
 - **파서·차트·설정 긴 메서드 분리:** `SaveCustomConfig.cs`(`CollectMissingTemplateLines`·`FormatMissingSettingsBlock`·`ApplyConfigMap`·`ApplyVisualSettings`·`SyncModConfig`·`TryParseNamedColor`·`TryParseHexColor`·`TryParseRgbColor`), `CustomPackManager.Metadata.cs`(`TryReadPngDimensions`·`TryReadJpegDimensions`·`ApplyInfoEntry`), `CustomChartParsers.cs`(`BuildBlock`·`BuildRow`), `ChartModel.cs`(`ApplyUcsHeader`).
