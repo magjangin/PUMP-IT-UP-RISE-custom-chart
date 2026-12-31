@@ -94,6 +94,33 @@ namespace PIURiseCustom
             return buf;
         }
 
+        /// <summary>임시 파일에 쓰고 디스크까지 반영한 뒤 덮어써, 중간 종료 시 빈/깨진 파일이 남지 않게 한다.</summary>
+        internal static void WriteAllTextAtomic(string path, string content, Encoding encoding = null)
+        {
+            if (string.IsNullOrEmpty(path))
+                throw new ArgumentException("파일 경로가 비어 있습니다.", nameof(path));
+            string dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            string tmp = $"{path}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var sw = new StreamWriter(fs, encoding ?? Utf8NoBom))
+                {
+                    sw.Write(content ?? string.Empty);
+                    sw.Flush();
+                    fs.Flush(flushToDisk: true);
+                }
+                File.Move(tmp, path, overwrite: true);
+            }
+            catch
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                throw;
+            }
+        }
+
         public static string[] ReadAllLinesSmart(string path)
         {
             return SplitLines(DecodeSmart(ReadAllBytesShared(path)));

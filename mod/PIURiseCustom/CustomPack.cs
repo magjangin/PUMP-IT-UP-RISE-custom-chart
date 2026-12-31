@@ -127,18 +127,8 @@ namespace PIURiseCustom
                 sortedEntries.Sort((a, b) => a.Value.CompareTo(b.Value));
                 for (int i = 0; i < sortedEntries.Count; i++)
                     sb.Append(sortedEntries[i].Value).Append('=').AppendLine(sortedEntries[i].Key);
-                string tmp = path + ".tmp";
-                try
-                {
-                    File.WriteAllText(tmp, sb.ToString(), Util.Utf8NoBom);
-                    File.Move(tmp, path, overwrite: true);
-                    _changed = false;
-                }
-                catch
-                {
-                    try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
-                    throw;
-                }
+                Util.WriteAllTextAtomic(path, sb.ToString(), Util.Utf8NoBom);
+                _changed = false;
             }
             catch (Exception ex)
             {
