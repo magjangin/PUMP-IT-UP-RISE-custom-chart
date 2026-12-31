@@ -68,28 +68,8 @@ namespace PIURiseCustom
 
             const int laneCount = 5;
 
-            // 마디별 누적 박(beat, 1마디 = 4.0 * ratio 박) 계산
-            double[] measureStartBeat = new double[maxMeasure + 2];
-            for (int m = 0; m <= maxMeasure; m++)
-            {
-                double len = measureLen.TryGetValue(m, out double r) ? r : 1.0;
-                measureStartBeat[m + 1] = measureStartBeat[m] + 4.0 * len;
-            }
-
-            // 노트마다 박 위치를 한 번만 계산해 둔다(예전엔 정렬 비교·분할 선택·행 배치에서 매번 다시 계산했다)
-            for (int i = 0; i < rawNotes.Count; i++)
-            {
-                var n = rawNotes[i];
-                n.Beat = measureStartBeat[n.Measure] + n.Frac * (measureStartBeat[n.Measure + 1] - measureStartBeat[n.Measure]);
-                rawNotes[i] = n;
-            }
-
-            // 박 순서로 처리 (같은 박의 노트 순서는 파일 출현 순서 Order를 보존해 안정 정렬 보장, v0.3.16)
-            rawNotes.Sort((a, b) =>
-            {
-                int cmp = a.Beat.CompareTo(b.Beat);
-                return cmp != 0 ? cmp : a.Order.CompareTo(b.Order);
-            });
+            double[] measureStartBeat = BuildMeasureStartBeats(measureLen, maxMeasure);
+            ResolveBeatsAndSort(rawNotes, measureStartBeat);
 
             // 실제 BPM 변화 여부 판별: 기본 BPM과 동일한 값만 반복되면 비변속 곡으로 취급해 단일 블록(기존 공식) 유지
             var effectiveBpmChanges = FilterEffectiveBpmChanges(baseBpm, bpmChanges);
@@ -118,10 +98,8 @@ namespace PIURiseCustom
                 foreach (var seg in segments) totalRowsD += seg.RowCount;
                 chart.Msg($"[BMS Parser] '{fileName}' 한 분할로 표현할 수 없어 구간마다 분할을 따로 고름 (변박·5·7연음·BPM 999 초과 등, 구간 {segments.Count}개)");
             }
-            int totalRows = (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
-                ? MaxChartRows
-                : Math.Max(1, (int)totalRowsD);
-            if (!double.IsFinite(totalRowsD) || totalRowsD > MaxChartRows)
+            int totalRows = ClampRowCount(totalRowsD, out bool rowsClamped);
+            if (rowsClamped)
                 chart.Warn($"[BMS Parser] '{fileName}' 행 수({totalRowsD:0})가 비정상적으로 커 상한 {MaxChartRows}행으로 제한");
 
             using var grid = new BmsGrid(totalRows, laneCount);
@@ -151,6 +129,44 @@ namespace PIURiseCustom
             chart.Blocks = blocks;
             chart.Msg($"[BMS Parser] '{fileName}' -> {laneCount}키, BPM={baseBpm}, Split={(split > 0 ? split.ToString(CultureInfo.InvariantCulture) : "구간별")}, 블록 {blocks.Count}개, 총 {totalRows}행 변환 완료");
             return chart;
+        }
+
+        /// <summary>마디마다 시작 박을 누적한다(1마디 = 4박 × 마디 길이 배율). 마지막 칸은 곡 전체 박 수다.</summary>
+        private static double[] BuildMeasureStartBeats(Dictionary<int, double> measureLen, int maxMeasure)
+        {
+            var starts = new double[maxMeasure + 2];
+            for (int m = 0; m <= maxMeasure; m++)
+            {
+                double len = measureLen.TryGetValue(m, out double ratio) ? ratio : 1.0;
+                starts[m + 1] = starts[m] + 4.0 * len;
+            }
+            return starts;
+        }
+
+        /// <summary>
+        /// 노트마다 박 위치를 한 번만 계산해 두고(예전엔 정렬 비교·분할 선택·행 배치에서 매번 다시 계산했다) 박 순서로 정렬한다.
+        /// 같은 박의 노트는 파일에 나온 순서(Order)를 지킨다(v0.3.16).
+        /// </summary>
+        private static void ResolveBeatsAndSort(List<BmsNote> notes, double[] measureStartBeat)
+        {
+            for (int i = 0; i < notes.Count; i++)
+            {
+                var n = notes[i];
+                n.Beat = measureStartBeat[n.Measure] + n.Frac * (measureStartBeat[n.Measure + 1] - measureStartBeat[n.Measure]);
+                notes[i] = n;
+            }
+            notes.Sort(static (a, b) =>
+            {
+                int cmp = a.Beat.CompareTo(b.Beat);
+                return cmp != 0 ? cmp : a.Order.CompareTo(b.Order);
+            });
+        }
+
+        /// <summary>행 수를 1 ~ <see cref="MaxChartRows"/> 안의 정수로 맞춘다. 무한대·NaN이거나 상한을 넘으면 clamped가 true다.</summary>
+        private static int ClampRowCount(double rows, out bool clamped)
+        {
+            clamped = !double.IsFinite(rows) || rows > MaxChartRows;
+            return clamped ? MaxChartRows : Math.Max(1, (int)rows);
         }
     }
 }
