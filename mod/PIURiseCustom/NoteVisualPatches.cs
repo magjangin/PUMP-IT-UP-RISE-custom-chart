@@ -149,6 +149,16 @@ namespace PIURiseCustom
                     return;
             }
 
+            DestroyCustomLaneSprites();
+            _customSpritesLoaded = false;
+            _hasAnyCustomNoteSprite = false;
+            Mod.Log?.Msg(anyDead
+                ? "[CustomNotes] 캐시된 노트 스킨 텍스처가 회수되어 다시 읽습니다"
+                : "[CustomNotes] CustomNotes 폴더가 바뀌어 노트 스킨을 다시 읽습니다");
+        }
+
+        private static void DestroyCustomLaneSprites()
+        {
             for (int i = 0; i < _customLaneSprites.Length; i++)
             {
                 var old = _customLaneSprites[i];
@@ -162,11 +172,6 @@ namespace PIURiseCustom
                 }
                 catch { }
             }
-            _customSpritesLoaded = false;
-            _hasAnyCustomNoteSprite = false;
-            Mod.Log?.Msg(anyDead
-                ? "[CustomNotes] 캐시된 노트 스킨 텍스처가 회수되어 다시 읽습니다"
-                : "[CustomNotes] CustomNotes 폴더가 바뀌어 노트 스킨을 다시 읽습니다");
         }
 
         // 5키 레인별 파일명 후보 (PIU 명칭 + Sixtar Gate Blue/Red/Yellow 호환)
@@ -197,7 +202,7 @@ namespace PIURiseCustom
             try { _customNotesDirStamp = Directory.GetLastWriteTimeUtc(dir); } catch { }
 
             int loaded = 0;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < _customLaneSprites.Length; i++)
             {
                 foreach (string name in CustomLaneFileCandidates[i])
                 {
@@ -230,7 +235,7 @@ namespace PIURiseCustom
                 tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!ImageConversion.LoadImage(tex, bytes, false) || tex.width <= 0 || tex.height <= 0)
                 {
-                    UnityEngine.Object.Destroy(tex);
+                    Util.DestroySafe(tex);
                     return null;
                 }
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;

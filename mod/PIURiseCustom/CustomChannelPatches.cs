@@ -59,18 +59,41 @@ namespace PIURiseCustom
             const int w = 256;
             const int h = 64;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            var pixels = new Color32[w * h];
+            var pixels = RenderCustomWordPixels(selected, w, h);
 
+            Sprite spr = null;
+            try
+            {
+                tex.SetPixels32(pixels);
+                tex.Apply(false, false);
+                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                spr.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            }
+            catch
+            {
+                Util.DestroySafe(spr);
+                Util.DestroySafe(tex);
+                throw;
+            }
+
+            if (selected) _customLabelSelected = spr;
+            else _customLabelUnselected = spr;
+            return spr;
+        }
+
+        private static Color32[] RenderCustomWordPixels(bool selected, int w, int h)
+        {
+            var pixels = new Color32[w * h];
             Color32 fg = selected
                 ? new Color32(255, 255, 255, 255)
                 : new Color32(210, 225, 245, 235);
             Color32 shadow = new Color32(0, 0, 0, 160);
 
             string[][] word = CustomWordGlyphs;
-
-            int scale = 5;
-            int charW = 5 * scale;
-            int gap = 8;
+            const int scale = 5;
+            const int charW = 5 * scale;
+            const int gap = 8;
             int totalW = word.Length * charW + (word.Length - 1) * gap;
             int startX = (w - totalW) / 2;
             int startY = (h - 7 * scale) / 2;
@@ -107,26 +130,15 @@ namespace PIURiseCustom
                     }
                 }
             }
+            return pixels;
+        }
 
-            Sprite spr = null;
-            try
-            {
-                tex.SetPixels32(pixels);
-                tex.Apply(false, false);
-                tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-                spr.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            }
-            catch
-            {
-                if (spr != null) { try { UnityEngine.Object.Destroy(spr); } catch { } }
-                UnityEngine.Object.Destroy(tex);
-                throw;
-            }
-
-            if (selected) _customLabelSelected = spr;
-            else _customLabelUnselected = spr;
-            return spr;
+        private static void ApplyChannelLabelSprite(UnityEngine.UI.Image img, Sprite spr)
+        {
+            if (img == null)
+                return;
+            SongTableInjectorPatches.SetSpriteIfChanged(img, spr, resetColor: false);
+            img.preserveAspect = true;
         }
 
         private static Il2CppSystem.Collections.Generic.List<SongListContent> BuildCustomContentList(Mk2SongLoader loader)
@@ -270,20 +282,10 @@ namespace PIURiseCustom
 
                 try
                 {
-                    if (__instance.textImage != null)
-                    {
-                        SongTableInjectorPatches.SetSpriteIfChanged(__instance.textImage, GetCustomChannelSprite(true), resetColor: false);
-                        __instance.textImage.preserveAspect = true;
-                    }
-                    if (__instance.unTextImage != null)
-                    {
-                        SongTableInjectorPatches.SetSpriteIfChanged(__instance.unTextImage, GetCustomChannelSprite(false), resetColor: false);
-                        __instance.unTextImage.preserveAspect = true;
-                    }
+                    ApplyChannelLabelSprite(__instance.textImage, GetCustomChannelSprite(true));
+                    ApplyChannelLabelSprite(__instance.unTextImage, GetCustomChannelSprite(false));
                     if (__instance.bgImage != null && __instance._normalSpr != null)
-                    {
                         SongTableInjectorPatches.SetSpriteIfChanged(__instance.bgImage, __instance._normalSpr, resetColor: false);
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -306,18 +308,8 @@ namespace PIURiseCustom
                 try
                 {
                     var spr = GetCustomChannelSprite(true);
-                    var imgB = __instance._channelTextImageB;
-                    if (imgB != null)
-                    {
-                        SongTableInjectorPatches.SetSpriteIfChanged(imgB, spr, resetColor: false);
-                        imgB.preserveAspect = true;
-                    }
-                    var imgC = __instance._channelTextImageC;
-                    if (imgC != null)
-                    {
-                        SongTableInjectorPatches.SetSpriteIfChanged(imgC, spr, resetColor: false);
-                        imgC.preserveAspect = true;
-                    }
+                    ApplyChannelLabelSprite(__instance._channelTextImageB, spr);
+                    ApplyChannelLabelSprite(__instance._channelTextImageC, spr);
                 }
                 catch (Exception ex)
                 {
