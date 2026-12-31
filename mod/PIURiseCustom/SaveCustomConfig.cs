@@ -236,9 +236,7 @@ SmokeTest=0
                 if (Util.IsMultiByteBom(bytes))
                     return;
 
-                bool utf8 = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-                if (!utf8)
-                    utf8 = Util.TryDecodeUtf8Strict(bytes, out _);
+                bool utf8 = Util.IsUtf8Bom(bytes) || Util.TryDecodeUtf8Strict(bytes, out _);
 
                 string text = Util.DecodeSmart(bytes);
                 var fileMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -587,6 +585,9 @@ SmokeTest=0
             }
         }
 
+        private static bool TryParseHexByte(ReadOnlySpan<char> hex, int start, out byte value) =>
+            byte.TryParse(hex.Slice(start, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value);
+
         private static bool TryParseHexColor(string s, out Color color)
         {
             color = default;
@@ -594,26 +595,17 @@ SmokeTest=0
             if (s[0] != '#')
                 return false;
             ReadOnlySpan<char> hex = s.AsSpan(1);
-            if (!IsAllHex(hex))
+            if (!IsAllHex(hex) || (hex.Length != 6 && hex.Length != 8))
                 return false;
-            if (hex.Length == 6 &&
-                byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r6) &&
-                byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g6) &&
-                byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b6))
-            {
-                color = new Color(r6 / 255f, g6 / 255f, b6 / 255f, 1f);
-                return true;
-            }
-            if (hex.Length == 8 &&
-                byte.TryParse(hex.Slice(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r8) &&
-                byte.TryParse(hex.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g8) &&
-                byte.TryParse(hex.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b8) &&
-                byte.TryParse(hex.Slice(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte a8))
-            {
-                color = new Color(r8 / 255f, g8 / 255f, b8 / 255f, a8 / 255f);
-                return true;
-            }
-            return false;
+            if (!TryParseHexByte(hex, 0, out byte r) ||
+                !TryParseHexByte(hex, 2, out byte g) ||
+                !TryParseHexByte(hex, 4, out byte b))
+                return false;
+            byte a = 255;
+            if (hex.Length == 8 && !TryParseHexByte(hex, 6, out a))
+                return false;
+            color = new Color(r / 255f, g / 255f, b / 255f, a / 255f);
+            return true;
         }
 
         private static bool TryParseRgbColor(string s, out Color color)
