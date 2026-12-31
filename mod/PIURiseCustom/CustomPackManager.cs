@@ -69,63 +69,14 @@ namespace PIURiseCustom
             int failed = 0;
             var ids = SongIdRegistry.Load();
 
-            // 폴더 하나가 깨져 있어도(권한·잠금·이상한 파일) 나머지 곡은 계속 등록한다.
-            // 여기서 예외가 새면 OnInitializeMelon이 실패해 모드 전체가 꺼진다.
-            void TryAdd(string dir, string folderName, string albumName, string[] files, bool catalogUnlessOverride)
-            {
-                try
-                {
-                    var pack = BuildPack(dir, folderName, albumName, files);
-                    // 차트·음원·영상·자켓이 하나도 없는 폴더(예: info.txt만 있음)는 등록하지 않으므로 곡 ID도 주지 않는다(v0.3.11).
-                    // 예전엔 ID를 먼저 받아 song_ids.txt에 쓰지 않는 번호가 쌓였다.
-                    if (!pack.HasPlayableMedia)
-                        return;
-                    pack.SongId = ids.GetOrAssign(SongIdRegistry.RelativeKey(root, dir));
-                    RegisterPack(pack, isCatalogSong: !catalogUnlessOverride || !pack.IsOverrideSlot);
-                }
-                catch (Exception ex)
-                {
-                    failed++;
-                    Mod.Log?.Warning($"[hwa] 곡 폴더 건너뜀 ({dir}): {ex.Message}");
-                }
-            }
-
             // 1) hwa/ 루트에 직접 곡 파일이 배치된 경우 (구방식)
             var rootFiles = GetFilesSorted(root);
             if (IsSongFolder(rootFiles))
-                TryAdd(root, "hwa", null, rootFiles, catalogUnlessOverride: false);
+                TryAddPack(root, ids, root, "hwa", null, rootFiles, catalogUnlessOverride: false, ref failed);
 
             // 2) 1단계 하위 폴더 스캔 (곡 폴더 또는 앨범 폴더 자동 판별)
             foreach (string dir in GetDirectoriesSorted(root))
-            {
-                string dirName = Path.GetFileName(dir);
-                var files = GetFilesSorted(dir);
-
-                // 차트·음원·영상이 있으면 곡 폴더. 이미지·txt만 있으면 앨범 표지·설명일 수 있으므로 하위 곡 폴더가 있는지 먼저 본다(v0.3.14).
-                // 예전엔 앨범 폴더에 cover.png 하나만 있어도 곡 폴더로 보고 continue해, 그 앨범의 곡이 전부 빠지고
-                // 표지만 있는 가짜 곡이 목록에 올라갔다.
-                if (HasStrongSongFile(files))
-                {
-                    TryAdd(dir, dirName, null, files, catalogUnlessOverride: true);
-                    continue;
-                }
-
-                // 하위 폴더에 곡이 있으면 앨범 폴더로 간주
-                bool albumHasSongs = false;
-                foreach (string subDir in GetDirectoriesSorted(dir))
-                {
-                    var subFiles = GetFilesSorted(subDir);
-                    if (IsSongFolder(subFiles))
-                    {
-                        albumHasSongs = true;
-                        TryAdd(subDir, Path.GetFileName(subDir), dirName, subFiles, catalogUnlessOverride: false);
-                    }
-                }
-
-                // 하위 곡이 없고 이미지·txt만 있는 폴더는 예전처럼 곡 폴더(자켓만 있는 뼈대 테스트 폴더 등)
-                if (!albumHasSongs && IsSongFolder(files))
-                    TryAdd(dir, dirName, null, files, catalogUnlessOverride: true);
-            }
+                ScanTopLevelFolder(root, ids, dir, ref failed);
 
             if (failed > 0)
                 Mod.Log?.Warning($"[hwa] 읽기 실패로 건너뛴 곡 폴더 {failed}개");
@@ -134,6 +85,58 @@ namespace PIURiseCustom
 
             Mod.Log?.Msg($"[hwa] 스캔 완료: {root} — 목록 주입 곡 {_catalogSongs.Count}개, 전체 등록 팩 {_bySongId.Count}개");
             WarmFileCacheInBackground();
+        }
+
+        // 폴더 하나가 깨져 있어도(권한·잠금·이상한 파일) 나머지 곡은 계속 등록한다.
+        // 여기서 예외가 새면 OnInitializeMelon이 실패해 모드 전체가 꺼진다.
+        private static void TryAddPack(string root, SongIdRegistry ids, string dir, string folderName, string albumName, string[] files, bool catalogUnlessOverride, ref int failed)
+        {
+            try
+            {
+                var pack = BuildPack(dir, folderName, albumName, files);
+                // 차트·음원·영상·자켓이 하나도 없는 폴더(예: info.txt만 있음)는 등록하지 않으므로 곡 ID도 주지 않는다(v0.3.11).
+                // 예전엔 ID를 먼저 받아 song_ids.txt에 쓰지 않는 번호가 쌓였다.
+                if (!pack.HasPlayableMedia)
+                    return;
+                pack.SongId = ids.GetOrAssign(SongIdRegistry.RelativeKey(root, dir));
+                RegisterPack(pack, isCatalogSong: !catalogUnlessOverride || !pack.IsOverrideSlot);
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                Mod.Log?.Warning($"[hwa] 곡 폴더 건너뜀 ({dir}): {ex.Message}");
+            }
+        }
+
+        private static void ScanTopLevelFolder(string root, SongIdRegistry ids, string dir, ref int failed)
+        {
+            string dirName = Path.GetFileName(dir);
+            var files = GetFilesSorted(dir);
+
+            // 차트·음원·영상이 있으면 곡 폴더. 이미지·txt만 있으면 앨범 표지·설명일 수 있으므로 하위 곡 폴더가 있는지 먼저 본다(v0.3.14).
+            // 예전엔 앨범 폴더에 cover.png 하나만 있어도 곡 폴더로 보고 continue해, 그 앨범의 곡이 전부 빠지고
+            // 표지만 있는 가짜 곡이 목록에 올라갔다.
+            if (HasStrongSongFile(files))
+            {
+                TryAddPack(root, ids, dir, dirName, null, files, catalogUnlessOverride: true, ref failed);
+                return;
+            }
+
+            // 하위 폴더에 곡이 있으면 앨범 폴더로 간주
+            bool albumHasSongs = false;
+            foreach (string subDir in GetDirectoriesSorted(dir))
+            {
+                var subFiles = GetFilesSorted(subDir);
+                if (IsSongFolder(subFiles))
+                {
+                    albumHasSongs = true;
+                    TryAddPack(root, ids, subDir, Path.GetFileName(subDir), dirName, subFiles, catalogUnlessOverride: false, ref failed);
+                }
+            }
+
+            // 하위 곡이 없고 이미지·txt만 있는 폴더는 예전처럼 곡 폴더(자켓만 있는 뼈대 테스트 폴더 등)
+            if (!albumHasSongs && IsSongFolder(files))
+                TryAddPack(root, ids, dir, dirName, null, files, catalogUnlessOverride: true, ref failed);
         }
 
         // ===== 부팅 직후 파일 캐시 예열 (v0.3.11) =====

@@ -226,10 +226,16 @@ namespace PIURiseCustom
                 if (pack == null)
                     return;
 
+                ApplyLoadingCurtain(__instance, pack);
+                ConfigureTitleText(__instance);
+            }
+
+            private static void ApplyLoadingCurtain(IngameSongInfoUI instance, CustomPack pack)
+            {
                 try
                 {
                     string loadingImg = pack.LoadingThumbnailPath ?? pack.JacketPath;
-                    if (!string.IsNullOrEmpty(loadingImg) && __instance._bgImage != null)
+                    if (!string.IsNullOrEmpty(loadingImg) && instance._bgImage != null)
                     {
                         var pd = PlayerData.Instance;
                         if (pd != null)
@@ -237,7 +243,7 @@ namespace PIURiseCustom
                             var sprite = LoadOrGetJacket(loadingImg);
                             if (sprite != null)
                             {
-                                SetSpriteIfChanged(__instance._bgImage, sprite);
+                                SetSpriteIfChanged(instance._bgImage, sprite);
                                 pd.Curtain = sprite;
                             }
                         }
@@ -247,54 +253,59 @@ namespace PIURiseCustom
                 {
                     Mod.Log?.Warning($"[IngameSongInfoUI] 로딩 커튼 이미지 교체 실패(원본 이미지 유지): {ex.Message}");
                 }
+            }
 
-                // 긴 커스텀 곡 제목이 로딩 커튼에서 배지 위로 삐져나오며 스크롤되지 않도록 고정 + 자동 축소
+            // 긴 커스텀 곡 제목이 로딩 커튼에서 배지 위로 삐져나오며 스크롤되지 않도록 고정 + 자동 축소
+            private static void ConfigureTitleText(IngameSongInfoUI instance)
+            {
                 try
                 {
-                    var titleTmp = __instance._titleText;
-                    if (titleTmp != null)
+                    var titleTmp = instance._titleText;
+                    if (titleTmp == null)
+                        return;
+
+                    int tmpId = titleTmp.GetInstanceID();
+                    if (_origTitleFontSize.Count >= MaxTrackedTitles && !_origTitleFontSize.ContainsKey(tmpId))
                     {
-                        int tmpId = titleTmp.GetInstanceID();
-                        if (_origTitleFontSize.Count >= MaxTrackedTitles && !_origTitleFontSize.ContainsKey(tmpId))
-                        {
-                            _origTitleFontSize.Clear();
-                            _marqueeDisabledTmps.Clear();
-                        }
-                        if (!_origTitleFontSize.TryGetValue(tmpId, out float origSize))
-                        {
-                            origSize = titleTmp.fontSize > 24f ? titleTmp.fontSize : 60f;
-                            _origTitleFontSize[tmpId] = origSize;
-                        }
-
-                        if (_marqueeDisabledTmps.Add(tmpId) && titleTmp.gameObject != null)
-                        {
-                            var behaviours = titleTmp.gameObject.GetComponents<MonoBehaviour>();
-                            if (behaviours != null)
-                            {
-                                for (int i = 0; i < behaviours.Length; i++)
-                                {
-                                    var b = behaviours[i];
-                                    if (b == null) continue;
-                                    string tn = b.GetIl2CppType()?.Name ?? "";
-                                    if (tn.IndexOf("Scroll", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        tn.IndexOf("Marquee", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        tn.IndexOf("Flow", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        tn.IndexOf("Slide", StringComparison.OrdinalIgnoreCase) >= 0)
-                                    {
-                                        b.enabled = false;
-                                    }
-                                }
-                            }
-                        }
-
-                        titleTmp.enableWordWrapping = false;
-                        titleTmp.enableAutoSizing = true;
-                        titleTmp.fontSizeMin = 24f;
-                        titleTmp.fontSizeMax = origSize;
-                        titleTmp.overflowMode = Il2CppTMPro.TextOverflowModes.Ellipsis;
+                        _origTitleFontSize.Clear();
+                        _marqueeDisabledTmps.Clear();
                     }
+                    if (!_origTitleFontSize.TryGetValue(tmpId, out float origSize))
+                    {
+                        origSize = titleTmp.fontSize > 24f ? titleTmp.fontSize : 60f;
+                        _origTitleFontSize[tmpId] = origSize;
+                    }
+
+                    if (_marqueeDisabledTmps.Add(tmpId) && titleTmp.gameObject != null)
+                        DisableTitleMarqueeBehaviours(titleTmp.gameObject);
+
+                    titleTmp.enableWordWrapping = false;
+                    titleTmp.enableAutoSizing = true;
+                    titleTmp.fontSizeMin = 24f;
+                    titleTmp.fontSizeMax = origSize;
+                    titleTmp.overflowMode = Il2CppTMPro.TextOverflowModes.Ellipsis;
                 }
                 catch { }
+            }
+
+            private static void DisableTitleMarqueeBehaviours(GameObject titleObj)
+            {
+                var behaviours = titleObj.GetComponents<MonoBehaviour>();
+                if (behaviours == null)
+                    return;
+                for (int i = 0; i < behaviours.Length; i++)
+                {
+                    var b = behaviours[i];
+                    if (b == null) continue;
+                    string tn = b.GetIl2CppType()?.Name ?? "";
+                    if (tn.IndexOf("Scroll", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        tn.IndexOf("Marquee", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        tn.IndexOf("Flow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        tn.IndexOf("Slide", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        b.enabled = false;
+                    }
+                }
             }
         }
 

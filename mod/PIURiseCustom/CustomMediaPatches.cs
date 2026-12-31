@@ -324,23 +324,8 @@ namespace PIURiseCustom
                         return true;
 
                     var ilBytes = GetAudioIl2Cpp(audioPath, out string source);
-
-                    // AudioManager.LoadMusic(p)는 MusicPlayer.Load(p, CREATESAMPLE|OPENMEMORY)와 같다(ISIL 확인).
-                    // CREATESAMPLE은 곡 전체를 PCM으로 미리 풀어 수백 ms가 걸린다. 본게임은 로딩 화면 뒤라 괜찮고 판정 싱크도 공식 곡과
-                    // 같아야 하므로 그대로 두고, 미리듣기만 스트림으로 연다(곡에 커서를 올릴 때마다 전체 디코딩하던 끊김 제거).
                     var sw = System.Diagnostics.Stopwatch.StartNew();
-                    string mode;
-                    var mp = isPreview && ModConfig.PreviewAudioStream?.Value == true ? __instance.MusicPlayer : null;
-                    if (mp != null)
-                    {
-                        mp.Load(ilBytes, Il2CppFMOD.MODE.CREATESTREAM | Il2CppFMOD.MODE.OPENMEMORY);
-                        mode = "스트림";
-                    }
-                    else
-                    {
-                        __instance.LoadMusic(ilBytes);
-                        mode = "전체 디코딩";
-                    }
+                    string mode = LoadAudioIntoPlayer(__instance, ilBytes, isPreview);
                     double fmodMs = sw.Elapsed.TotalMilliseconds;
 
                     Mod.Log?.Msg($"[CustomBGM] '{pack.Title}' 오디오 주입: {Path.GetFileName(audioPath)} (prefix={prefix}, song={name}) — {source}, FMOD 열기({mode}) {fmodMs:0.0}ms");
@@ -356,6 +341,21 @@ namespace PIURiseCustom
                     Mod.Log?.Error($"[CustomBGM] 로드 실패 → 원본 오디오로 폴백: {ex}");
                     return true;
                 }
+            }
+
+            // AudioManager.LoadMusic(p)는 MusicPlayer.Load(p, CREATESAMPLE|OPENMEMORY)와 같다(ISIL 확인).
+            // CREATESAMPLE은 곡 전체를 PCM으로 미리 풀어 수백 ms가 걸린다. 본게임은 로딩 화면 뒤라 괜찮고 판정 싱크도 공식 곡과
+            // 같아야 하므로 그대로 두고, 미리듣기만 스트림으로 연다(곡에 커서를 올릴 때마다 전체 디코딩하던 끊김 제거).
+            private static string LoadAudioIntoPlayer(AudioManager audioManager, Il2CppStructArray<byte> ilBytes, bool isPreview)
+            {
+                var mp = isPreview && ModConfig.PreviewAudioStream?.Value == true ? audioManager.MusicPlayer : null;
+                if (mp != null)
+                {
+                    mp.Load(ilBytes, Il2CppFMOD.MODE.CREATESTREAM | Il2CppFMOD.MODE.OPENMEMORY);
+                    return "스트림";
+                }
+                audioManager.LoadMusic(ilBytes);
+                return "전체 디코딩";
             }
         }
     }
