@@ -166,12 +166,12 @@ namespace PIURiseCustom
                 if ((uint)__1 > 3u || __3)
                     return;
 
-                float now = Time.unscaledTime;
-                if (now - _lastNoteSfxTime < 0.015f)
-                    return;
-
                 try
                 {
+                    float now = Time.unscaledTime;
+                    if (now - _lastNoteSfxTime < 0.015f)
+                        return;
+
                     var am = AudioManager.Instance;
                     // 키음 이름은 곡마다 한 번만 찾는다(v0.3.6). 예전엔 판정마다 장착 스킨 조회 + IL2CPP 사전 ContainsKey 2~3회를 반복했다.
                     // 못 찾았으면(버퍼가 아직 안 올라옴) 다음 판정에서 다시 찾는다.

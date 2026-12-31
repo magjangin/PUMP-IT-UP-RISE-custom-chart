@@ -238,16 +238,11 @@ namespace PIURiseCustom
                 sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 return sp;
             }
-            catch
+            catch (Exception ex)
             {
-                if (sp != null)
-                {
-                    try { UnityEngine.Object.Destroy(sp); } catch { }
-                }
-                if (tex != null)
-                {
-                    try { UnityEngine.Object.Destroy(tex); } catch { }
-                }
+                Util.DestroySafe(sp);
+                Util.DestroySafe(tex);
+                Mod.Log?.Warning($"[CustomNotes] 스킨 이미지 로드 실패 ({Path.GetFileName(path)}): {ex.Message}");
                 return null;
             }
         }

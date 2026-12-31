@@ -313,7 +313,10 @@ namespace PIURiseCustom
                         ScanHeaderLines(Util.ReadAllLinesSmart(chartPath), ext, pack);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Mod.Log?.Warning($"[hwa] 차트 헤더 읽기 실패 ({Path.GetFileName(chartPath)}): {ex.Message}");
+            }
         }
 
         private static readonly char[] InfoSeparators = { ':', '=', '：', '＝' }; // 중국어·일본어 입력기의 전각 기호 포함
