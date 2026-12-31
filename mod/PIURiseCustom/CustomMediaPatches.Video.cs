@@ -37,11 +37,13 @@ namespace PIURiseCustom
             target.Prepared = onPrepared;
         }
 
-        private static void ConfigureVideoUrl(VideoPlayer vp, string fileUrl, bool looping)
+        // 플레이 중 BGA의 반복 여부는 게임 프리팹 값을 그대로 둔다. 미리보기만 반복을 켠다.
+        private static void ConfigureVideoUrl(VideoPlayer vp, string fileUrl, bool forceLoop)
         {
             vp.source = VideoSource.Url;
             vp.url = fileUrl;
-            vp.isLooping = looping;
+            if (forceLoop)
+                vp.isLooping = true;
             // MP4 자체 오디오 트랙을 꺼서 FMOD BGM(music.ogg)과 소리가 겹치지 않도록 차단
             vp.audioOutputMode = VideoAudioOutputMode.None;
         }
@@ -99,7 +101,7 @@ namespace PIURiseCustom
                         return true;
                     __instance.NeedCommonBGA = false;
                     var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
-                    ConfigureVideoUrl(vp, fileUrl, looping: false);
+                    ConfigureVideoUrl(vp, fileUrl, forceLoop: false);
                     Mod.Log?.Msg($"[CustomBGA] '{pack.Title}' 직접 스트리밍 주입 (영상 음소거): {fileUrl}");
 
                     AttachVideoHandlers(
@@ -246,7 +248,7 @@ namespace PIURiseCustom
             {
                 var prepareWatch = System.Diagnostics.Stopwatch.StartNew();
                 vp.Stop();
-                ConfigureVideoUrl(vp, fileUrl, looping: true);
+                ConfigureVideoUrl(vp, fileUrl, forceLoop: true);
                 instance._isVideoLoaded = false;
 
                 AttachVideoHandlers(

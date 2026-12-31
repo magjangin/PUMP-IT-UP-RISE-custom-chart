@@ -130,14 +130,7 @@ namespace PIURiseCustom
                         }
                         catch
                         {
-                            lock (_cacheLock)
-                            {
-                                if (_cache.TryGetValue(key, out var cur) && ReferenceEquals(cur, bgTask))
-                                {
-                                    _cache.Remove(key);
-                                    _cacheOrder.Remove(key);
-                                }
-                            }
+                            ForgetIfCurrent(key, bgTask);
                             throw;
                         }
                     });
@@ -164,18 +157,23 @@ namespace PIURiseCustom
                 }
                 catch (Exception ex)
                 {
-                    lock (_cacheLock)
-                    {
-                        if (_cache.TryGetValue(key, out var cur) && ReferenceEquals(cur, task))
-                        {
-                            _cache.Remove(key);
-                            _cacheOrder.Remove(key);
-                        }
-                    }
+                    ForgetIfCurrent(key, task);
                     syncTcs.SetException(ex);
                 }
             }
             return task;
+        }
+
+        /// <summary>실패한 작업을 캐시에서 지운다. 그 사이 같은 키에 새 작업이 들어왔으면 건드리지 않는다.</summary>
+        private static void ForgetIfCurrent(string key, Task<ParsedChart> task)
+        {
+            lock (_cacheLock)
+            {
+                if (!_cache.TryGetValue(key, out var current) || !ReferenceEquals(current, task))
+                    return;
+                _cache.Remove(key);
+                _cacheOrder.Remove(key);
+            }
         }
 
         /// <summary>
