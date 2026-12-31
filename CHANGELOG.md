@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased]
+
+플레이 동작과 버전(`0.8.9`)은 그대로 두고, 1~8회차 코드 감사·리팩토링·단위 테스트 확충을 반영했습니다.
+
+### 리팩토링
+- **파서·차트·설정 긴 메서드 분리:** `SaveCustomConfig.cs`(`CollectMissingTemplateLines`·`FormatMissingSettingsBlock`·`ApplyConfigMap`·`ApplyVisualSettings`·`SyncModConfig`·`TryParseNamedColor`·`TryParseHexColor`·`TryParseRgbColor`), `CustomPackManager.Metadata.cs`(`TryReadPngDimensions`·`TryReadJpegDimensions`·`ApplyInfoEntry`), `CustomChartParsers.cs`(`BuildBlock`·`BuildRow`), `ChartModel.cs`(`ApplyUcsHeader`).
+- **에셋·미디어·오버레이·패치 긴 메서드 분리:** `InGameOverlayUI.cs`(`BuildJudgmentBar`·`BuildKeyViewer`·`BuildLaneCoverDebug`), `InGameOverlayUI.Update.cs`(`UpdateJudgeTicks`·`UpdateKeyViewer`·`UpdateLaneCoverDebug`·`UpdateDebugLine`), `NoteVisualPatches.Visuals.cs`(`ResolveJudgeWorldY`·`ApplyNoteSway`·`ApplyNoteSpeedChaos`·`ApplyNoteCoverAndFade`), `SongTableInjectorPatches.cs`(`PickTemplateSong`·`BuildCustomSong`·`BuildLevelList`), `CustomMarathonPatches.cs`(`EnsureBannerCanvas`·`RefreshBannerText`), `CustomMediaPatches.Video.cs`(`ReusePreparedPreview`·`StartPreviewPrepare`).
+- **중복 코드 제거:** `Util.cs`에 `IsSpriteAlive`·`DestroySafe`를 공용화하고 `InGameOverlayUI.cs`·`CustomChannelPatches.cs`·`NoteVisualPatches.cs`·`CustomMarathonPatches.cs`에서 재사용했습니다. `CustomPackManager.Metadata.cs`는 `PngDecoder.IsPng`를, `SongTableInjectorPatches.UIPatches.cs`는 `ApplyJacketForSong`을, `CustomMarathonPatches.cs`는 `ClearMarathonSession`을 공용화했습니다.
+
+### 감사·안정성
+- **예외 격리 및 로그 전달:** `GameplayOptionPatches.cs` AutoPlay 효과음의 `Time.unscaledTime` 조회를 `try` 안으로 이동하고, `NoteVisualPatches.cs` 커스텀 노트 스킨 로드 실패와 `CustomPackManager.Metadata.cs` 차트 헤더 읽기 실패에 경고 로그를 추가했으며, `Mod.cs`의 예열 로그 소비를 격리했습니다.
+- **업데이트 내성·생존 가드:** `Mod.OnSceneWasLoaded`에서 `_smokeTickFailed`도 씬마다 초기화하고, `SongTableInjectorPatches.JacketCache.cs` 프리페치 `Task.Run`에 `OnlyOnFaulted` 예외 관찰 처리를 추가했습니다. `Il2CppSystem.Collections.Generic.Dictionary.TryGetValue` 미사용 및 `.Pointer ==/!= IntPtr.Zero` 미사용을 재확인했습니다.
+- **정규식·문화권 안전성:** `SafePatcher.cs`의 `buildid` 정규식을 `Compiled | CultureInvariant` 정적 필드로 전환하고, `OfflineStubPatches.cs` 캡처 JSON 타임스탬프·`\uXXXX` 이스케이프와 `CustomPack.cs` 곡 ID `ToString`에 `CultureInfo.InvariantCulture`를 명시했습니다.
+- **파일 I/O·원자적 쓰기:** `Util.Text.cs`에 `WriteAllTextAtomic`(고유 `.tmp` + `Flush(true)` + 덮어쓰기)을 추가해 `SaveCustomConfig.cs` 초기 생성과 `SongIdRegistry.SaveIfChanged`에 공용 적용했고, `SaveCustomConfig.AppendMissingKeys`가 UTF-32 BE(`00 00 FE FF`) 파일에 UTF-8 바이트를 덧붙이지 않도록 보호했습니다.
+
+### 테스트
+- `tests/PIURiseCustom.Tests` 단위 테스트 6건 추가(`175` → `181`건): UTF-32 BE 헤더 정렬, `WriteAllTextAtomic` 생성·덮어쓰기·임시 파일 정리, 빈 경로 예외, UCS 멀티블록 헤더 상속·경고, UCS Double 10레인, 미지원 확장자 예외.
+
+### 검증
+- `dotnet build mod\PIURiseCustom\PIURiseCustom.csproj -c Release -p:Deploy=false -warnaserror` 경고 0 / 오류 0.
+- `dotnet build mod\PIURiseSkeleton\PIURiseSkeleton.csproj -c Release` 경고 0 / 오류 0.
+- `dotnet test tests\PIURiseCustom.Tests -c Release` 181/181 통과.
+
 ## [0.8.9] - 2026-12-30
 
 플레이 동작은 그대로이고, 코드 구조만 정리한 버전입니다.
