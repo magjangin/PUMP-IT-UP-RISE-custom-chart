@@ -366,7 +366,10 @@ namespace PIURiseCustom
                         if (m == null)
                             continue;
                         if (!BindStateMembers(nt))
+                        {
+                            Mod.Log?.Warning($"[ClearMark] {nt.FullName}에서 코루틴 상태 필드(__1__state/<>1__state)를 찾지 못했습니다 — 게임 업데이트 확인 필요");
                             return null;
+                        }
                         CompileAccessors(nt);
                         return m;
                     }
@@ -378,10 +381,10 @@ namespace PIURiseCustom
             private static bool BindStateMembers(Type nt)
             {
                 const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-                _stateField = nt.GetField("__1__state", flags);
-                _currentField = nt.GetField("__2__current", flags);
-                _stateProp = nt.GetProperty("__1__state", flags);
-                _currentProp = nt.GetProperty("__2__current", flags);
+                _stateField = nt.GetField("__1__state", flags) ?? nt.GetField("<>1__state", flags);
+                _currentField = nt.GetField("__2__current", flags) ?? nt.GetField("<>2__current", flags);
+                _stateProp = nt.GetProperty("__1__state", flags) ?? nt.GetProperty("<>1__state", flags);
+                _currentProp = nt.GetProperty("__2__current", flags) ?? nt.GetProperty("<>2__current", flags);
                 return _stateProp != null || _stateField != null;
             }
 

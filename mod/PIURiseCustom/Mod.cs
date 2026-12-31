@@ -242,6 +242,8 @@ namespace PIURiseCustom
         /// </summary>
         private static void VerifyEnumLayout(System.Type enumType, string[] expected, int verifiedNameCount, string impact)
         {
+            if (enumType == null || expected == null)
+                return;
             try
             {
                 int count = System.Enum.GetNames(enumType).Length;

@@ -34,6 +34,7 @@ namespace PIURiseCustom
 
         internal static readonly List<string> FailedPatches = new();
         internal static int AppliedCount { get; private set; }
+        internal static bool BuildFingerprintMatched { get; private set; }
 
         private sealed class PatchFailureStats
         {
@@ -125,7 +126,11 @@ namespace PIURiseCustom
 
         private static void LogPatchSummary(int totalCount, PatchFailureStats stats)
         {
-            if (FailedPatches.Count == 0)
+            if (totalCount == 0 || AppliedCount == 0)
+            {
+                Mod.Log?.Error($"[Patch] 적용된 Harmony 패치가 없습니다({AppliedCount}/{totalCount}) — MelonLoader·Harmony 호환성 또는 게임 빌드를 점검하세요.");
+            }
+            else if (FailedPatches.Count == 0)
             {
                 Mod.Log?.Msg($"[Patch] Harmony 패치 {AppliedCount}/{totalCount}개 적용 완료");
             }
@@ -291,6 +296,7 @@ namespace PIURiseCustom
                 asmSize == LegacyVerifiedGameAssemblySize && metaSize == LegacyVerifiedMetadataSize;
             bool fileMatch = (asmSize == VerifiedGameAssemblySize && metaSize == VerifiedMetadataSize) ||
                              (asmSize == LegacyVerifiedGameAssemblySize && metaSize == LegacyVerifiedMetadataSize);
+            BuildFingerprintMatched = matchesPrimary || matchesLegacy;
 
             string fingerprint = asmSize < 0 && metaSize < 0
                 ? "파일 지문 읽기 실패"
