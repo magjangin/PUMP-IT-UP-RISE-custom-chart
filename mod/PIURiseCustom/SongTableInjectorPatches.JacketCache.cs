@@ -66,39 +66,26 @@ namespace PIURiseCustom
                     return false;
                 lock (_decodeLock)
                 {
-                    if (_decodePending.ContainsKey(path) || _jacketFailed.Contains(path) || _jacketCache.ContainsKey(path))
-                        return false;
+                    if (IsKnownImage(path)) return false;
                 }
                 if (!CustomPackManager.TryReadImageDimensions(path, out int w, out int h) || w <= 0 || h <= 0)
                     return false;
                 long bytes = (long)w * h * 4;
                 lock (_decodeLock)
                 {
-                    if (_decodePending.ContainsKey(path) || _jacketFailed.Contains(path) || _jacketCache.ContainsKey(path))
-                        return false;
+                    if (IsKnownImage(path)) return false;
                     if (_decodePendingBytes + bytes > JacketPrefetchBudgetBytes)
                         return false; // 상한을 넘는 것은 쓸 때 예전 방식으로 푼다
 
                     System.Threading.Tasks.Task<DecodedImage> task = null;
                     task = System.Threading.Tasks.Task.Run(() =>
                     {
-                        DecodedImage decoded = null;
-                        try { decoded = PngDecoder.TryDecode(Util.ReadAllBytesShared(path)); } // 편집기가 열어 둔 파일도 읽는다(v0.3.30)
-                        catch { decoded = null; }
+                        var decoded = TryDecodeFile(path);
                         if (decoded == null)
                         {
-                            // 실패한 프리페치 항목이 96MB RGBA 예산을 계속 점유하지 않도록 즉시 반환한다
+                            // task는 아래에서 이 잠금을 쥔 채 정해지므로, 읽는 것도 잠금 안에서 한다
                             lock (_decodeLock)
-                            {
-                                if (_decodePending.TryGetValue(path, out var cur) && ReferenceEquals(cur.Task, task))
-                                {
-                                    _decodePending.Remove(path);
-                                    _decodePendingBytes -= cur.Bytes;
-                                    if (_decodePendingBytes < 0) _decodePendingBytes = 0;
-                                    if (string.Equals(_hoverPrefetchPath, path, StringComparison.OrdinalIgnoreCase))
-                                        _hoverPrefetchPath = null;
-                                }
-                            }
+                                DropFailedPending(path, task);
                         }
                         return decoded;
                     });
@@ -114,6 +101,26 @@ namespace PIURiseCustom
             {
                 return false;
             }
+        }
+
+        /// <summary>이미 풀었거나, 푸는 중이거나, 못 푸는 그림인가. _decodeLock을 쥐고 부른다.</summary>
+        private static bool IsKnownImage(string path) =>
+            _decodePending.ContainsKey(path) || _jacketFailed.Contains(path) || _jacketCache.ContainsKey(path);
+
+        private static DecodedImage TryDecodeFile(string path)
+        {
+            try { return PngDecoder.TryDecode(Util.ReadAllBytesShared(path)); } // 편집기가 열어 둔 파일도 읽는다(v0.3.30)
+            catch { return null; } // 못 푼 그림은 쓸 때 예전 방식으로 다시 풀어 보고, 그때 이유를 남긴다
+        }
+
+        /// <summary>실패한 프리페치 항목이 96MB RGBA 예산을 계속 점유하지 않도록 즉시 반환한다. _decodeLock을 쥐고 부른다.</summary>
+        private static void DropFailedPending(string path, System.Threading.Tasks.Task<DecodedImage> task)
+        {
+            if (!_decodePending.TryGetValue(path, out var cur) || !ReferenceEquals(cur.Task, task)) return;
+            _decodePending.Remove(path);
+            _decodePendingBytes = Math.Max(0, _decodePendingBytes - cur.Bytes);
+            if (string.Equals(_hoverPrefetchPath, path, StringComparison.OrdinalIgnoreCase))
+                _hoverPrefetchPath = null;
         }
 
         private static System.Threading.Tasks.Task<DecodedImage> TakePending(string path)
