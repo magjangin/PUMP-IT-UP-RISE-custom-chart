@@ -121,90 +121,127 @@ namespace PIURiseCustom
             return true;
         }
 
-        private static void ParseBmsDataLine(
-            string line, ref int maxMeasure, ref int ignoredMask, Dictionary<int, double> measureLen,
-            KeyValuePair<string, double>[] extBpmEntries, KeyValuePair<string, double>[] extStopEntries,
-            string[] holdStartKeys, string[] holdEndKeys,
-            int wavKeyLen, int extBpmKeyLen, int extStopKeyLen,
-            List<(int measure, double frac, int rank, int order, double bpm)> bpmChanges,
-            List<(int measure, double frac, int order, double stopVal)> stopChanges,
-            List<BmsNote> rawNotes)
+        /// <summary>BMS 본문(#mmmcc:…)에서 모은 값. 정렬·시각 계산 전의 날것이다.</summary>
+        private sealed class BmsBody
         {
-            if (!int.TryParse(line.AsSpan(1, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure) || measure < 0 || measure > 999)
-                return;
+            private readonly KeyValuePair<string, double>[] _extBpm, _extStop;
+            private readonly string[] _holdStartKeys, _holdEndKeys;
+            private readonly int _wavKeyLen, _extBpmKeyLen, _extStopKeyLen;
 
-            char c0 = char.ToUpperInvariant(line[4]);
-            char c1 = char.ToUpperInvariant(line[5]);
-            ReadOnlySpan<char> data = line.AsSpan(7).Trim();
-            if (data.Length == 0)
-                return;
+            public readonly Dictionary<int, double> MeasureLen = new();
+            public readonly List<BmsNote> Notes = new();
+            public readonly List<(int measure, double frac, int rank, int order, double bpm)> BpmChanges = new();
+            public readonly List<(int measure, double frac, int order, double stopVal)> StopChanges = new();
+            public int MaxMeasure;
+            public int IgnoredMask;
 
-            // 마디 길이 배율 (채널 02)
-            if (c0 == '0' && c1 == '2')
+            public BmsBody(BmsHeader header)
             {
-                if (double.TryParse(data, NumberStyles.Float, CultureInfo.InvariantCulture, out double ratio) && double.IsFinite(ratio) && ratio > 0)
-                    measureLen[measure] = Math.Clamp(ratio, 0.001, 64.0);
-                return;
+                _extBpm = ToBpmArray(header.ExtBpm);
+                _extStop = ToBpmArray(header.ExtStop);
+                _holdStartKeys = ToKeyArray(header.HoldStartWavIds);
+                _holdEndKeys = ToKeyArray(header.HoldEndWavIds);
+                _wavKeyLen = header.WavKeyLen;
+                _extBpmKeyLen = header.ExtBpmKeyLen;
+                _extStopKeyLen = header.ExtStopKeyLen;
+                foreach (string dataLine in header.DataLines)
+                    AddLine(dataLine);
             }
 
-            bool isHexBpm = c0 == '0' && c1 == '3';
-            bool isExtBpm = c0 == '0' && c1 == '8';
-            bool isStop = c0 == '0' && c1 == '9';
-            int lane = MapBmsChannelToPiuLane(c0, c1);
-            if (!isHexBpm && !isExtBpm && !isStop && lane < 0)
+            private void AddLine(string line)
             {
-                // 쓰지 않는 채널은 토큰을 자르지도, maxMeasure를 늘리지도 않는다. 단 차트 의미가 있는 채널은 진단용으로 표시한다(v0.3.28)
-                if (c0 == '2' && c1 >= '1' && c1 <= '9') ignoredMask |= IgnoredP2;
-                else if ((c0 == '5' || c0 == '6') && c1 >= '1' && c1 <= '9') ignoredMask |= IgnoredLnChannel;
-                else if (c0 == '1' && c1 >= '5' && c1 <= '9' && c1 != '6') ignoredMask |= IgnoredExtraLane;
-                return;
+                if (!int.TryParse(line.AsSpan(1, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure) || measure < 0 || measure > 999)
+                    return;
+
+                char c0 = char.ToUpperInvariant(line[4]);
+                char c1 = char.ToUpperInvariant(line[5]);
+                ReadOnlySpan<char> data = line.AsSpan(7).Trim();
+                if (data.Length == 0)
+                    return;
+
+                // 마디 길이 배율 (채널 02)
+                if (c0 == '0' && c1 == '2')
+                {
+                    if (double.TryParse(data, NumberStyles.Float, CultureInfo.InvariantCulture, out double ratio) && double.IsFinite(ratio) && ratio > 0)
+                        MeasureLen[measure] = Math.Clamp(ratio, 0.001, 64.0);
+                    return;
+                }
+
+                char timing = c0 == '0' && c1 is '3' or '8' or '9' ? c1 : '\0';
+                int lane = MapBmsChannelToPiuLane(c0, c1);
+                if (timing == '\0' && lane < 0)
+                {
+                    // 쓰지 않는 채널은 토큰을 자르지도, MaxMeasure를 늘리지도 않는다. 단 차트 의미가 있는 채널은 진단용으로 표시한다(v0.3.28)
+                    IgnoredMask |= IgnoredChannelFlag(c0, c1);
+                    return;
+                }
+
+                if (measure > MaxMeasure) MaxMeasure = measure;
+
+                int tokLen = TokenLength(timing, data.Length);
+                int count = data.Length / tokLen;
+                for (int i = 0; i < count; i++)
+                {
+                    ReadOnlySpan<char> tok = data.Slice(i * tokLen, tokLen);
+                    if (!IsZeroToken(tok)) // 빈 칸("00")은 건너뛴다
+                        AddToken(timing, lane, measure, (double)i / count, tok);
+                }
             }
 
-            if (measure > maxMeasure) maxMeasure = measure;
-
-            // 토큰 길이: 03(16진 BPM)은 항상 2자리, 08은 #BPMxx 자릿수, 09는 #STOPxx 자릿수, 나머지는 #WAVxx 자릿수.
-            // 예전엔 3자리 #WAV 차트에서 03 채널 "780000"을 "780"/"000"으로 잘라 BPM 1920으로 읽었다.
-            int tokLen;
-            if (isHexBpm) tokLen = 2;
-            else if (isExtBpm) tokLen = (extBpmKeyLen == 3 && data.Length % 3 == 0) ? 3 : 2;
-            else if (isStop) tokLen = (extStopKeyLen == 3 && data.Length % 3 == 0) ? 3 : 2;
-            else tokLen = (wavKeyLen == 3 && data.Length % 3 == 0) ? 3 : 2;
-            int count = data.Length / tokLen;
-            if (count <= 0) return;
-
-            for (int i = 0; i < count; i++)
+            /// <summary>
+            /// 토큰 길이: 03(16진 BPM)은 항상 2자리, 08은 #BPMxx 자릿수, 09는 #STOPxx 자릿수, 나머지는 #WAVxx 자릿수.
+            /// 예전엔 3자리 #WAV 차트에서 03 채널 "780000"을 "780"/"000"으로 잘라 BPM 1920으로 읽었다.
+            /// </summary>
+            private int TokenLength(char timing, int dataLength)
             {
-                int at = i * tokLen;
-                ReadOnlySpan<char> tok = data.Slice(at, tokLen);
-                if (IsZeroToken(tok))
-                    continue; // 빈 칸("00")은 건너뛴다
+                int keyLen = timing switch
+                {
+                    '3' => 2,
+                    '8' => _extBpmKeyLen,
+                    '9' => _extStopKeyLen,
+                    _ => _wavKeyLen,
+                };
+                return keyLen == 3 && dataLength % 3 == 0 ? 3 : 2;
+            }
 
-                double frac = (double)i / count;
-                if (isHexBpm)
+            private void AddToken(char timing, int lane, int measure, double frac, ReadOnlySpan<char> tok)
+            {
+                switch (timing)
                 {
-                    if (TryParseHexByteStrict(tok, out int hexBpm) && hexBpm > 0)
-                        bpmChanges.Add((measure, frac, 0, bpmChanges.Count, hexBpm));
-                }
-                else if (isExtBpm)
-                {
-                    if (TryGetSpan(extBpmEntries, tok, out double eb))
-                        bpmChanges.Add((measure, frac, 1, bpmChanges.Count, eb));
-                }
-                else if (isStop)
-                {
-                    if (TryGetSpan(extStopEntries, tok, out double sv) && sv > 0)
-                        stopChanges.Add((measure, frac, stopChanges.Count, sv));
-                    else
-                        ignoredMask |= IgnoredStop;
-                }
-                else
-                {
-                    byte kind = NoteTap;
-                    if (ContainsSpan(holdStartKeys, tok)) kind = NoteHoldStart;
-                    else if (ContainsSpan(holdEndKeys, tok)) kind = NoteHoldEnd;
-                    rawNotes.Add(new BmsNote { Measure = measure, Lane = lane, Frac = frac, Kind = kind, Order = rawNotes.Count });
+                    case '3':
+                        if (TryParseHexByteStrict(tok, out int hexBpm) && hexBpm > 0)
+                            BpmChanges.Add((measure, frac, 0, BpmChanges.Count, hexBpm));
+                        break;
+                    case '8':
+                        if (TryGetSpan(_extBpm, tok, out double extBpm))
+                            BpmChanges.Add((measure, frac, 1, BpmChanges.Count, extBpm));
+                        break;
+                    case '9':
+                        if (TryGetSpan(_extStop, tok, out double stopVal) && stopVal > 0)
+                            StopChanges.Add((measure, frac, StopChanges.Count, stopVal));
+                        else
+                            IgnoredMask |= IgnoredStop;
+                        break;
+                    default:
+                        byte kind = NoteTap;
+                        if (ContainsSpan(_holdStartKeys, tok)) kind = NoteHoldStart;
+                        else if (ContainsSpan(_holdEndKeys, tok)) kind = NoteHoldEnd;
+                        Notes.Add(new BmsNote { Measure = measure, Lane = lane, Frac = frac, Kind = kind, Order = Notes.Count });
+                        break;
                 }
             }
+        }
+
+        private static int IgnoredChannelFlag(char c0, char c1)
+        {
+            if (c1 < '1' || c1 > '9') return 0;
+            return c0 switch
+            {
+                '2' => IgnoredP2,
+                '5' or '6' => IgnoredLnChannel,
+                '1' when c1 >= '5' && c1 != '6' => IgnoredExtraLane,
+                _ => 0,
+            };
         }
 
         /// <summary>

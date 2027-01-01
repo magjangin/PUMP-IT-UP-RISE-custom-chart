@@ -1,13 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2026-12-31 (`v0.8.13`, 단위 테스트 214건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2027-01-01 (`v0.8.14`, 단위 테스트 219건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.13`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.14`)
 
+- **v0.8.14 (2027-01-01)**: 훅의 조용한 `catch`를 `HookFault.Report`로 바꿈(훅마다 1·100·10,000번째만 경고, `HookFaultTests`가 빈 `catch` 재발을 막음). `BmsBody`·`BuildSegments`·`RecordJudgment`·`PickTemplateSong` 분리. 이전 판과 무작위 채보 6,000개 결과 같음, `dotnet test` 219/219.
 - **v0.8.13 (2026-12-31)**: 0.8.11이 플레이 중 BGA에 `isLooping = false`를 강제하던 것을 되돌림(미리보기만 반복을 켜고, 플레이 중에는 게임 프리팹 값을 둔다). `ParseBms`·`GetOrStartParse`·`BmsControlFlow` 분리. 이전 확인판(v0.8.10)과 채보 1,539개 결과 같음, `dotnet test` 214/214.
 
 - **v0.8.12 (2026-12-31, 10회차 3차 풀코스)**: `SaveCustomConfig`/`InGameOverlayUI`/`CustomPackManager.Metadata`/`SongTableInjectorPatches.JacketCache` 긴 메서드 분리, `IsUtf8Bom`·`TryParseHexByte`·`ConfigureVideoUrl`/`AttachVideoHandlers` 공통 헬퍼 통합, `Sprite.Create` null 누수 방지·`DoReplay()` 결과창 생존 가드·`pd.Song` null 가드, `CoShowNoMiss` 진단 로그·`ReadState` 안전 변환·`ReflectionTypeLoadException` 원인 추출·`LateUpdate` 무인자 오버로드 우선 해석, 헤더 스캔 `ReadOnlySpan<char>` 무할당 비교·`TryParseNamedColor` `OrdinalIgnoreCase` 전환, 단독 CR 줄바꿈 보존·예열 예산/JPEG 세그먼트 오버플로 방지. `dotnet test` 214/214(+13), Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.

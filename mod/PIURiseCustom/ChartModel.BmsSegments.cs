@@ -9,6 +9,8 @@ namespace PIURiseCustom
     internal static partial class ChartModel
     {
         private const double BeatEpsilon = 1e-7;
+        /// <summary>구간 경계의 종류. 같은 박이면 이 순서로 처리한다.</summary>
+        private const int MarkMeasure = 0, MarkTempo = 1, MarkStop = 2;
         private const int MinSegmentSplit = 4, MaxSegmentSplit = MaxBlockSplit;
 
         /// <summary>마디·변속·STOP 사이의 한 구간. 시각은 STOP을 넣고 오프셋은 뺀 값(ms)이다.</summary>
@@ -27,44 +29,15 @@ namespace PIURiseCustom
             double[] measureStartBeat,
             double baseBpm)
         {
-            // 구간 경계: 마디 시작(0), 변속(1), STOP(2). 같은 박이면 변속을 먼저 적용하고 그 BPM으로 STOP 길이를 센다.
-            var marks = new List<(double Beat, int Kind, int Order, double Value)>(measureStartBeat.Length + bpmChanges.Count + stopChanges.Count);
-            for (int m = 0; m < measureStartBeat.Length; m++)
-                marks.Add((measureStartBeat[m], 0, m, 0.0));
-            foreach (var b in bpmChanges)
-                if ((uint)b.measure + 1u < (uint)measureStartBeat.Length)
-                    marks.Add((BeatOf(b.measure, b.frac, measureStartBeat), 1, marks.Count, b.bpm));
-            foreach (var st in stopChanges)
-                if ((uint)st.measure + 1u < (uint)measureStartBeat.Length)
-                    marks.Add((BeatOf(st.measure, st.frac, measureStartBeat), 2, st.order, st.stopVal));
-            marks.Sort((a, b) =>
-            {
-                int cmp = a.Beat.CompareTo(b.Beat);
-                if (cmp != 0) return cmp;
-                cmp = a.Kind.CompareTo(b.Kind);
-                return cmp != 0 ? cmp : a.Order.CompareTo(b.Order);
-            });
-
+            var marks = CollectMarks(bpmChanges, stopChanges, measureStartBeat);
             var segments = new List<RowSegment>(marks.Count);
             double endBeat = measureStartBeat[measureStartBeat.Length - 1] + 4.0; // 곡 끝 여유 4박
             double ms = 0.0, bpm = TimingBpm(baseBpm);
             int note = 0, row = 0, i = 0;
             while (i < marks.Count && row < MaxChartRows)
             {
-                double beat = marks[i].Beat, stopMs = 0.0;
-                for (; i < marks.Count && marks[i].Beat - beat < BeatEpsilon; i++)
-                {
-                    if (marks[i].Kind == 1)
-                    {
-                        bpm = TimingBpm(marks[i].Value);
-                    }
-                    else if (marks[i].Kind == 2)
-                    {
-                        double add = ClampStopMs(marks[i].Value, bpm);
-                        if (add > 0.0)
-                            stopMs = Math.Min(stopMs + add, 999999.0);
-                    }
-                }
+                double beat = marks[i].Beat;
+                double stopMs = ConsumeMarksAt(beat, marks, ref i, ref bpm);
                 double length = (i < marks.Count ? marks[i].Beat : endBeat) - beat;
 
                 int from = note;
@@ -94,6 +67,51 @@ namespace PIURiseCustom
                 ms += length * 60000.0 / bpm;
             }
             return segments;
+        }
+
+        /// <summary>구간 경계를 박 순서로 모은다. 같은 박이면 변속을 먼저 적용하고 그 BPM으로 STOP 길이를 센다.</summary>
+        private static List<(double Beat, int Kind, int Order, double Value)> CollectMarks(
+            List<(int measure, double frac, double bpm)> bpmChanges,
+            List<(int measure, double frac, int order, double stopVal)> stopChanges,
+            double[] measureStartBeat)
+        {
+            var marks = new List<(double Beat, int Kind, int Order, double Value)>(measureStartBeat.Length + bpmChanges.Count + stopChanges.Count);
+            for (int m = 0; m < measureStartBeat.Length; m++)
+                marks.Add((measureStartBeat[m], MarkMeasure, m, 0.0));
+            foreach (var b in bpmChanges)
+                if ((uint)b.measure + 1u < (uint)measureStartBeat.Length)
+                    marks.Add((BeatOf(b.measure, b.frac, measureStartBeat), MarkTempo, marks.Count, b.bpm));
+            foreach (var st in stopChanges)
+                if ((uint)st.measure + 1u < (uint)measureStartBeat.Length)
+                    marks.Add((BeatOf(st.measure, st.frac, measureStartBeat), MarkStop, st.order, st.stopVal));
+            marks.Sort((a, b) =>
+            {
+                int cmp = a.Beat.CompareTo(b.Beat);
+                if (cmp != 0) return cmp;
+                cmp = a.Kind.CompareTo(b.Kind);
+                return cmp != 0 ? cmp : a.Order.CompareTo(b.Order);
+            });
+            return marks;
+        }
+
+        /// <summary>같은 박에 놓인 경계를 모두 지나며 BPM을 바꾸고, 그 자리에서 멈추는 시간(ms)을 더해 돌려준다.</summary>
+        private static double ConsumeMarksAt(double beat, List<(double Beat, int Kind, int Order, double Value)> marks, ref int i, ref double bpm)
+        {
+            double stopMs = 0.0;
+            for (; i < marks.Count && marks[i].Beat - beat < BeatEpsilon; i++)
+            {
+                if (marks[i].Kind == MarkTempo)
+                {
+                    bpm = TimingBpm(marks[i].Value);
+                }
+                else if (marks[i].Kind == MarkStop)
+                {
+                    double add = ClampStopMs(marks[i].Value, bpm);
+                    if (add > 0.0)
+                        stopMs = Math.Min(stopMs + add, 999999.0);
+                }
+            }
+            return stopMs;
         }
 
         private static double BeatOf(int measure, double frac, double[] measureStartBeat)

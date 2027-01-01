@@ -241,7 +241,7 @@ namespace PIURiseCustom
             {
                 preferDouble = (int)pd.EInputType != 0;
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("PickMarathonLevel", ex); }
 
             if (preferDouble && next.DoubleLevel > 0)
                 return next.DoubleLevel;
@@ -390,7 +390,7 @@ namespace PIURiseCustom
                     _activeResultUI = __instance;
                     _resultShownTime = Time.unscaledTime;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("ResultUI_OnShow_Marathon", ex); }
             }
         }
 
@@ -407,7 +407,7 @@ namespace PIURiseCustom
                     _resultShownTime = -1f;
                     DestroyBanner();
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("ResultUI_OnHide_Marathon", ex); }
             }
         }
     }
