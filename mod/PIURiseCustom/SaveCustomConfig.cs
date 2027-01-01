@@ -566,23 +566,34 @@ SmokeTest=0
             return Invalid(key, raw, fallback);
         }
 
+        // 값은 숫자로만 둔다. 정적 초기화에서 게임의 Color 생성자를 부르다 실패하면 설정 클래스 전체를 못 쓰게 된다.
+        private static readonly Dictionary<string, (float R, float G, float B, float A)> NamedColors = BuildNamedColors();
+
+        private static Dictionary<string, (float R, float G, float B, float A)> BuildNamedColors()
+        {
+            var colors = new Dictionary<string, (float, float, float, float)>(StringComparer.OrdinalIgnoreCase);
+            void Add(string korean, string english, float r, float g, float b, float a) => colors[korean] = colors[english] = (r, g, b, a);
+            Add("시안", "cyan", 0f, 1f, 1f, 0.85f);
+            Add("마젠타", "magenta", 1f, 0f, 1f, 0.85f);
+            Add("노랑", "yellow", 1f, 0.92f, 0.016f, 0.85f);
+            Add("빨강", "red", 1f, 0.2f, 0.2f, 0.85f);
+            Add("파랑", "blue", 0.2f, 0.45f, 1f, 0.85f);
+            Add("초록", "green", 0.2f, 0.9f, 0.35f, 0.85f);
+            Add("흰색", "white", 1f, 1f, 1f, 0.9f);
+            Add("검정", "black", 0.08f, 0.08f, 0.08f, 0.85f);
+            Add("주황", "orange", 1f, 0.55f, 0.1f, 0.85f);
+            Add("보라", "purple", 0.65f, 0.25f, 1f, 0.85f);
+            Add("분홍", "pink", 1f, 0.4f, 0.7f, 0.85f);
+            Add("하늘", "sky", 0.35f, 0.8f, 1f, 0.85f);
+            Add("민트", "mint", 0.25f, 0.95f, 0.75f, 0.85f);
+            return colors;
+        }
+
         private static bool TryParseNamedColor(string s, out Color color)
         {
-            if (s.Equals("시안", StringComparison.Ordinal) || s.Equals("cyan", StringComparison.OrdinalIgnoreCase)) { color = new Color(0f, 1f, 1f, 0.85f); return true; }
-            if (s.Equals("마젠타", StringComparison.Ordinal) || s.Equals("magenta", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0f, 1f, 0.85f); return true; }
-            if (s.Equals("노랑", StringComparison.Ordinal) || s.Equals("yellow", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.92f, 0.016f, 0.85f); return true; }
-            if (s.Equals("빨강", StringComparison.Ordinal) || s.Equals("red", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.2f, 0.2f, 0.85f); return true; }
-            if (s.Equals("파랑", StringComparison.Ordinal) || s.Equals("blue", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.2f, 0.45f, 1f, 0.85f); return true; }
-            if (s.Equals("초록", StringComparison.Ordinal) || s.Equals("green", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.2f, 0.9f, 0.35f, 0.85f); return true; }
-            if (s.Equals("흰색", StringComparison.Ordinal) || s.Equals("white", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 1f, 1f, 0.9f); return true; }
-            if (s.Equals("검정", StringComparison.Ordinal) || s.Equals("black", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true; }
-            if (s.Equals("주황", StringComparison.Ordinal) || s.Equals("orange", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.55f, 0.1f, 0.85f); return true; }
-            if (s.Equals("보라", StringComparison.Ordinal) || s.Equals("purple", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.65f, 0.25f, 1f, 0.85f); return true; }
-            if (s.Equals("분홍", StringComparison.Ordinal) || s.Equals("pink", StringComparison.OrdinalIgnoreCase)) { color = new Color(1f, 0.4f, 0.7f, 0.85f); return true; }
-            if (s.Equals("하늘", StringComparison.Ordinal) || s.Equals("sky", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.35f, 0.8f, 1f, 0.85f); return true; }
-            if (s.Equals("민트", StringComparison.Ordinal) || s.Equals("mint", StringComparison.OrdinalIgnoreCase)) { color = new Color(0.25f, 0.95f, 0.75f, 0.85f); return true; }
-            color = default;
-            return false;
+            bool known = NamedColors.TryGetValue(s, out var c);
+            color = known ? new Color(c.R, c.G, c.B, c.A) : default;
+            return known;
         }
 
         private static bool TryParseHexByte(ReadOnlySpan<char> hex, int start, out byte value) =>

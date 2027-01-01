@@ -32,6 +32,31 @@ namespace PIURiseCustom
         private const long LegacyVerifiedGameAssemblySize = 76827648;
         private const long LegacyVerifiedMetadataSize = 17858588;
 
+        private static readonly BuildFingerprint VerifiedBuild = new(VerifiedSteamBuildId, VerifiedGameVersion, VerifiedGameAssemblySize, VerifiedMetadataSize);
+        private static readonly BuildFingerprint LegacyVerifiedBuild = new(LegacyVerifiedSteamBuildId, LegacyVerifiedGameVersion, LegacyVerifiedGameAssemblySize, LegacyVerifiedMetadataSize);
+
+        /// <summary>검증한 빌드 하나. 빌드 번호·게임 버전은 못 읽었으면(null) 어긋난 것으로 보지 않고, 파일 크기는 둘 다 같아야 한다.</summary>
+        private readonly struct BuildFingerprint
+        {
+            private readonly string _buildId, _gameVersion;
+            private readonly long _assemblySize, _metadataSize;
+
+            public BuildFingerprint(string buildId, string gameVersion, long assemblySize, long metadataSize)
+            {
+                _buildId = buildId;
+                _gameVersion = gameVersion;
+                _assemblySize = assemblySize;
+                _metadataSize = metadataSize;
+            }
+
+            public string Label => $"{_buildId} / {_gameVersion}";
+
+            public bool HasFiles(long assemblySize, long metadataSize) => assemblySize == _assemblySize && metadataSize == _metadataSize;
+
+            public bool Matches(string buildId, string gameVersion, long assemblySize, long metadataSize) =>
+                (buildId == null || buildId == _buildId) && (gameVersion == null || gameVersion == _gameVersion) && HasFiles(assemblySize, metadataSize);
+        }
+
         internal static readonly List<string> FailedPatches = new();
         internal static int AppliedCount { get; private set; }
         internal static bool BuildFingerprintMatched { get; private set; }
@@ -297,28 +322,19 @@ namespace PIURiseCustom
             long asmSize = TryGetFileSize("GameAssembly.dll");
             long metaSize = TryGetFileSize(Path.Combine(DataFolderName(), "il2cpp_data", "Metadata", "global-metadata.dat"));
 
-            bool matchesPrimary =
-                (buildId == null || buildId == VerifiedSteamBuildId) &&
-                (appVersion == null || appVersion == VerifiedGameVersion) &&
-                asmSize == VerifiedGameAssemblySize && metaSize == VerifiedMetadataSize;
-            bool matchesLegacy =
-                (buildId == null || buildId == LegacyVerifiedSteamBuildId) &&
-                (appVersion == null || appVersion == LegacyVerifiedGameVersion) &&
-                asmSize == LegacyVerifiedGameAssemblySize && metaSize == LegacyVerifiedMetadataSize;
-            bool fileMatch = (asmSize == VerifiedGameAssemblySize && metaSize == VerifiedMetadataSize) ||
-                             (asmSize == LegacyVerifiedGameAssemblySize && metaSize == LegacyVerifiedMetadataSize);
-            BuildFingerprintMatched = matchesPrimary || matchesLegacy;
+            bool matchesLegacy = LegacyVerifiedBuild.Matches(buildId, appVersion, asmSize, metaSize);
+            bool matches = matchesLegacy || VerifiedBuild.Matches(buildId, appVersion, asmSize, metaSize);
+            BuildFingerprintMatched = matches;
 
             string fingerprint = asmSize < 0 && metaSize < 0
                 ? "파일 지문 읽기 실패"
-                : (fileMatch ? "파일 지문 일치" : $"파일 지문 불일치(GameAssembly {asmSize}, metadata {metaSize})");
-            string matchedLabel = matchesLegacy
-                ? $"{LegacyVerifiedSteamBuildId} / {LegacyVerifiedGameVersion}"
-                : $"{VerifiedSteamBuildId} / {VerifiedGameVersion}";
+                : VerifiedBuild.HasFiles(asmSize, metaSize) || LegacyVerifiedBuild.HasFiles(asmSize, metaSize)
+                    ? "파일 지문 일치"
+                    : $"파일 지문 불일치(GameAssembly {asmSize}, metadata {metaSize})";
             string info = $"[Build] Steam buildid={buildId ?? "(알 수 없음)"}, 게임 버전={appVersion ?? "(알 수 없음)"}, {fingerprint} " +
-                          $"(검증 빌드 {matchedLabel})";
+                          $"(검증 빌드 {(matchesLegacy ? LegacyVerifiedBuild : VerifiedBuild).Label})";
 
-            if (!matchesPrimary && !matchesLegacy)
+            if (!matches)
                 Mod.Log?.Warning(info + " — 검증되지 않은 빌드입니다. 패치 실패·오동작 시 AGENTS.md, docs/hooks.md를 참고하세요.");
             else
                 Mod.Log?.Msg(info);

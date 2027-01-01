@@ -277,22 +277,27 @@ namespace PIURiseCustom
                 int segLen = (lenHi << 8) | lenLo;
                 if (segLen < 2 || fs.Position + (segLen - 2L) > fs.Length) break;
 
-                // SOFn 전부(C0~CF 중 DHT C4·JPG C8·DAC CC 제외). 예전엔 C0~C2만 봐서 무손실·계층·산술 부호화 JPEG(C3, C5~C7, C9~CB, CD~CF)는
-                // 크기를 못 읽고 로딩 썸네일 후보에서 빠졌다(v0.3.45). 모든 SOFn은 같은 배치(정밀도 1 + 높이 2 + 너비 2)다.
-                if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)
-                {
-                    if (segLen < 7) break;
-                    fs.ReadByte(); // precision
-                    int hHi = fs.ReadByte(); int hLo = fs.ReadByte();
-                    int wHi = fs.ReadByte(); int wLo = fs.ReadByte();
-                    if (hHi < 0 || hLo < 0 || wHi < 0 || wLo < 0) break;
-                    height = (hHi << 8) | hLo;
-                    width = (wHi << 8) | wLo;
-                    return width > 0 && height > 0;
-                }
+                if (IsJpegFrameHeader(marker))
+                    return segLen >= 7 && TryReadJpegFrameSize(fs, out width, out height);
                 fs.Position += segLen - 2;
             }
             return false;
+        }
+
+        // SOFn 전부(C0~CF 중 DHT C4·JPG C8·DAC CC 제외). 예전엔 C0~C2만 봐서 무손실·계층·산술 부호화 JPEG(C3, C5~C7, C9~CB, CD~CF)는
+        // 크기를 못 읽고 로딩 썸네일 후보에서 빠졌다(v0.3.45). 모든 SOFn은 같은 배치(정밀도 1 + 높이 2 + 너비 2)다.
+        private static bool IsJpegFrameHeader(int marker) =>
+            marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
+
+        private static bool TryReadJpegFrameSize(Stream fs, out int width, out int height)
+        {
+            fs.ReadByte(); // precision
+            int hHi = fs.ReadByte(); int hLo = fs.ReadByte();
+            int wHi = fs.ReadByte(); int wLo = fs.ReadByte();
+            bool complete = hHi >= 0 && hLo >= 0 && wHi >= 0 && wLo >= 0;
+            height = complete ? (hHi << 8) | hLo : 0;
+            width = complete ? (wHi << 8) | wLo : 0;
+            return width > 0 && height > 0;
         }
 
         private static string FindInfoTxt(string[] files)
@@ -445,66 +450,62 @@ namespace PIURiseCustom
             }
         }
 
+        private enum InfoField { Title, Artist, Bpm, SingleLevel, DoubleLevel }
+
+        // 같은 곡 폴더를 다른 커스텀 모드와 함께 쓰므로 한국어·영어·중국어·일본어 이름표를 같은 목록으로 받는다. 키는 소문자로 바꿔 찾는다.
+        private static readonly Dictionary<string, InfoField> InfoFields = BuildInfoFields(
+            (InfoField.Title, new[] { "title", "name", "곡 제목", "곡제목", "제목", "曲名", "歌名", "曲目", "标题", "標題", "タイトル" }),
+            (InfoField.Artist, new[] { "artist", "composer", "아티스트", "작곡", "艺术家", "藝術家", "作曲", "曲师", "曲師", "作者", "アーティスト" }),
+            (InfoField.Bpm, new[] { "bpm" }),
+            (InfoField.SingleLevel, new[] { "level", "levels", "single", "lv", "difficulty", "레벨", "난이도", "난이도 설정", "难度", "難度", "難易度", "レベル" }),
+            (InfoField.DoubleLevel, new[] { "double", "더블", "더블 난이도", "더블 난이도 설정" }));
+
+        private static Dictionary<string, InfoField> BuildInfoFields(params (InfoField Field, string[] Keys)[] groups)
+        {
+            var map = new Dictionary<string, InfoField>(StringComparer.Ordinal);
+            foreach (var (field, keys) in groups)
+                foreach (string key in keys)
+                    map.Add(key, field);
+            return map;
+        }
+
         private static void ApplyInfoEntry(string key, string val, CustomPack pack)
         {
-            switch (key)
+            if (!InfoFields.TryGetValue(key, out InfoField field))
+                return;
+
+            switch (field)
             {
-                case "title":
-                case "name":
-                case "곡 제목":
-                case "곡제목":
-                case "제목":
-                case "曲名":
-                case "歌名":
-                case "标题":
-                case "標題":
-                case "タイトル":
+                case InfoField.Title:
                     pack.Title = val;
                     break;
-                case "artist":
-                case "composer":
-                case "아티스트":
-                case "작곡":
-                case "艺术家":
-                case "作曲":
-                case "曲师":
-                case "曲師":
-                case "アーティスト":
+                case InfoField.Artist:
                     pack.Artist = val;
                     break;
-                case "bpm":
+                case InfoField.Bpm:
                     pack.BpmText = val;
                     break;
-                case "level":
-                case "levels":
-                case "single":
-                case "lv":
-                case "레벨":
-                case "난이도":
-                case "난이도 설정":
+                case InfoField.SingleLevel:
+                    if (TryParseLevels(val, out var singles))
                     {
-                        var parsed = ParseLevelList(val);
-                        if (parsed.Count > 0)
-                        {
-                            pack.SingleLevels = parsed;
-                            pack.SingleLevel = parsed[0];
-                        }
+                        pack.SingleLevels = singles;
+                        pack.SingleLevel = singles[0];
                     }
                     break;
-                case "double":
-                case "더블":
-                case "더블 난이도":
-                case "더블 난이도 설정":
+                case InfoField.DoubleLevel:
+                    if (TryParseLevels(val, out var doubles))
                     {
-                        var parsed = ParseLevelList(val);
-                        if (parsed.Count > 0)
-                        {
-                            pack.DoubleLevels = parsed;
-                            pack.DoubleLevel = parsed[0];
-                        }
+                        pack.DoubleLevels = doubles;
+                        pack.DoubleLevel = doubles[0];
                     }
                     break;
             }
+        }
+
+        private static bool TryParseLevels(string val, out List<int> levels)
+        {
+            levels = ParseLevelList(val);
+            return levels.Count > 0;
         }
 
         private static List<int> ParseLevelList(string raw)
