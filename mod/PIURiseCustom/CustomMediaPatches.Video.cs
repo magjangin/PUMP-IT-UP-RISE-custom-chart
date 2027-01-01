@@ -66,8 +66,9 @@ namespace PIURiseCustom
                     __instance.NeedCommonBGA = false;
                     return false;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    HookFault.Report("BGAPlayer_NeedCommonBgaChecker", ex);
                     return true;
                 }
             }
@@ -164,7 +165,7 @@ namespace PIURiseCustom
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("GlobalFunc_DoesAssetExists", ex); }
                 return true;
             }
         }
@@ -306,7 +307,7 @@ namespace PIURiseCustom
                     var sprite = SongTableInjectorPatches.LoadOrGetJacket(pack.JacketPath);
                     SongTableInjectorPatches.SetSpriteIfChanged(__instance.eyeCatchImage, sprite);
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("EyeCatchUI_UpdateSong", ex); }
             }
         }
     }

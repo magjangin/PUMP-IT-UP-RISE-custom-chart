@@ -159,7 +159,7 @@ namespace PIURiseCustom
                 if (needCover || needFade || needDebug)
                     ApplyNoteCoverAndFade(note, longNote, tr, wp, hasWorldPos, judgeWorldY, needCover || needFade);
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("ApplyVisuals", ex); }
         }
 
         private static float ResolveJudgeWorldY(int noteSplit, LineBase parentLine, PlayBase playBase, bool hasParent, bool hasPlayBase)

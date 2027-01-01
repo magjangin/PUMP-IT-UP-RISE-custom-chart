@@ -294,7 +294,7 @@ namespace PIURiseCustom
                     if (__instance != null)
                         ApplyCustomNoteSprite(__instance, __instance.Split);
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("SpliteScript_Init_CustomNotes", ex); }
             }
         }
 

@@ -27,7 +27,7 @@ namespace PIURiseCustom
                     var sprite = LoadOrGetJacket(pack.JacketPath);
                     SetSpriteIfChanged(__instance._eyeCatch, sprite);
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("SongDataCell_Init", ex); }
             }
         }
 
@@ -74,7 +74,7 @@ namespace PIURiseCustom
                 var sprite = LoadOrGetJacket(pack.JacketPath);
                 SetSpriteIfChanged(img, sprite);
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("ApplyCustomJacketToBox", ex); }
         }
 
         // 커스텀 곡은 잠금 검사 무조건 통과
@@ -91,7 +91,7 @@ namespace PIURiseCustom
                         return false;
                     }
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("MainStation_CheckSongLock", ex); }
                 return true;
             }
         }
@@ -285,7 +285,7 @@ namespace PIURiseCustom
                     titleTmp.fontSizeMax = origSize;
                     titleTmp.overflowMode = Il2CppTMPro.TextOverflowModes.Ellipsis;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("IngameSongInfoUI_OnShow", ex); }
             }
 
             private static void DisableTitleMarqueeBehaviours(GameObject titleObj)
@@ -319,7 +319,7 @@ namespace PIURiseCustom
                     if (ModConfig.CustomEnabled?.Value == true && Util.IsCurrentSongCustom())
                         level = LastCustomSelectedLevel;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("IngameSongInfoUI_SetNumberImages", ex); }
             }
         }
 
@@ -333,7 +333,7 @@ namespace PIURiseCustom
                     if (ModConfig.CustomEnabled?.Value == true && Util.IsCurrentSongCustom())
                         lv = LastCustomSelectedLevel;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("IngameSongInfoUI_SetLevelType", ex); }
             }
         }
 
@@ -359,7 +359,7 @@ namespace PIURiseCustom
                     if (__instance is null || __instance == null) return;
                     ApplyJacketForSong(__instance._cover, song, preferLoadingThumb: false);
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("ResultDefaultGameInfo_SetData", ex); }
             }
         }
 
@@ -373,7 +373,7 @@ namespace PIURiseCustom
                     if (__instance is null || __instance == null) return;
                     ApplyJacketForSong(__instance._bgImage, currentSong, preferLoadingThumb: true);
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("IngameSongInfoUI_SetInfoData", ex); }
             }
         }
 
@@ -443,7 +443,7 @@ namespace PIURiseCustom
                     if (__instance is null || __instance == null) return;
                     ApplyJacketForSong(__instance._bgImage, currentSong, preferLoadingThumb: true);
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("BGAPlayerLoader_SetInfoData", ex); }
             }
         }
 
@@ -464,7 +464,7 @@ namespace PIURiseCustom
                 if (sprite != null)
                     result = sprite;
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("ReplaceEyecatch", ex); }
         }
 
         [HarmonyPatch(typeof(SongListContent), nameof(SongListContent.GetEyecatchSprite))]

@@ -142,23 +142,7 @@ namespace PIURiseCustom
                 if (_judgeRoot is null) return; // 판정마다 불리는 경로: 관리 비교
 
                 if (timing is not null)
-                {
-                    IntPtr tp = timing.Pointer;
-                    if (tp != _lastTimingPtr)
-                    {
-                        _lastTimingPtr = tp;
-                        float perfect = timing.Perfect;
-                        if (perfect > 1f)
-                        {
-                            _perfectWindowMs = perfect;
-                            float interval = timing.Interval;
-                            float iv = interval > 1f ? interval : 41.6f;
-                            _greatWindowMs = _perfectWindowMs + iv;
-                            _goodWindowMs = _greatWindowMs + iv;
-                            _maxWindowMs = _goodWindowMs + iv;
-                        }
-                    }
-                }
+                    RefreshJudgeWindows(timing);
 
                 float maxMs = MathF.Max(120f, _maxWindowMs);
                 float norm = Math.Clamp(deltaMs / maxMs, -1f, 1f);
@@ -166,35 +150,57 @@ namespace PIURiseCustom
                 _trend.Add(deltaMs, hitAt);
                 _glow.Add(grade == 0, hitAt);
 
-                int slot = _tickHead;
-                _tickHead = (_tickHead + 1) % MaxTicks;
-                var t = _ticks[slot];
-                if (t.Img != null)
-                {
-                    Color col = grade switch
-                    {
-                        0 => new Color { r = 0.3f, g = 0.95f, b = 1f, a = 0.95f },
-                        1 => new Color { r = 0.35f, g = 1f, b = 0.45f, a = 0.95f },
-                        2 => new Color { r = 1f, g = 0.9f, b = 0.25f, a = 0.95f },
-                        _ => new Color { r = 1f, g = 0.35f, b = 0.25f, a = 0.95f }
-                    };
-                    // 첫 프레임부터 밝고 길게 보인다. 위치(오차)는 강조와 관계없이 그대로다.
-                    PaintTick(t.Img, col, col.a, 1f);
-                    var rt = t.Img.rectTransform;
-                    if (_barVertical)
-                        rt.anchoredPosition = new Vector2(0f, -norm * (_barH * 0.48f));
-                    else
-                        rt.anchoredPosition = new Vector2(norm * (_barW * 0.48f), 0f);
-                    if (!t.Active)
-                        t.Img.gameObject.SetActive(true);
-                    _ticks[slot].BaseColor = col;
-                    _ticks[slot].Time = Time.unscaledTime;
-                    _ticks[slot].LastAlpha = col.a;
-                    _ticks[slot].Popping = true;
-                    _ticks[slot].Active = true;
-                }
+                ShowTick(norm, TickColor(grade));
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("RecordJudgment", ex); }
+        }
+
+        private static void RefreshJudgeWindows(JudgeTiming timing)
+        {
+            IntPtr tp = timing.Pointer;
+            if (tp == _lastTimingPtr)
+                return;
+            _lastTimingPtr = tp;
+            float perfect = timing.Perfect;
+            if (!(perfect > 1f))
+                return;
+            _perfectWindowMs = perfect;
+            float interval = timing.Interval;
+            float iv = interval > 1f ? interval : 41.6f;
+            _greatWindowMs = _perfectWindowMs + iv;
+            _goodWindowMs = _greatWindowMs + iv;
+            _maxWindowMs = _goodWindowMs + iv;
+        }
+
+        private static Color TickColor(int grade) => grade switch
+        {
+            0 => new Color { r = 0.3f, g = 0.95f, b = 1f, a = 0.95f },
+            1 => new Color { r = 0.35f, g = 1f, b = 0.45f, a = 0.95f },
+            2 => new Color { r = 1f, g = 0.9f, b = 0.25f, a = 0.95f },
+            _ => new Color { r = 1f, g = 0.35f, b = 0.25f, a = 0.95f }
+        };
+
+        /// <summary>다음 눈금 칸에 이번 오차를 그린다. 첫 프레임부터 밝고 길게 보이며, 위치(오차)는 강조와 관계없이 그대로다.</summary>
+        private static void ShowTick(float norm, Color col)
+        {
+            int slot = _tickHead;
+            _tickHead = (_tickHead + 1) % MaxTicks;
+            var t = _ticks[slot];
+            if (t.Img == null)
+                return;
+            PaintTick(t.Img, col, col.a, 1f);
+            var rt = t.Img.rectTransform;
+            if (_barVertical)
+                rt.anchoredPosition = new Vector2(0f, -norm * (_barH * 0.48f));
+            else
+                rt.anchoredPosition = new Vector2(norm * (_barW * 0.48f), 0f);
+            if (!t.Active)
+                t.Img.gameObject.SetActive(true);
+            _ticks[slot].BaseColor = col;
+            _ticks[slot].Time = Time.unscaledTime;
+            _ticks[slot].LastAlpha = col.a;
+            _ticks[slot].Popping = true;
+            _ticks[slot].Active = true;
         }
 
         /// <summary>정확한 판정이 이어지면 기준선 뒤가 은은하게 밝아진다. 눈에 띄게 달라질 때만 다시 칠한다(IL2CPP 호출 절약).</summary>

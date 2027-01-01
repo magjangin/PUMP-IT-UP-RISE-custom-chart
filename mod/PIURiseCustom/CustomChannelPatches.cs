@@ -32,7 +32,7 @@ namespace PIURiseCustom
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("PickFreeChannelValue", ex); }
             return (CommonEnums.Channel)PreferredCustomChannelValue;
         }
 
@@ -192,8 +192,9 @@ namespace PIURiseCustom
                     __result = ModConfig.CustomEnabled?.Value != true || CustomPackManager.CatalogSongs.Count == 0;
                     return false;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    HookFault.Report("Mk2SongLoader_IsEmpty", ex);
                     __result = true;
                     return false;
                 }

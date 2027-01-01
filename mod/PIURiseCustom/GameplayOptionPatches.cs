@@ -32,7 +32,7 @@ namespace PIURiseCustom
                     if (note != null)
                         grade = 0;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("PUMPPlayer_JudgeNote_AllPerfect", ex); }
             }
         }
 
@@ -56,7 +56,7 @@ namespace PIURiseCustom
                         }
                     }
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("PUMPPlayer_JudgeLine_AllPerfect", ex); }
 
                 if (SaveCustomConfig.AllPerfect && Grade >= 1 && Grade <= 3)
                     Grade = 0;
@@ -102,7 +102,7 @@ namespace PIURiseCustom
                 {
                     __instance.DivAutoPlay = (JUDGE)0;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("PUMPPlayer_DrawStep_AutoPlay", ex); }
             }
         }
 
@@ -121,7 +121,7 @@ namespace PIURiseCustom
                 var equip = PlayerData.Instance?.PlayerEquipInfo;
                 if (equip != null) equipped = equip.SoundSkin;
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("ResolveNoteSfxKey", ex); }
 
             try
             {
@@ -149,7 +149,7 @@ namespace PIURiseCustom
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("ResolveNoteSfxKey", ex); }
 
             return !string.IsNullOrEmpty(equipped) ? equipped : _cachedNoteSfxKey;
         }
@@ -186,7 +186,7 @@ namespace PIURiseCustom
                         am.Play(AudioCategory.Note, key, 1f, true, false);
                     }
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("PUMPPlayer_JudgeStep_AutoPlaySfx", ex); }
             }
         }
 
@@ -212,7 +212,7 @@ namespace PIURiseCustom
                 if (removed > 0)
                     Mod.Log?.Msg($"[SaveGuard] mainLog에서 커스텀 곡 기록 {removed}건 제거");
             }
-            catch { }
+            catch (Exception ex) { HookFault.Report("RemoveCustomSongsFromMainLog", ex); }
         }
 
         // 3. BlockSave & SaveGuard:
@@ -429,8 +429,10 @@ namespace PIURiseCustom
                             Expression.Assign(Expression.Field(typedInst, _currentField), Expression.Convert(valParam, _currentField.FieldType)),
                             objParam, valParam).Compile();
                 }
-                catch
+                catch (Exception ex)
                 {
+                    // 느린 리플렉션 경로로 계속 동작한다
+                    HookFault.Report("PlayBase_CoShowNoMiss.CompileAccessors", ex);
                     _getState = null;
                     _setCurrent = null;
                 }
@@ -473,7 +475,7 @@ namespace PIURiseCustom
                         Mod.Log?.Msg("[ClearMark] BGM 막바지 도달 — PERFECT GAME 연출 재생");
                     }
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("PlayBase_CoShowNoMiss_MoveNext", ex); }
 
                 return true;
             }
@@ -514,7 +516,7 @@ namespace PIURiseCustom
                     if (ShouldAllowPauseDuringRemainingBgm(__instance))
                         __result = true;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("MainStage_PauseAllow", ex); }
             }
         }
 
@@ -537,7 +539,7 @@ namespace PIURiseCustom
                         __state = true;
                     }
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("InGameUI_callMenu_AllowPause", ex); }
             }
 
             private static void Finalizer(bool __state)
@@ -551,7 +553,7 @@ namespace PIURiseCustom
                     if (solo != null)
                         solo._showNoteEnd = true;
                 }
-                catch { }
+                catch (Exception ex) { HookFault.Report("InGameUI_callMenu_AllowPause.Finalizer", ex); }
             }
         }
     }

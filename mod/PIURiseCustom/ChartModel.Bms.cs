@@ -40,22 +40,11 @@ namespace PIURiseCustom
             double baseBpm = header.BaseBpm;
             // 롱노트는 키음 이름(#WAVxx 홀드 시작/끝) 방식만 쓴다. 표준 BMS 롱노트(LNTYPE 1의 5x 채널, #LNOBJ)는
             // 사용자가 쓰지 않아 지원하지 않는다(v0.3.5에 들어갔다가 v0.3.7에서 제거). 5x 채널은 무시되고 #LNOBJ 끝 표식은 단타로 읽힌다.
-            var measureLen = new Dictionary<int, double>();
-            var rawNotes = new List<BmsNote>();
-            var bpmChanges = new List<(int measure, double frac, int rank, int order, double bpm)>();
-            var stopChanges = new List<(int measure, double frac, int order, double stopVal)>();
-            int maxMeasure = 0;
-
-            string[] holdStartKeys = ToKeyArray(header.HoldStartWavIds);
-            string[] holdEndKeys = ToKeyArray(header.HoldEndWavIds);
-            var extBpmEntries = ToBpmArray(header.ExtBpm);
-            var extStopEntries = ToBpmArray(header.ExtStop);
-
-            int ignoredMask = 0;
-            foreach (string dataLine in header.DataLines)
-                ParseBmsDataLine(dataLine, ref maxMeasure, ref ignoredMask, measureLen, extBpmEntries, extStopEntries, holdStartKeys, holdEndKeys,
-                    header.WavKeyLen, header.ExtBpmKeyLen, header.ExtStopKeyLen, bpmChanges, stopChanges, rawNotes);
-            ReportIgnoredChannels(fileName, ignoredMask, out string ignoredWarn);
+            var body = new BmsBody(header);
+            List<BmsNote> rawNotes = body.Notes;
+            var stopChanges = body.StopChanges;
+            int maxMeasure = body.MaxMeasure;
+            ReportIgnoredChannels(fileName, body.IgnoredMask, out string ignoredWarn);
 
             if (rawNotes.Count == 0)
             {
@@ -68,11 +57,11 @@ namespace PIURiseCustom
 
             const int laneCount = 5;
 
-            double[] measureStartBeat = BuildMeasureStartBeats(measureLen, maxMeasure);
+            double[] measureStartBeat = BuildMeasureStartBeats(body.MeasureLen, maxMeasure);
             ResolveBeatsAndSort(rawNotes, measureStartBeat);
 
             // 실제 BPM 변화 여부 판별: 기본 BPM과 동일한 값만 반복되면 비변속 곡으로 취급해 단일 블록(기존 공식) 유지
-            var effectiveBpmChanges = FilterEffectiveBpmChanges(baseBpm, bpmChanges);
+            var effectiveBpmChanges = FilterEffectiveBpmChanges(baseBpm, body.BpmChanges);
             bool hasVariableBpmOrStop = effectiveBpmChanges.Count > 0 || stopChanges.Count > 0;
 
             // 1박당 분할 수(split): 노트·(변속곡일 때) 유효 변속/STOP 위치를 정확히 표현하는 가장 작은 값을 고른다.

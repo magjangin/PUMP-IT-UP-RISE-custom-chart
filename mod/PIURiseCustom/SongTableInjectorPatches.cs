@@ -94,23 +94,7 @@ namespace PIURiseCustom
                 if (!mayPickTemplateId)
                     break;
 
-                bool unlocked = false;
-                bool hasSingle = false;
-                int firstSingleLv = 1;
-                try
-                {
-                    unlocked = candidate.LockValue == 0;
-                    var levels = candidate.Levels;
-                    var sList = (levels != null && levels.ContainsKey(Song.STEP.Single)) ? levels[Song.STEP.Single] : null;
-                    if (sList != null && sList.Count > 0)
-                    {
-                        hasSingle = true;
-                        firstSingleLv = sList[0];
-                    }
-                }
-                catch { }
-
-                int score = (unlocked ? 2 : 0) + (hasSingle ? 1 : 0);
+                int score = ScoreTemplate(candidate, out int firstSingleLv);
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -132,6 +116,27 @@ namespace PIURiseCustom
                 TemplateOfficialPlayType = "Single";
             }
             return template;
+        }
+
+        /// <summary>템플릿으로 쓰기 좋은 정도: 해금된 곡 2점 + Single 채보가 있으면 1점. 읽다 실패하면 읽은 데까지만 센다.</summary>
+        private static int ScoreTemplate(Song candidate, out int firstSingleLevel)
+        {
+            firstSingleLevel = 1;
+            int score = 0;
+            try
+            {
+                if (candidate.LockValue == 0)
+                    score += 2;
+                var levels = candidate.Levels;
+                var singles = (levels != null && levels.ContainsKey(Song.STEP.Single)) ? levels[Song.STEP.Single] : null;
+                if (singles != null && singles.Count > 0)
+                {
+                    score += 1;
+                    firstSingleLevel = singles[0];
+                }
+            }
+            catch (Exception ex) { HookFault.Report("PickTemplateSong", ex); }
+            return score;
         }
 
         private static Song BuildCustomSong(CustomPack pack, int defaultChannel, int defaultGen, int defaultLenType, string defaultImgPath)
