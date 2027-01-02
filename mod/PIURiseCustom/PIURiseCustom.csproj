@@ -16,6 +16,8 @@
     <ModVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Mod.cs')), 'public const string Version = "([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value)</ModVersion>
     <Version Condition="'$(ModVersion)' != ''">$(ModVersion)</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- 빌드한 폴더의 경로(Windows 계정 이름이 들어갈 수 있다)를 DLL에 남기지 않는다 -->
+    <PathMap>$(MSBuildProjectDirectory)\=mod\</PathMap>
   </PropertyGroup>
 
   <ItemGroup>
