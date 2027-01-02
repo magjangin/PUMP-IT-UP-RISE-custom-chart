@@ -291,12 +291,14 @@ namespace PIURiseCustom
 
         private static bool TryReadJpegFrameSize(Stream fs, out int width, out int height)
         {
-            fs.ReadByte(); // precision
+            width = 0;
+            height = 0;
+            if (fs.ReadByte() < 0) return false; // precision
             int hHi = fs.ReadByte(); int hLo = fs.ReadByte();
             int wHi = fs.ReadByte(); int wLo = fs.ReadByte();
-            bool complete = hHi >= 0 && hLo >= 0 && wHi >= 0 && wLo >= 0;
-            height = complete ? (hHi << 8) | hLo : 0;
-            width = complete ? (wHi << 8) | wLo : 0;
+            if (hHi < 0 || hLo < 0 || wHi < 0 || wLo < 0) return false;
+            height = (hHi << 8) | hLo;
+            width = (wHi << 8) | wLo;
             return width > 0 && height > 0;
         }
 
@@ -430,7 +432,7 @@ namespace PIURiseCustom
                 {
                     if (raw == null) continue;
                     string line = raw.Trim();
-                    if (string.IsNullOrEmpty(line) || line[0] == '#') continue;
+                    if (string.IsNullOrEmpty(line) || line[0] == '#' || line.StartsWith("//", StringComparison.Ordinal)) continue;
 
                     int sep = line.IndexOfAny(InfoSeparators);
                     if (sep < 0) continue;
