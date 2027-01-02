@@ -36,21 +36,10 @@ namespace PIURiseCustom
         {
             // 곡이 시작됐으면 직전 결과창 전환은 끝난 것이다. 예전엔 마라톤 전환 뒤 일시정지→나가기로 결과창을 거치지 않으면
             // 이 값이 true로 남아, 이후 모든 결과창(공식 곡 포함)에서 Esc(DoEscape)가 막혔다.
-            _transitionTriggered = false;
-            _activeResultUI = null;
-            _resultShownTime = -1f;
-
-            if (!SaveCustomConfig.CustomMarathon || string.IsNullOrEmpty(songId))
-            {
-                _playedIds.Clear();
+            bool inMarathon = SaveCustomConfig.CustomMarathon && !string.IsNullOrEmpty(songId) && CustomPackManager.IsCatalogSongId(songId);
+            ClearMarathonSession(clearPlayed: !inMarathon, destroyBanner: false, resetTransition: true);
+            if (!inMarathon)
                 return;
-            }
-
-            if (!CustomPackManager.IsCatalogSongId(songId))
-            {
-                _playedIds.Clear();
-                return;
-            }
 
             _playedIds.Add(songId);
             Mod.Log?.Msg($"[Marathon] 진행 중: {_playedIds.Count} / {CustomPackManager.CatalogSongs.Count} ({songId})");
@@ -378,15 +367,13 @@ namespace PIURiseCustom
                 {
                     SmokeTest.OnResultShown();
                     InGameOverlayUI.IsInStage = false;
-                    _transitionTriggered = false; // 새 결과창이 떴으면 이전 전환은 끝났다(공식 곡 결과창에서도 ESC가 막히지 않게)
                     if (__instance == null || !SaveCustomConfig.CustomMarathon || !Util.IsCurrentSongCustom())
                     {
-                        _playedIds.Clear();
-                        _activeResultUI = null;
-                        _resultShownTime = -1f;
+                        ClearMarathonSession(clearPlayed: true, destroyBanner: false, resetTransition: true);
                         return;
                     }
 
+                    _transitionTriggered = false; // 새 결과창이 떴으면 이전 전환은 끝났다(공식 곡 결과창에서도 ESC가 막히지 않게)
                     _activeResultUI = __instance;
                     _resultShownTime = Time.unscaledTime;
                 }
@@ -401,11 +388,7 @@ namespace PIURiseCustom
             {
                 try
                 {
-                    if (!_transitionTriggered)
-                        _playedIds.Clear();
-                    _activeResultUI = null;
-                    _resultShownTime = -1f;
-                    DestroyBanner();
+                    ClearMarathonSession(clearPlayed: !_transitionTriggered, destroyBanner: true);
                 }
                 catch (Exception ex) { HookFault.Report("ResultUI_OnHide_Marathon", ex); }
             }
