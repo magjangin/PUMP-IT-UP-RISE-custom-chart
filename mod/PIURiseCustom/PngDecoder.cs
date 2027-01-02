@@ -30,6 +30,13 @@ namespace PIURiseCustom
         private const long MaxPixels = 64L * 1024 * 1024; // RGBA 256MB 상한
         private const long MaxIdatBytes = 64L * 1024 * 1024; // 압축 IDAT 총합 상한(악성/손상 OOM 방어)
 
+        private const uint ChunkIhdr = 0x49484452; // "IHDR"
+        private const uint ChunkPlte = 0x504C5445; // "PLTE"
+        private const uint ChunkTrns = 0x74524E53; // "tRNS"
+        private const uint ChunkGama = 0x67414D41; // "gAMA"
+        private const uint ChunkIdat = 0x49444154; // "IDAT"
+        private const uint ChunkIend = 0x49454E44; // "IEND"
+
         public static bool IsPng(byte[] data) => data != null && IsPng(data.AsSpan());
 
         public static bool IsPng(ReadOnlySpan<byte> data) =>
@@ -159,24 +166,24 @@ namespace PIURiseCustom
 
                 switch (type)
                 {
-                    case 0x49484452: // IHDR
+                    case ChunkIhdr:
                         if (sawIhdr || len != 13 || !ReadHeader(data, body, png)) return false;
                         sawIhdr = true;
                         break;
-                    case 0x504C5445: // PLTE
+                    case ChunkPlte:
                         if (!sawIhdr || png.Palette != null || len == 0 || len > 768 || (len % 3) != 0) return false;
                         png.Palette = data.AsSpan(body, len).ToArray();
                         break;
-                    case 0x74524E53: // tRNS
+                    case ChunkTrns:
                         if (!sawIhdr || !ReadTransparency(data, body, len, png)) return false;
                         break;
-                    case 0x67414D41: // gAMA: 표준(1/2.2 = 45455) 근처가 아니면 Unity와 색이 달라질 수 있어 폴백
+                    case ChunkGama: // 표준(1/2.2 = 45455) 근처가 아니면 Unity와 색이 달라질 수 있어 폴백
                         if (len >= 4 && BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(body)) is < 45000 or > 46000) return false;
                         break;
-                    case 0x49444154: // IDAT
+                    case ChunkIdat:
                         if (!sawIhdr || !png.AddIdat(body, len)) return false;
                         break;
-                    case 0x49454E44: // IEND
+                    case ChunkIend:
                         return sawIhdr;
                 }
                 pos = body + len + 4; // CRC는 검사하지 않는다(깨진 데이터는 inflate·길이 검사에서 걸린다)
@@ -292,8 +299,9 @@ namespace PIURiseCustom
                 int a = raw[cur + i - bpp];
                 int b = raw[prev + i];
                 int c = raw[prev + i - bpp];
-                int p = a + b - c;
-                int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+                // p = a + b - c → p - a = b - c, p - b = a - c, p - c = (b - c) + (a - c)
+                int da = b - c, db = a - c;
+                int pa = Math.Abs(da), pb = Math.Abs(db), pc = Math.Abs(da + db);
                 int pred = (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
                 raw[cur + i] = (byte)(raw[cur + i] + pred);
             }
