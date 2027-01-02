@@ -61,7 +61,17 @@ namespace PIURiseCustom.Tests
         {
             string mod = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ThisFile()), "..", "..", "mod", "PIURiseCustom"));
             var bad = new List<string>();
-            foreach (string name in new[] { "GameplayOptionPatches.cs", "SongTableInjectorPatches.UIPatches.cs", "CustomMarathonPatches.cs", "NoteVisualPatches.Visuals.cs" })
+            foreach (string name in new[]
+            {
+                "GameplayOptionPatches.cs",
+                "SongTableInjectorPatches.cs",
+                "SongTableInjectorPatches.UIPatches.cs",
+                "CustomMarathonPatches.cs",
+                "CustomChannelPatches.cs",
+                "CustomMediaPatches.Video.cs",
+                "OfflineStubPatches.Hooks.cs",
+                "NoteVisualPatches.Visuals.cs"
+            })
             {
                 string[] lines = File.ReadAllLines(Path.Combine(mod, name));
                 bad.AddRange(lines.Select((l, i) => (l, i)).Where(x => Regex.IsMatch(x.l, @"^\s*catch\s*\{\s*\}\s*$")).Select(x => $"{name}:{x.i + 1}"));

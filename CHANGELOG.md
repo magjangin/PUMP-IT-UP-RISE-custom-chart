@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.17] - 2027-01-02
+
+플레이 동작은 그대로이며, 4회차 풀코스 감사(예외·누수·문서 정합성) 결과를 반영했습니다.
+
+### 수정
+- 자켓 이미지를 Unity 기본 방식으로 읽다 예외가 나면 생성한 `Texture2D`가 해제되지 않던 누수를 막았습니다(`SongTableInjectorPatches.JacketCache.LoadTextureWithUnity`).
+- `Sprite.Create`가 null을 반환할 때 `hideFlags` 대입으로 예외가 나던 경로를 `CustomChannelPatches`·`NoteVisualPatches`에서도 미리 걸러 텍스처를 정리합니다.
+- `CoShowNoMiss` 코루틴의 리플렉션 폴백 `WriteCurrent`에서도 프로퍼티 쓰기 가능 여부(`CanWrite`)를 확인하도록 보강했습니다.
+
+### 테스트·문서
+- `HookFaultTests`의 빈 `catch` 재발 방지 검사를 4개 → 8개 훅 파일(`SongTableInjectorPatches.cs`·`CustomChannelPatches.cs`·`CustomMediaPatches.Video.cs`·`OfflineStubPatches.Hooks.cs` 추가)로 넓혔습니다.
+- `AGENTS.md`(단위 테스트 214 → 219건)·`verification-history.md` 헤더·`docs/hooks.md`(`InGameUI.callMenu` `Prefix+Finalizer`)·다국어 README를 `v0.8.17` 기준으로 맞췄습니다.
+
+### 확인
+- 단위 테스트 219/219 통과, `PIURiseCustom`·`PIURiseSkeleton` Release `-warnaserror` 경고 0 / 오류 0. 게임 실행·인게임 검증은 이번 작업에서 생략.
+
 ## [0.8.16] - 2027-01-02
 
 ### 수정

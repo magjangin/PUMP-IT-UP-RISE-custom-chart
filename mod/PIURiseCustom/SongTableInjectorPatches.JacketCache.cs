@@ -263,13 +263,22 @@ namespace PIURiseCustom
                 return null;
             }
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            bool ok = ImageConversion.LoadImage(tex, new Il2CppStructArray<byte>(bytes), false);
-            if (!ok || tex.width <= 0 || tex.height <= 0)
+            bool ok;
+            try
+            {
+                ok = ImageConversion.LoadImage(tex, new Il2CppStructArray<byte>(bytes), false);
+                if (!ok || tex.width <= 0 || tex.height <= 0)
+                {
+                    Util.DestroySafe(tex);
+                    lock (_decodeLock) _jacketFailed.Add(jacketPath);
+                    Mod.Log?.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
+                    return null;
+                }
+            }
+            catch
             {
                 Util.DestroySafe(tex);
-                lock (_decodeLock) _jacketFailed.Add(jacketPath);
-                Mod.Log?.Warning($"[CustomJacket] ImageConversion.LoadImage 실패 ({jacketPath}, {bytes.Length} bytes) — 재시작 전까지 다시 시도하지 않음");
-                return null;
+                throw;
             }
             how = $"메인 스레드 디코딩 {sw.Elapsed.TotalMilliseconds:0.0}ms";
             return tex;

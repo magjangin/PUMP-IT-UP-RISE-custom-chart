@@ -403,7 +403,7 @@ namespace PIURiseCustom
             private static void WriteCurrent(object instance, object value)
             {
                 if (_setCurrent != null) _setCurrent(instance, value);
-                else if (_currentProp != null) _currentProp.SetValue(instance, value);
+                else if (_currentProp != null && _currentProp.CanWrite) _currentProp.SetValue(instance, value);
                 else if (_currentField != null) _currentField.SetValue(instance, value);
             }
 
