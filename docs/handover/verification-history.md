@@ -1,13 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.17`, 단위 테스트 219건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.18`, 단위 테스트 222건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.17`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.18`)
 
+- **v0.8.18 (2027-01-02)**: 머리줄 이름 뒤의 전각 공백·줄바꿈 없는 공백을 읽는다(형제 모드와 같은 규칙). `dotnet test` 222/222.
 - **v0.8.17 (2027-01-02, 4회차 풀코스)**: `JacketCache.LoadTextureWithUnity` 예외 시 `Texture2D` 누수 차단, `CustomChannelPatches`·`NoteVisualPatches` `Sprite.Create` null 방어, `CoShowNoMiss` `WriteCurrent` `CanWrite` 확인, `HookFaultTests` 빈 `catch` 검사 4개 → 8개 훅 파일 확대, `AGENTS.md`·`docs/hooks.md`·`verification-history.md` 정합성 갱신. `dotnet test` 219/219, Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.
 - **v0.8.16 (2027-01-02)**: 색 설정의 불투명도를 0~1로 적으면 거의 투명해지던 것 수정(불투명도는 1보다 클 때만 255로 나눈다). `SmokeTest.Tick`을 단계별로, `OfflineStubPatches.BuildStubResponse`·`GetOrStartParse`·`ParseBms`·`SaveCustomConfig`를 역할별로 분리. `dotnet test` 219/219. Steam판과 1.6.0 사본에서 커스텀 곡을 자동으로 두 번 이어 연주해 통과(노트 343개, 늦은 판정·놓친 노트 0).
 - **v0.8.15 (2027-01-01)**: `info.txt` 이름표를 형제 모드와 같은 목록으로 맞춤(`InfoField` 표), 색 이름 표(`NamedColors`, 정적 초기화에서 게임 `Color` 생성자를 부르지 않게 숫자로만 둔다), `JacketCache`·`BuildFingerprint` 분리. GitHub Actions `unit-tests.yml` 추가(순수 로직 시험만, 게임 DLL 불필요). `dotnet test` 219/219. 게시 전 `tools\smoke.ps1` Steam판·1.6.0 사본 모두 첫 회 PASS(343노트 두 번, 가장 긴 프레임 419ms·103ms는 곡 시작 직후).
