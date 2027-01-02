@@ -14,7 +14,7 @@ namespace PIURiseCustom
     /// - 켜기/끄기 값: 1/0, true/false, 켜짐/꺼짐, on/off, yes/no 모두 지원.
     /// - # 또는 // 로 시작하는 줄은 주석.
     /// </summary>
-    internal static class SaveCustomConfig
+    internal static partial class SaveCustomConfig
     {
         public static string ConfigDir
         {
@@ -99,79 +99,6 @@ namespace PIURiseCustom
         public static bool LaneCoverDebug { get; private set; } = false;
         // 무인 실기 점검(SmokeTest.cs). 부팅 때만 적용
         public static bool SmokeTest { get; private set; } = false;
-
-        private const string DefaultTemplate =
-@"# PIURiseCustom 모드 설정 파일 (SaveCustomKey/config.txt)
-# Sixtar Gate: STARTRAIL / DEFLATE 통합 규격과 호환됩니다.
-# 저장하면 다음 곡(플레이 씬에 들어갈 때)부터 적용됩니다. 게임을 다시 켤 필요는 없습니다.
-# 켜기/끄기 값: 1/0, true/false, 켜짐/꺼짐, on/off 모두 됩니다. # 또는 // 로 시작하는 줄은 주석입니다.
-
-# ===== [기본 / 오프라인] =====
-OfflineMode=1
-CustomEnabled=1
-CustomChartOffsetMs=0
-# 오프라인 모드에서 공식 DLC 곡을 전부 소유한 것으로 처리 (0=끔: DLC 없음으로 처리, 1=켬). 게임을 다시 켜야 적용
-UnlockAllDlc=0
-# 게임을 켤 때 나오는 경고문·로고·오프닝 영상(약 40초)을 자동으로 넘김 (0=끔, 1=켬). 게임을 다시 켜야 적용
-SkipIntro=0
-
-# ===== [플레이] =====
-AutoPlay=0
-AllPerfect=0
-BlockSave=1
-MaxScore=1000000
-
-# ===== [판정바] =====
-EnableJudgmentBar=1
-JudgmentBarVertical=1
-JudgmentBarShape=0
-JudgmentBarRangeShape=-1
-JudgmentBarSide=Center
-
-# ===== [키뷰어] =====
-EnableKeyViewer=1
-KeyViewerPressedColor=#26BFD9D9
-KeyViewerNormalColor=#141414A6
-KeyViewerGatePressedColor=#FF4081E6
-
-# ===== [노트 흔들림] =====
-NoteSway=0
-NoteSwayAmplitude=20
-NoteSwaySpeed=0.8
-NoteSwayDamping=1
-NoteSwayDampingTime=0.4
-
-# ===== [노트 속도 카오스] =====
-NoteSpeedChaos=0
-NoteSpeedChaosMin=0.6
-NoteSpeedChaosMax=1.8
-NoteSpeedChaosPerLane=1
-
-# ===== [커스텀 노트 스킨] =====
-CustomNotes=0
-
-# ===== [서든 / 히든] =====
-Sudden=0
-Hidden=0
-LaneCoverSoftness=24
-
-# ===== [페이드 인 / 페이드 아웃] =====
-FadeIn=0
-FadeInStart=100
-FadeInLength=20
-FadeOut=0
-FadeOutStart=20
-FadeOutLength=20
-
-# ===== [커스텀 곡 마라톤] =====
-CustomMarathon=0
-CustomMarathonAutoNext=0
-
-# ===== [진단] =====
-LaneCoverDebug=0
-# 무인 점검: 1로 두고 게임을 켜면 커스텀 곡을 자동으로 두 번 플레이해 보고 로그에 [SmokeTest] PASS/FAIL을 남김(소리 끔). 평소엔 0
-SmokeTest=0
-";
 
         private static readonly string[] DefaultTemplateLines = Util.SplitLines(DefaultTemplate);
         private static readonly Dictionary<string, string> DefaultTemplateMap = BuildDefaultTemplateMap();
@@ -537,134 +464,10 @@ SmokeTest=0
         // 예전엔 "Sudden=30%"·"AutoPlay=O" 같은 오타가 조용히 무시돼 설정이 왜 안 먹는지 로그로 알 수 없었다.
         private static readonly List<string> _invalidEntries = new();
 
-        private static bool IsAllHex(ReadOnlySpan<char> hex)
-        {
-            for (int i = 0; i < hex.Length; i++)
-            {
-                char c = hex[i];
-                bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
-                if (!ok) return false;
-            }
-            return hex.Length > 0;
-        }
-
         private static T Invalid<T>(string key, string raw, T fallback)
         {
             _invalidEntries.Add($"{key}={raw}");
             return fallback;
-        }
-
-        private static Color ParseColor(string key, string raw, Color fallback)
-        {
-            if (string.IsNullOrWhiteSpace(raw))
-                return fallback;
-
-            string s = raw.Trim();
-            if (TryParseNamedColor(s, out Color named)) return named;
-            if (TryParseHexColor(s, out Color hexColor)) return hexColor;
-            if (TryParseRgbColor(s, out Color rgbColor)) return rgbColor;
-            return Invalid(key, raw, fallback);
-        }
-
-        // 값은 숫자로만 둔다. 정적 초기화에서 게임의 Color 생성자를 부르다 실패하면 설정 클래스 전체를 못 쓰게 된다.
-        private static readonly Dictionary<string, (float R, float G, float B, float A)> NamedColors = BuildNamedColors();
-
-        private static Dictionary<string, (float R, float G, float B, float A)> BuildNamedColors()
-        {
-            var colors = new Dictionary<string, (float, float, float, float)>(StringComparer.OrdinalIgnoreCase);
-            void Add(string korean, string english, float r, float g, float b, float a) => colors[korean] = colors[english] = (r, g, b, a);
-            Add("시안", "cyan", 0f, 1f, 1f, 0.85f);
-            Add("마젠타", "magenta", 1f, 0f, 1f, 0.85f);
-            Add("노랑", "yellow", 1f, 0.92f, 0.016f, 0.85f);
-            Add("빨강", "red", 1f, 0.2f, 0.2f, 0.85f);
-            Add("파랑", "blue", 0.2f, 0.45f, 1f, 0.85f);
-            Add("초록", "green", 0.2f, 0.9f, 0.35f, 0.85f);
-            Add("흰색", "white", 1f, 1f, 1f, 0.9f);
-            Add("검정", "black", 0.08f, 0.08f, 0.08f, 0.85f);
-            Add("주황", "orange", 1f, 0.55f, 0.1f, 0.85f);
-            Add("보라", "purple", 0.65f, 0.25f, 1f, 0.85f);
-            Add("분홍", "pink", 1f, 0.4f, 0.7f, 0.85f);
-            Add("하늘", "sky", 0.35f, 0.8f, 1f, 0.85f);
-            Add("민트", "mint", 0.25f, 0.95f, 0.75f, 0.85f);
-            return colors;
-        }
-
-        private static bool TryParseNamedColor(string s, out Color color)
-        {
-            bool known = NamedColors.TryGetValue(s, out var c);
-            color = known ? new Color(c.R, c.G, c.B, c.A) : default;
-            return known;
-        }
-
-        private static bool TryParseHexByte(ReadOnlySpan<char> hex, int start, out byte value) =>
-            byte.TryParse(hex.Slice(start, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value);
-
-        private static bool TryParseHexColor(string s, out Color color)
-        {
-            color = default;
-            // #RRGGBB 또는 #RRGGBBAA (NumberStyles.HexNumber의 공백 허용 오인 방지를 위해 전 문자 16진수 확인)
-            if (s[0] != '#')
-                return false;
-            ReadOnlySpan<char> hex = s.AsSpan(1);
-            if (!IsAllHex(hex) || (hex.Length != 6 && hex.Length != 8))
-                return false;
-            if (!TryParseHexByte(hex, 0, out byte r) ||
-                !TryParseHexByte(hex, 2, out byte g) ||
-                !TryParseHexByte(hex, 4, out byte b))
-                return false;
-            byte a = 255;
-            if (hex.Length == 8 && !TryParseHexByte(hex, 6, out a))
-                return false;
-            color = new Color(r / 255f, g / 255f, b / 255f, a / 255f);
-            return true;
-        }
-
-        private static bool TryParseRgbColor(string s, out Color color)
-        {
-            color = default;
-            // R,G,B 또는 R,G,B,A (0..255 또는 0..1) — ReadOnlySpan 쉼표 분할로 배열·문자열 할당 제거
-            ReadOnlySpan<char> span = s.AsSpan();
-            int c1 = span.IndexOf(',');
-            if (c1 < 0) return false;
-            ReadOnlySpan<char> rest1 = span.Slice(c1 + 1);
-            int c2Rel = rest1.IndexOf(',');
-            if (c2Rel < 0) return false;
-
-            ReadOnlySpan<char> p0 = span.Slice(0, c1).Trim();
-            ReadOnlySpan<char> p1 = rest1.Slice(0, c2Rel).Trim();
-            ReadOnlySpan<char> rest2 = rest1.Slice(c2Rel + 1);
-            int c3Rel = rest2.IndexOf(',');
-            bool hasAlpha = c3Rel >= 0;
-            ReadOnlySpan<char> p2 = (hasAlpha ? rest2.Slice(0, c3Rel) : rest2).Trim();
-            ReadOnlySpan<char> p3 = hasAlpha ? rest2.Slice(c3Rel + 1).Trim() : ReadOnlySpan<char>.Empty;
-            if (hasAlpha && p3.IndexOf(',') >= 0) return false;
-
-            if (!float.TryParse(p0, NumberStyles.Float, CultureInfo.InvariantCulture, out float cr) || !float.IsFinite(cr) ||
-                !float.TryParse(p1, NumberStyles.Float, CultureInfo.InvariantCulture, out float cg) || !float.IsFinite(cg) ||
-                !float.TryParse(p2, NumberStyles.Float, CultureInfo.InvariantCulture, out float cb) || !float.IsFinite(cb))
-                return false;
-
-            bool scale255 = cr > 1f || cg > 1f || cb > 1f;
-            float ca;
-            if (hasAlpha)
-            {
-                // 알파만 잘못된 값도 조용히 넘기지 않고 "해석할 수 없는 값"에 모은다(v0.3.44)
-                if (!float.TryParse(p3, NumberStyles.Float, CultureInfo.InvariantCulture, out ca) || !float.IsFinite(ca))
-                    return false;
-                if (ca > 1f) scale255 = true;
-            }
-            else
-            {
-                ca = scale255 ? 255f : 1f;
-            }
-
-            float div = scale255 ? 255f : 1f;
-            color = new Color(
-                Math.Clamp(cr / div, 0f, 1f),
-                Math.Clamp(cg / div, 0f, 1f),
-                Math.Clamp(cb / div, 0f, 1f),
-                Math.Clamp(ca / div, 0f, 1f));
-            return true;
         }
     }
 }

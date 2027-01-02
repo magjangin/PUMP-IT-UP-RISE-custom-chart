@@ -100,67 +100,64 @@ namespace PIURiseCustom
             if (!float.IsFinite(extraOffsetMs))
                 extraOffsetMs = 0f;
             string key = CacheKey(path, extraOffsetMs);
-            Task<ParsedChart> task;
             TaskCompletionSource<ParsedChart> syncTcs = null;
             lock (_cacheLock)
             {
-                if (_cache.TryGetValue(key, out task))
+                if (_cache.TryGetValue(key, out var cached))
                 {
-                    if (!task.IsFaulted && !task.IsCanceled)
+                    if (!cached.IsFaulted && !cached.IsCanceled)
                     {
                         // LRU 갱신: 재플레이 중인 현재 곡이 FIFO 순번으로 먼저 밀리지 않게 뒤로 보낸다
                         _cacheOrder.Remove(key);
                         _cacheOrder.Add(key);
                         reused = true;
-                        return task;
+                        return cached;
                     }
                     _cache.Remove(key); // 실패한 파싱 작업은 즉시 캐시에서 비워 재시도 허용(v0.3.17)
                     _cacheOrder.Remove(key);
                 }
                 EvictOldestIfFull();
 
-                if (background)
-                {
-                    Task<ParsedChart> bgTask = null;
-                    bgTask = Task.Run(() =>
-                    {
-                        try
-                        {
-                            return ChartModel.Parse(path, extraOffsetMs);
-                        }
-                        catch
-                        {
-                            ForgetIfCurrent(key, bgTask);
-                            throw;
-                        }
-                    });
-                    // 프리페치 호출자가 반환 Task를 버려도 깨진 차트 예외가 UnobservedTaskException으로 GC에 남지 않게 관찰 처리(LoadFromFile 대기자는 그대로 예외 수신)
-                    bgTask.ContinueWith(static t => _ = t.Exception,
-                        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
-                    task = bgTask;
-                }
-                else
-                {
+                reused = false;
+                if (!background)
                     syncTcs = new TaskCompletionSource<ParsedChart>(TaskCreationOptions.RunContinuationsAsynchronously);
-                    task = syncTcs.Task;
-                }
+                var task = syncTcs?.Task ?? ParseInBackground(key, path, extraOffsetMs);
                 _cache[key] = task;
                 _cacheOrder.Add(key);
+                if (background)
+                    return task;
             }
 
-            reused = false;
-            if (syncTcs != null)
+            try
+            {
+                syncTcs.SetResult(ChartModel.Parse(path, extraOffsetMs));
+            }
+            catch (Exception ex)
+            {
+                ForgetIfCurrent(key, syncTcs.Task);
+                syncTcs.SetException(ex);
+            }
+            return syncTcs.Task;
+        }
+
+        private static Task<ParsedChart> ParseInBackground(string key, string path, float extraOffsetMs)
+        {
+            Task<ParsedChart> task = null;
+            task = Task.Run(() =>
             {
                 try
                 {
-                    syncTcs.SetResult(ChartModel.Parse(path, extraOffsetMs));
+                    return ChartModel.Parse(path, extraOffsetMs);
                 }
-                catch (Exception ex)
+                catch
                 {
                     ForgetIfCurrent(key, task);
-                    syncTcs.SetException(ex);
+                    throw;
                 }
-            }
+            });
+            // 프리페치 호출자가 반환 Task를 버려도 깨진 차트 예외가 UnobservedTaskException으로 GC에 남지 않게 관찰 처리(LoadFromFile 대기자는 그대로 예외 수신)
+            task.ContinueWith(static t => _ = t.Exception,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
             return task;
         }
 

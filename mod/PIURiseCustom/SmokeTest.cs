@@ -102,118 +102,115 @@ namespace PIURiseCustom
             float elapsed = now - _stepStart;
             switch (_step)
             {
-                case Step.Intro:
-                {
-                    // 경고문·로고·오프닝은 IntroSkipper가 넘긴다(점검 중에는 SkipIntro 설정과 상관없이 켜짐)
-                    if (UnityEngine.Object.FindObjectOfType<TitleMain>() != null) Go(Step.Title, ScreenTimeout);
-                    return;
-                }
-                case Step.Title:
-                {
-                    // 타이틀은 점검 일정 확인 콜백이 온 뒤(_maintenanceCheck)에만 키 입력을 받는다
-                    var title = UnityEngine.Object.FindObjectOfType<TitleMain>();
-                    if (title == null || !title._maintenanceCheck)
-                        return;
-                    StateManager.Instance.SetState(new State_009_ModeSelect());
-                    Go(Step.ModeSelect, ScreenTimeout);
-                    return;
-                }
-                case Step.ModeSelect:
-                {
-                    var ui = UnityEngine.Object.FindObjectOfType<ModeSelectMainUI>();
-                    if (ui == null || elapsed < UiSettleSeconds || ui._isMoving || ui._isTransitioning)
-                        return;
-                    if (ui._centerModeIndex != 0) { ui.OnSlotClickedByMouse(0); return; } // 0 = 워밍업
-                    ui.OnConfirmPressed();
-                    Go(Step.Station, ScreenTimeout);
-                    return;
-                }
-                case Step.Station:
-                {
-                    var st = ReadyStation();
-                    if (st == null || elapsed < UiSettleSeconds)
-                        return;
-                    if (st.CurChannel != CustomChannelPatches.CUSTOM_CHANNEL)
-                    {
-                        if (_channelTries > 0 && elapsed < UiSettleSeconds + _channelTries * 5f)
-                            return;
-                        if (++_channelTries > MaxChannelTries) { Fail($"CUSTOM 탭으로 옮겨지지 않았습니다(지금 채널 {st.CurChannel})"); return; }
-                        st.OnChannelBoxClicked(CustomChannelPatches.CUSTOM_CHANNEL);
-                        return;
-                    }
-                    if (!CustomPackManager.IsCatalogSongId(st.CurSongID))
-                    {
-                        var list = st._curlist;
-                        if (list == null || list.Count == 0) { Fail("CUSTOM 탭에 곡이 없습니다"); return; }
-                        st.OnSongBoxClicked(list[0].ContentID);
-                        return;
-                    }
-                    _songId = st.CurSongID;
-                    Go(Step.SongHold, ScreenTimeout);
-                    return;
-                }
-                case Step.SongHold:
-                {
-                    if (elapsed < SongHoldSeconds)
-                        return;
-                    var st = ReadyStation();
-                    if (st == null)
-                        return;
-                    if (!string.Equals(st.CurSongID, _songId, StringComparison.Ordinal)) { Fail($"고른 곡이 {_songId} → {st.CurSongID}로 바뀌었습니다"); return; }
-                    NotePreview(st);
-                    BeginRound(1);
-                    st.DoConfirm();
-                    return;
-                }
-                case Step.StageStart:
-                {
-                    var sc = StageController.Instance;
-                    if (!_stageStarted || sc == null || !sc.GameStarted)
-                        return;
-                    _playingSince = now;
-                    Go(Step.Playing, JudgeWaitSeconds + ScreenTimeout);
-                    return;
-                }
-                case Step.Playing:
-                    Probe(now);
-                    return;
-                case Step.Result:
-                {
-                    if (!_resultShown)
-                        return;
-                    if (_resultReadyAt < 0f)
-                    {
-                        // 결과 연출이 끝나면 게임이 입력 맵을 DanceGrade로 바꾼다(ResultUI.ActivateInput)
-                        if (!ResultAcceptsInput() && elapsed < ResultInputWaitSeconds)
-                            return;
-                        _resultReadyAt = now;
-                    }
-                    if (now - _resultReadyAt < ResultHoldSeconds)
-                        return;
-                    var ui = UnityEngine.Object.FindObjectOfType<ResultUI>();
-                    if (ui == null) { Fail("결과창이 사라졌습니다"); return; }
-                    if (_round == 1)
-                    {
-                        BeginRound(2);
-                        ui.DoReplay();
-                    }
-                    else
-                    {
-                        Go(Step.Back, ScreenTimeout);
-                        ui.DoEscape();
-                    }
-                    return;
-                }
-                case Step.Back:
-                {
-                    var st = ReadyStation();
-                    if (st == null || elapsed < UiSettleSeconds)
-                        return;
-                    if (!CustomPackManager.IsCatalogSongId(st.CurSongID)) { Fail($"선곡으로 돌아왔지만 커서가 커스텀 곡이 아닙니다({st.CurSongID})"); return; }
-                    Pass(now);
-                    return;
-                }
+                // 경고문·로고·오프닝은 IntroSkipper가 넘긴다(점검 중에는 SkipIntro 설정과 상관없이 켜짐)
+                case Step.Intro: if (UnityEngine.Object.FindObjectOfType<TitleMain>() != null) Go(Step.Title, ScreenTimeout); return;
+                case Step.Title: TickTitle(); return;
+                case Step.ModeSelect: if (elapsed >= UiSettleSeconds) TickModeSelect(); return;
+                case Step.Station: if (elapsed >= UiSettleSeconds) TickStation(elapsed); return;
+                case Step.SongHold: if (elapsed >= SongHoldSeconds) TickSongHold(); return;
+                case Step.StageStart: TickStageStart(now); return;
+                case Step.Playing: Probe(now); return;
+                case Step.Result: if (_resultShown) TickResult(now, elapsed); return;
+                case Step.Back: if (elapsed >= UiSettleSeconds) TickBack(now); return;
             }
+        }
+
+        private static void TickTitle()
+        {
+            // 타이틀은 점검 일정 확인 콜백이 온 뒤(_maintenanceCheck)에만 키 입력을 받는다
+            var title = UnityEngine.Object.FindObjectOfType<TitleMain>();
+            if (title == null || !title._maintenanceCheck)
+                return;
+            StateManager.Instance.SetState(new State_009_ModeSelect());
+            Go(Step.ModeSelect, ScreenTimeout);
+        }
+
+        private static void TickModeSelect()
+        {
+            var ui = UnityEngine.Object.FindObjectOfType<ModeSelectMainUI>();
+            if (ui == null || ui._isMoving || ui._isTransitioning)
+                return;
+            if (ui._centerModeIndex != 0) { ui.OnSlotClickedByMouse(0); return; } // 0 = 워밍업
+            ui.OnConfirmPressed();
+            Go(Step.Station, ScreenTimeout);
+        }
+
+        private static void TickStation(float elapsed)
+        {
+            var st = ReadyStation();
+            if (st == null)
+                return;
+            if (st.CurChannel != CustomChannelPatches.CUSTOM_CHANNEL)
+            {
+                if (_channelTries > 0 && elapsed < UiSettleSeconds + _channelTries * 5f)
+                    return;
+                if (++_channelTries > MaxChannelTries) { Fail($"CUSTOM 탭으로 옮겨지지 않았습니다(지금 채널 {st.CurChannel})"); return; }
+                st.OnChannelBoxClicked(CustomChannelPatches.CUSTOM_CHANNEL);
+                return;
+            }
+            if (!CustomPackManager.IsCatalogSongId(st.CurSongID))
+            {
+                var list = st._curlist;
+                if (list == null || list.Count == 0) { Fail("CUSTOM 탭에 곡이 없습니다"); return; }
+                st.OnSongBoxClicked(list[0].ContentID);
+                return;
+            }
+            _songId = st.CurSongID;
+            Go(Step.SongHold, ScreenTimeout);
+        }
+
+        private static void TickSongHold()
+        {
+            var st = ReadyStation();
+            if (st == null)
+                return;
+            if (!string.Equals(st.CurSongID, _songId, StringComparison.Ordinal)) { Fail($"고른 곡이 {_songId} → {st.CurSongID}로 바뀌었습니다"); return; }
+            NotePreview(st);
+            BeginRound(1);
+            st.DoConfirm();
+        }
+
+        private static void TickStageStart(float now)
+        {
+            var sc = StageController.Instance;
+            if (!_stageStarted || sc == null || !sc.GameStarted)
+                return;
+            _playingSince = now;
+            Go(Step.Playing, JudgeWaitSeconds + ScreenTimeout);
+        }
+
+        private static void TickResult(float now, float elapsed)
+        {
+            if (_resultReadyAt < 0f)
+            {
+                // 결과 연출이 끝나면 게임이 입력 맵을 DanceGrade로 바꾼다(ResultUI.ActivateInput)
+                if (!ResultAcceptsInput() && elapsed < ResultInputWaitSeconds)
+                    return;
+                _resultReadyAt = now;
+            }
+            if (now - _resultReadyAt < ResultHoldSeconds)
+                return;
+            var ui = UnityEngine.Object.FindObjectOfType<ResultUI>();
+            if (ui == null) { Fail("결과창이 사라졌습니다"); return; }
+            if (_round == 1)
+            {
+                BeginRound(2);
+                ui.DoReplay();
+            }
+            else
+            {
+                Go(Step.Back, ScreenTimeout);
+                ui.DoEscape();
+            }
+        }
+
+        private static void TickBack(float now)
+        {
+            var st = ReadyStation();
+            if (st == null)
+                return;
+            if (!CustomPackManager.IsCatalogSongId(st.CurSongID)) { Fail($"선곡으로 돌아왔지만 커서가 커스텀 곡이 아닙니다({st.CurSongID})"); return; }
+            Pass(now);
         }
 
         private static void BeginRound(int round)
