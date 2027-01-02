@@ -1,12 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.18` → 작업 브랜치 10회차 풀코스, 단위 테스트 252건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.19`, 단위 테스트 252건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.18`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.19`)
+
+- **v0.8.19 (2027-01-02, 10회차 풀코스)**: `Util.NormalizeHeaderBlanks` 통합으로 곡 목록 스캔에서도 BMS 전각/NBSP 공백을 동일하게 읽도록 수정, `SaveCustomConfig.Colors` `stackalloc`/전각 숫자/빈 문자열 가드, `SafePatcher` 빌드 지문 배열 통합·ACF 4MB 상한·`DescribeRoot` 다단 추적, `CustomMediaPatches` 오디오 캐시 메타데이터 오염 방지·프리페치 슬롯 보호, `CustomMediaPatches.Video` `HasBgaFile` 통합, `JacketCache` `uploadMs` 음수 가드, `PngDecoder` 청크 4CC 상수화·Paeth 단순화, `Metadata` precision EOF/`//` 주석 가드, `CustomPackManager` `GetEntriesSorted` 통합·`RelativeKey` 구분자 정규화, `HookFaultTests` 정규식 타임아웃 명시. `dotnet test` 252/252(+30), Release `-warnaserror` 경고 0 / 오류 0. **오프라인 빌드·단위 테스트 검증(이번 회차 실기 게임 실행 점검은 미실시)**.
 
 - **v0.8.18 (2027-01-02)**: 머리줄 이름 뒤의 전각 공백·줄바꿈 없는 공백을 읽는다(형제 모드와 같은 규칙). `dotnet test` 222/222. 게시 전 `tools\smoke.ps1`을 Steam판(144초)과 1.6.0 사본(130초)에서 돌려 둘 다 첫 회 PASS(노트 343개, 놓침 0). Steam판 첫 연주에서 가장 긴 프레임이 478ms(음악 4.4초)였고, 두 번째 연주는 5ms, 1.6.0 사본은 57ms였다.
 - **v0.8.17 (2027-01-02, 4회차 풀코스)**: `JacketCache.LoadTextureWithUnity` 예외 시 `Texture2D` 누수 차단, `CustomChannelPatches`·`NoteVisualPatches` `Sprite.Create` null 방어, `CoShowNoMiss` `WriteCurrent` `CanWrite` 확인, `HookFaultTests` 빈 `catch` 검사 4개 → 8개 훅 파일 확대, `AGENTS.md`·`docs/hooks.md`·`verification-history.md` 정합성 갱신. `dotnet test` 219/219, Release `-warnaserror` 경고 0 / 오류 0. **실기 미실시**.
