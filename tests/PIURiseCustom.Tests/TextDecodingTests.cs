@@ -368,5 +368,20 @@ namespace PIURiseCustom.Tests
         [InlineData(null, "")]
         public void ToFileUri_HandlesWindowsUncLinuxAndPercentPaths(string input, string expected)
             => Assert.Equal(expected, Util.ToFileUri(input));
+
+        [Theory]
+        [InlineData("#TITLE\u3000테스트 곡", "#TITLE 테스트 곡")]
+        [InlineData("#BPM\u00A0150", "#BPM 150")]
+        [InlineData("#ARTIST\t작곡가", "#ARTIST 작곡가")]
+        [InlineData("#TITLE 일반 공백", "#TITLE 일반 공백")]
+        [InlineData("", "")]
+        public void NormalizeHeaderBlanks_ReplacesTabFullWidthAndNbsp(string input, string expected)
+        {
+            string normalized = Util.NormalizeHeaderBlanks(input);
+            Assert.Equal(expected, normalized);
+            Assert.Equal(expected, Util.NormalizeHeaderBlanks(input.AsSpan()).ToString());
+            if (input == expected)
+                Assert.Same(input, normalized);
+        }
     }
 }

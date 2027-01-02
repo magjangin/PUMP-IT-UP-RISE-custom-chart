@@ -365,9 +365,7 @@ namespace PIURiseCustom
                     if (span[0] != '#' || (span.Length > 6 && span[6] == ':')) continue;
                 }
 
-                ReadOnlySpan<char> line = span.IndexOf('\t') >= 0
-                    ? span.ToString().Replace('\t', ' ').AsSpan()
-                    : span;
+                ReadOnlySpan<char> line = Util.NormalizeHeaderBlanks(span);
 
                 if (isUcs)
                     ScanUcsHeaderLine(line, pack, ref ucsBpmSet);

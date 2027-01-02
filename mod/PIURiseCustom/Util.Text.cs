@@ -23,6 +23,20 @@ namespace PIURiseCustom
         internal static readonly UTF8Encoding Utf8NoBom = new(false, false);
         private static readonly UTF32Encoding Utf32BeNoBom = new(bigEndian: true, byteOrderMark: false);
         private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
+        // BMS 헤더 이름과 값 사이의 탭·전각 공백(　)·줄바꿈 없는 공백(NBSP)을 일반 공백으로 맞춘다(v0.8.18).
+        private static readonly char[] HeaderBlanks = { '\t', '\u3000', '\u00A0' };
+
+        /// <summary>헤더 줄의 탭·전각 공백·줄바꿈 없는 공백을 일반 공백(' ')으로 바꾼다. 해당 문자가 없으면 새 문자열을 만들지 않는다.</summary>
+        internal static string NormalizeHeaderBlanks(string line) =>
+            string.IsNullOrEmpty(line) || line.IndexOfAny(HeaderBlanks) < 0
+                ? line
+                : string.Join(" ", line.Split(HeaderBlanks));
+
+        /// <summary>헤더 줄(ReadOnlySpan)의 탭·전각 공백·줄바꿈 없는 공백을 일반 공백(' ')으로 바꾼다. 해당 문자가 없으면 원본 Span을 그대로 돌려준다.</summary>
+        internal static ReadOnlySpan<char> NormalizeHeaderBlanks(ReadOnlySpan<char> line) =>
+            line.IsEmpty || line.IndexOfAny(HeaderBlanks) < 0
+                ? line
+                : string.Join(" ", line.ToString().Split(HeaderBlanks)).AsSpan();
         // 차트는 스레드 풀(CustomChartParsers.Prefetch)에서도 디코딩한다. 예전 "bool 플래그 → 등록" 방식은 한 스레드가 플래그만 세우고
         // 등록하기 전에 다른 스레드가 CP949를 찾으면 실패해 Latin1로 떨어져(제목·키음 이름 깨짐) 경쟁이 있었다 → 한 번만, 잠금으로 등록(v0.3.14).
         private static readonly Lazy<bool> _codePagesRegistered = new(() =>
