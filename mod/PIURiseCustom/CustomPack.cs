@@ -63,7 +63,7 @@ namespace PIURiseCustom
         {
             if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(dir))
                 return ".";
-            string rel = Path.GetRelativePath(root, dir).Replace(Path.DirectorySeparatorChar, '/');
+            string rel = Path.GetRelativePath(root, dir).Replace('\\', '/');
             return string.IsNullOrEmpty(rel) ? "." : rel;
         }
 
