@@ -1,12 +1,14 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.19` → 작업 브랜치 10회차 풀코스, 단위 테스트 273건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.20`, 단위 테스트 273건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.19`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.20`)
+
+- **v0.8.20 (2027-01-02, 10회차 풀코스)**: `Util.DestroySpriteAndTexture` 공용화로 고아 `Texture2D` 누수 방지(`NoteVisualPatches`/`CustomChannelPatches`/`InGameOverlayUI`), `Util.NormalizeHeaderBlanks` `stackalloc`/`ArrayPool` 단일 할당 최적화, `SongIdRegistry.NormalizeKey` 구분자 정규화 일관성, `SaveCustomConfig.ApplyVisualSettings` 분리 및 `AppendMissingKeys` 빈 경로 가드, `NoteVisualPatches` 캐시 초기화·죽은 스프라이트·`Unpatch` 중복 정리, `Mod` 종료 시 `HookFault.Sink` 해제 및 `LegacyNetCommandNameCount` 상수화, `CustomChartParsers.RemoveFromCacheLocked` 통합, `WarmFiles` 예산 상한 가드, `SmokeTest.SafeMusicTime` 예외 격리, `CustomMarathonPatches` 세션 초기화 통합, 단위 테스트 21건 보강. `dotnet test` 273/273(+21), Release `-warnaserror` 경고 0 / 오류 0. **오프라인 빌드·단위 테스트 검증(이번 회차 실기 게임 실행 점검은 미실시)**.
 
 - **v0.8.19 (2027-01-02, 10회차 풀코스)**: `Util.NormalizeHeaderBlanks` 통합으로 곡 목록 스캔에서도 BMS 전각/NBSP 공백을 동일하게 읽도록 수정, `SaveCustomConfig.Colors` `stackalloc`/전각 숫자/빈 문자열 가드, `SafePatcher` 빌드 지문 배열 통합·ACF 4MB 상한·`DescribeRoot` 다단 추적, `CustomMediaPatches` 오디오 캐시 메타데이터 오염 방지·프리페치 슬롯 보호, `CustomMediaPatches.Video` `HasBgaFile` 통합, `JacketCache` `uploadMs` 음수 가드, `PngDecoder` 청크 4CC 상수화·Paeth 단순화, `Metadata` precision EOF/`//` 주석 가드, `CustomPackManager` `GetEntriesSorted` 통합·`RelativeKey` 구분자 정규화, `HookFaultTests` 정규식 타임아웃 명시. `dotnet test` 252/252(+30), Release `-warnaserror` 경고 0 / 오류 0. **오프라인 빌드·단위 테스트 검증(이번 회차 실기 게임 실행 점검은 미실시)**.
 
