@@ -1,7 +1,7 @@
 # PUMP IT UP RISE — 검증 상태 및 버전별 감사 요약
 
 > 상위 허브 문서: [AGENTS.md](../../AGENTS.md)  
-> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.18`, 단위 테스트 222건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
+> 작성 2026-11-22, 최신화 2027-01-02 (`v0.8.18` → 작업 브랜치 10회차 풀코스, 단위 테스트 252건). 버전별 상세 변경은 [CHANGELOG.md](../../CHANGELOG.md), 단계별 진행 기록은 [PROGRESS.md](../../PROGRESS.md), 훅 전체 목록·업데이트 점검 절차는 [docs/hooks.md](../hooks.md) 참고.  
 > **확인** = 디스크·로그·의사코드로 직접 본 것, **추정** = 해석.
 
 ---
