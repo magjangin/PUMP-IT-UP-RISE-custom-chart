@@ -627,5 +627,36 @@ namespace PIURiseCustom.Tests
             Assert.Equal(expectedBpm, chart.Blocks[0].Bpm);
             Assert.Equal(0, chart.NoteCount);
         }
+
+        [Fact]
+        public void ParseUcs_BadTimingHeaderAndBadWidthRow_EmitWarnings()
+        {
+            string ucs = ":Format=1\n:Mode=Single\n:BPM=150,5\n:Delay=abc\nX..\nX....\n";
+            using var f = TempFile.WithText(".ucs", ucs);
+            var chart = ChartModel.ParseUcs(f.Path, 0f);
+            Assert.Equal(2, chart.NoteCount);
+            Assert.Contains(chart.Logs, l => l.Warn && l.Text.Contains("타이밍 헤더 2개"));
+            Assert.Contains(chart.Logs, l => l.Warn && l.Text.Contains("길이가 다른 행 1개"));
+        }
+
+        [Fact]
+        public void ParseBms_Channel03WithThreeDigitWav_StillUsesTwoDigitTokens()
+        {
+            string bms = "#BPM 120\n#WAV001 note.wav\n#00011:001\n#00103:780000\n#00111:001\n";
+            using var f = TempFile.WithText(".bms", bms);
+            var chart = ChartModel.ParseBms(f.Path, 0f);
+            Assert.Equal(2, chart.NoteCount);
+            Assert.All(chart.Blocks, b => Assert.True(b.Bpm >= 0.1f && b.Bpm <= 999f));
+        }
+
+        [Fact]
+        public void ParseBms_ZeroOrMissingBpm_FallsBackSafely()
+        {
+            string bms = "#BPM 0\n#00011:01\n";
+            using var f = TempFile.WithText(".bms", bms);
+            var chart = ChartModel.ParseBms(f.Path, 0f);
+            Assert.Equal(120f, chart.Blocks[0].Bpm);
+            Assert.Equal(1, chart.NoteCount);
+        }
     }
 }

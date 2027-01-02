@@ -417,5 +417,21 @@ namespace PIURiseCustom.Tests
             byte[] utf8Nfd = Encoding.UTF8.GetBytes("\u1107\u1169\u11B7");
             Assert.Equal("봄", Util.DecodeSmart(utf8Nfd));
         }
+
+        [Fact]
+        public void NormalizeHeaderBlanks_LongLineUsesPooledBufferAndReplacesAllKinds()
+        {
+            string title = new string('A', 300);
+            string input = $"#TITLE\t\u3000{title}\u00A0\tend";
+            string expected = $"#TITLE  {title}  end";
+            Assert.Equal(expected, Util.NormalizeHeaderBlanks(input));
+            Assert.Equal(expected, Util.NormalizeHeaderBlanks(input.AsSpan()).ToString());
+        }
+
+        [Fact]
+        public void NormalizeHeaderBlanks_NullReturnsNull()
+        {
+            Assert.Null(Util.NormalizeHeaderBlanks((string)null));
+        }
     }
 }
