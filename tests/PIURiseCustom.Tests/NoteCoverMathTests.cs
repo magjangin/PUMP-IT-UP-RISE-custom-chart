@@ -59,5 +59,29 @@ namespace PIURiseCustom.Tests
             Assert.Equal(1f, Held(0f, 0.8f, sudden: 30f, hidden: 30f), 3);
             Assert.Equal(0f, Held(0f, 0.2f, sudden: 30f, hidden: 30f), 3);
         }
+
+        [Fact]
+        public void Cover_Disabled_AlwaysReturnsOne()
+        {
+            Assert.Equal(1f, Alpha(0f), 3);
+            Assert.Equal(1f, Alpha(0.5f), 3);
+            Assert.Equal(1f, Alpha(1f), 3);
+        }
+
+        [Fact]
+        public void Fade_ZeroLength_DoesNotDivideByZero()
+        {
+            float aIn = NoteCoverMath.ComputeAlpha(0.5f, 0f, 0f, 0f, true, 60f, 0f, false, 0f, 0f);
+            float aOut = NoteCoverMath.ComputeAlpha(0.5f, 0f, 0f, 0f, false, 0f, 0f, true, 40f, 0f);
+            Assert.InRange(aIn, 0f, 1f);
+            Assert.InRange(aOut, 0f, 1f);
+        }
+
+        [Fact]
+        public void HeldLongNote_FadeInAndFadeOut_UsesMinimum()
+        {
+            Assert.Equal(0.5f, Held(0f, 0.1f, fadeIn: true, fadeOut: true), 3);
+            Assert.Equal(1f, Held(0f, 0.5f, fadeIn: true, fadeOut: true), 3);
+        }
     }
 }
