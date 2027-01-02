@@ -199,6 +199,9 @@ namespace PIURiseCustom
                             if (System.Threading.Volatile.Read(ref _warmGeneration) != gen)
                                 return;
                             total += n;
+                            // 읽는 도중 파일이 커지더라도 예열 상한을 넘겨 계속 읽지 않는다
+                            if (total >= WarmCacheBudgetBytes)
+                                break;
                         }
                         files++;
                     }

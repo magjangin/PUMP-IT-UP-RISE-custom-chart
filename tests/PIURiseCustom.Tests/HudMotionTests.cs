@@ -203,5 +203,29 @@ namespace PIURiseCustom.Tests
             Assert.Equal(0, key.Step(false, 10.01d));
             Assert.Equal(HudMotion.TapSteps, key.Step(true, 10.02d));
         }
+
+        [Fact]
+        public void ClockRegression_StaysFiniteAndInRange()
+        {
+            var key = new KeyGlow();
+            Assert.Equal(HudMotion.TapSteps, key.Step(true, 20d));
+            int held = key.Step(true, 10d);
+            Assert.InRange(held, 0, HudMotion.TapSteps);
+            int rel = key.Step(false, 5d);
+            Assert.InRange(rel, 0, HudMotion.ReleaseStep);
+
+            var trend = new OffsetTrend();
+            for (int i = 0; i < OffsetTrend.MinHits; i++)
+                trend.Add(10f, 20d);
+            float alpha = trend.Step(10d, out float at);
+            Assert.InRange(alpha, 0f, 1f);
+            Assert.True(float.IsFinite(at));
+
+            var glow = new SteadyGlow();
+            for (int i = 0; i < 15; i++)
+                glow.Add(true, 20d + i * 0.1d);
+            float gAlpha = glow.Step(5d);
+            Assert.InRange(gAlpha, 0f, SteadyGlow.MaxAlpha);
+        }
     }
 }

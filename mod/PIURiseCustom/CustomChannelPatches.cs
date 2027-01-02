@@ -53,7 +53,7 @@ namespace PIURiseCustom
         {
             Sprite cached = selected ? _customLabelSelected : _customLabelUnselected;
             if (Util.IsSpriteAlive(cached)) return cached;
-            Util.DestroySafe(cached);
+            Util.DestroySpriteAndTexture(cached);
 
             // 5x7 비트맵 폰트로 "CUSTOM" 텍스트 텍스처 생성 (256x64, 투명 배경)
             const int w = 256;

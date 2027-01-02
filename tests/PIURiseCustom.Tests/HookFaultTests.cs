@@ -47,6 +47,19 @@ namespace PIURiseCustom.Tests
         }
 
         [Fact]
+        public void 같은_훅의_반복은_10000번째도_남긴다()
+        {
+            var log = Capture(() =>
+            {
+                var ex = new InvalidOperationException("repeat");
+                for (int i = 0; i < 10005; i++) HookFault.Report("R", ex);
+            });
+            Assert.Equal(3, log.Count);
+            Assert.Contains("100번째", log[1]);
+            Assert.Contains("10000번째", log[2]);
+        }
+
+        [Fact]
         public void 연결된_로그가_없어도_예외를_내지_않는다()
         {
             HookFault.Reset();

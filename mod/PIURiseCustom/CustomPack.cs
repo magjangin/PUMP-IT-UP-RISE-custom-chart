@@ -63,8 +63,15 @@ namespace PIURiseCustom
         {
             if (string.IsNullOrEmpty(root) || string.IsNullOrEmpty(dir))
                 return ".";
-            string rel = Path.GetRelativePath(root, dir).Replace('\\', '/');
-            return string.IsNullOrEmpty(rel) ? "." : rel;
+            return NormalizeKey(Path.GetRelativePath(root, dir));
+        }
+
+        private static string NormalizeKey(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+                return ".";
+            string normalized = key.Trim().Replace('\\', '/');
+            return normalized.Length == 0 ? "." : normalized;
         }
 
         public static SongIdRegistry Load()
@@ -83,8 +90,10 @@ namespace PIURiseCustom
                     int eq = line.IndexOf('=');
                     if (eq <= 0) continue;
                     if (!int.TryParse(line.Substring(0, eq).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id <= BaseId) continue;
-                    string key = line.Substring(eq + 1).Trim();
-                    if (key.Length == 0 || !reg._byKey.TryAdd(key, id)) continue;
+                    string rawKey = line.Substring(eq + 1).Trim();
+                    if (rawKey.Length == 0) continue;
+                    string key = NormalizeKey(rawKey);
+                    if (!reg._byKey.TryAdd(key, id)) continue;
                     if (id > reg._maxId) reg._maxId = id;
                 }
             }
@@ -97,8 +106,7 @@ namespace PIURiseCustom
 
         public string GetOrAssign(string key)
         {
-            if (string.IsNullOrEmpty(key))
-                key = ".";
+            key = NormalizeKey(key);
             // 손으로 고친 표에서 두 폴더가 같은 번호를 가리키면 뒤쪽 폴더에 새 번호를 준다
             if (_byKey.TryGetValue(key, out int id) && _usedThisScan.Add(id))
                 return id.ToString(CultureInfo.InvariantCulture);

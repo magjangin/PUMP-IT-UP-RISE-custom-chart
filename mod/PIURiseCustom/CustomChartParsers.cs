@@ -68,15 +68,19 @@ namespace PIURiseCustom
 
             if (evictIdx >= 0)
             {
-                string oldKey = _cacheOrder[evictIdx];
-                _cacheOrder.RemoveAt(evictIdx);
-                _cache.Remove(oldKey);
+                RemoveFromCacheLocked(_cacheOrder[evictIdx]);
             }
             else
             {
                 _cache.Clear();
                 _cacheOrder.Clear();
             }
+        }
+
+        private static void RemoveFromCacheLocked(string key)
+        {
+            _cache.Remove(key);
+            _cacheOrder.Remove(key);
         }
 
         private static string CacheKey(string path, float extraOffsetMs)
@@ -113,8 +117,7 @@ namespace PIURiseCustom
                         reused = true;
                         return cached;
                     }
-                    _cache.Remove(key); // 실패한 파싱 작업은 즉시 캐시에서 비워 재시도 허용(v0.3.17)
-                    _cacheOrder.Remove(key);
+                    RemoveFromCacheLocked(key); // 실패한 파싱 작업은 즉시 캐시에서 비워 재시도 허용(v0.3.17)
                 }
                 EvictOldestIfFull();
 
@@ -168,8 +171,7 @@ namespace PIURiseCustom
             {
                 if (!_cache.TryGetValue(key, out var current) || !ReferenceEquals(current, task))
                     return;
-                _cache.Remove(key);
-                _cacheOrder.Remove(key);
+                RemoveFromCacheLocked(key);
             }
         }
 

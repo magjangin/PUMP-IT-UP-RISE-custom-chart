@@ -30,13 +30,35 @@ namespace PIURiseCustom
         internal static string NormalizeHeaderBlanks(string line) =>
             string.IsNullOrEmpty(line) || line.IndexOfAny(HeaderBlanks) < 0
                 ? line
-                : string.Join(" ", line.Split(HeaderBlanks));
+                : ReplaceHeaderBlanks(line.AsSpan());
 
         /// <summary>헤더 줄(ReadOnlySpan)의 탭·전각 공백·줄바꿈 없는 공백을 일반 공백(' ')으로 바꾼다. 해당 문자가 없으면 원본 Span을 그대로 돌려준다.</summary>
         internal static ReadOnlySpan<char> NormalizeHeaderBlanks(ReadOnlySpan<char> line) =>
             line.IsEmpty || line.IndexOfAny(HeaderBlanks) < 0
                 ? line
-                : string.Join(" ", line.ToString().Split(HeaderBlanks)).AsSpan();
+                : ReplaceHeaderBlanks(line).AsSpan();
+
+        private static string ReplaceHeaderBlanks(ReadOnlySpan<char> line)
+        {
+            char[] rented = null;
+            Span<char> buf = line.Length <= 256
+                ? stackalloc char[line.Length]
+                : (rented = ArrayPool<char>.Shared.Rent(line.Length)).AsSpan(0, line.Length);
+            try
+            {
+                for (int i = 0; i < line.Length; i++)
+                {
+                    char c = line[i];
+                    buf[i] = c == '\t' || c == '\u3000' || c == '\u00A0' ? ' ' : c;
+                }
+                return new string(buf);
+            }
+            finally
+            {
+                if (rented != null)
+                    ArrayPool<char>.Shared.Return(rented);
+            }
+        }
         // 차트는 스레드 풀(CustomChartParsers.Prefetch)에서도 디코딩한다. 예전 "bool 플래그 → 등록" 방식은 한 스레드가 플래그만 세우고
         // 등록하기 전에 다른 스레드가 CP949를 찾으면 실패해 Latin1로 떨어져(제목·키음 이름 깨짐) 경쟁이 있었다 → 한 번만, 잠금으로 등록(v0.3.14).
         private static readonly Lazy<bool> _codePagesRegistered = new(() =>

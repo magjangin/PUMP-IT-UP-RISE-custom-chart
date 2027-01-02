@@ -43,7 +43,7 @@ namespace PIURiseCustom
         internal static float LastLaneScreenHeight = 600f;
         internal static bool LastScrollUp = true; // PIU 기본은 아래→위 스크롤
 
-        public static void ResetForNewStage()
+        private static void ResetStageCaches()
         {
             _noteBase.Clear();
             _noteChaosMult.Clear();
@@ -52,6 +52,11 @@ namespace PIURiseCustom
             _laneChaosInitialized = false;
             _frameCacheIndex = -1;
             LastJudgeScreenY = -1f;
+        }
+
+        public static void ResetForNewStage()
+        {
+            ResetStageCaches();
 
             if (SaveCustomConfig.CustomNotes)
             {
@@ -65,18 +70,12 @@ namespace PIURiseCustom
 
         internal static void ClearStage()
         {
-            _noteBase.Clear();
-            _noteChaosMult.Clear();
-            _noteBase.TrimExcess();
-            _noteChaosMult.TrimExcess();
-            _laneChaosInitialized = false;
-            _frameCacheIndex = -1;
+            ResetStageCaches();
             _frameCam = null;
             _frameScreenRead = false;
             _frameJudgeValid = false;
             _frameCurTimeValid = false;
             Array.Clear(_frameLaneJudgeValid, 0, _frameLaneJudgeValid.Length);
-            LastJudgeScreenY = -1f;
         }
 
         private static void InitLaneChaosMultipliers()
@@ -123,20 +122,22 @@ namespace PIURiseCustom
 
         // CustomNotes/ 폴더에 PNG를 넣거나 빼면(폴더 수정 시각이 바뀜) 다음 곡 시작 때 다시 읽는다(v0.3.33).
         // 예전엔 한 번 읽으면(빈 폴더였어도) 게임을 다시 켤 때까지 그대로였다. 같은 이름 파일을 덮어쓰는 것은 폴더 시각이 안 바뀔 수 있다.
-        private static void ReloadCustomNotesIfFolderChanged()
+        private static bool HasDeadLaneSprite()
         {
-            if (!_customSpritesLoaded)
-                return;
-            bool anyDead = false;
             for (int i = 0; i < _customLaneSprites.Length; i++)
             {
                 var s = _customLaneSprites[i];
                 if (s is not null && (s == null || s.texture == null))
-                {
-                    anyDead = true;
-                    break;
-                }
+                    return true;
             }
+            return false;
+        }
+
+        private static void ReloadCustomNotesIfFolderChanged()
+        {
+            if (!_customSpritesLoaded)
+                return;
+            bool anyDead = HasDeadLaneSprite();
             if (!anyDead)
             {
                 string dir = CustomNotesDir;
@@ -163,14 +164,7 @@ namespace PIURiseCustom
             {
                 var old = _customLaneSprites[i];
                 _customLaneSprites[i] = null;
-                if (old == null) continue;
-                try
-                {
-                    var tex = old.texture;
-                    Util.DestroySafe(old);
-                    Util.DestroySafe(tex);
-                }
-                catch { }
+                Util.DestroySpriteAndTexture(old);
             }
         }
 
@@ -367,9 +361,7 @@ namespace PIURiseCustom
                     }
                     else
                     {
-                        harmony.Unpatch(_shortTarget, _shortPatch);
-                        if (_longTarget != null)
-                            harmony.Unpatch(_longTarget, _longPatch);
+                        UnpatchTargets(harmony, swallowErrors: false);
                         _attached = false;
                         Mod.Log?.Msg("[NoteVisual] 노트 비주얼 기능이 모두 꺼져 LateUpdate 훅을 뗐습니다");
                     }
@@ -381,12 +373,30 @@ namespace PIURiseCustom
                     // 일반 노트만 붙고 롱노트에서 실패한 경우처럼 반쯤 붙은 상태로 남으면, 기능을 꺼도 다시는 떼지 못하므로 붙은 쪽을 되돌린다
                     if (want)
                     {
-                        try { harmony.Unpatch(_shortTarget, _shortPatch); } catch { }
-                        if (_longTarget != null) { try { harmony.Unpatch(_longTarget, _longPatch); } catch { } }
+                        UnpatchTargets(harmony, swallowErrors: true);
                         _attached = false;
                     }
                     Mod.Log?.Warning($"[NoteVisual] LateUpdate 훅 {(want ? "부착" : "해제")} 실패 — 노트 비주얼 기능 비활성: {ex.GetType().Name}: {ex.Message}");
                 }
+            }
+
+            private static void UnpatchTargets(HarmonyLib.Harmony harmony, bool swallowErrors)
+            {
+                UnpatchOne(harmony, _shortTarget, _shortPatch, swallowErrors);
+                if (_longTarget != null)
+                    UnpatchOne(harmony, _longTarget, _longPatch, swallowErrors);
+            }
+
+            private static void UnpatchOne(HarmonyLib.Harmony harmony, MethodInfo target, MethodInfo patch, bool swallowErrors)
+            {
+                if (target == null || patch == null) return;
+                if (!swallowErrors)
+                {
+                    harmony.Unpatch(target, patch);
+                    return;
+                }
+                try { harmony.Unpatch(target, patch); }
+                catch { }
             }
         }
     }
