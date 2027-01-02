@@ -156,6 +156,8 @@ namespace PIURiseCustom
         /// </summary>
         private static void AppendMissingKeys()
         {
+            if (string.IsNullOrEmpty(ConfigPath))
+                return;
             try
             {
                 byte[] bytes = Util.ReadAllBytesShared(ConfigPath);
@@ -379,6 +381,16 @@ namespace PIURiseCustom
 
         private static void ApplyVisualSettings(Dictionary<string, string> map)
         {
+            ApplySwayAndChaosSettings(map);
+
+            // [커스텀 노트 스킨]
+            if (map.TryGetValue("CustomNotes", out string v)) CustomNotes = ParseBool("CustomNotes", v, CustomNotes);
+
+            ApplyCoverAndFadeSettings(map);
+        }
+
+        private static void ApplySwayAndChaosSettings(Dictionary<string, string> map)
+        {
             // [노트 흔들림]
             if (map.TryGetValue("NoteSway", out string v)) NoteSway = ParseBool("NoteSway", v, NoteSway);
             if (map.TryGetValue("NoteSwayAmplitude", out v)) NoteSwayAmplitude = Math.Clamp(ParseFloat("NoteSwayAmplitude", v, NoteSwayAmplitude), 0f, 500f);
@@ -391,12 +403,12 @@ namespace PIURiseCustom
             if (map.TryGetValue("NoteSpeedChaosMin", out v)) NoteSpeedChaosMin = Math.Clamp(ParseFloat("NoteSpeedChaosMin", v, NoteSpeedChaosMin), 0.1f, 20f);
             if (map.TryGetValue("NoteSpeedChaosMax", out v)) NoteSpeedChaosMax = Math.Clamp(ParseFloat("NoteSpeedChaosMax", v, NoteSpeedChaosMax), NoteSpeedChaosMin, 20f);
             if (map.TryGetValue("NoteSpeedChaosPerLane", out v)) NoteSpeedChaosPerLane = ParseBool("NoteSpeedChaosPerLane", v, NoteSpeedChaosPerLane);
+        }
 
-            // [커스텀 노트 스킨]
-            if (map.TryGetValue("CustomNotes", out v)) CustomNotes = ParseBool("CustomNotes", v, CustomNotes);
-
+        private static void ApplyCoverAndFadeSettings(Dictionary<string, string> map)
+        {
             // [서든 / 히든]
-            if (map.TryGetValue("Sudden", out v)) Sudden = Math.Clamp(ParseFloat("Sudden", v, Sudden), 0f, 90f);
+            if (map.TryGetValue("Sudden", out string v)) Sudden = Math.Clamp(ParseFloat("Sudden", v, Sudden), 0f, 90f);
             if (map.TryGetValue("Hidden", out v)) Hidden = Math.Clamp(ParseFloat("Hidden", v, Hidden), 0f, 90f);
             if (Sudden + Hidden > 90f)
                 Hidden = MathF.Max(0f, 90f - Sudden);
