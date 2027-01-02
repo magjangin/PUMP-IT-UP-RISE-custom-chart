@@ -6,6 +6,8 @@ Unity `2022.3.62f2` **IL2CPP**(v31) + MelonLoader `0.7.5`(0.7.3도 확인됨) �
 
 ---
 
+> **게시 대기 (2027-01-02):** `v0.8.18`은 코드만 `main`에 있다. 빌드와 오프라인 시험은 통과했지만 게임 점검을 못 해서 태그·릴리스·설치본 교체를 하지 않았다. 지금 게시본은 `v0.8.17`이다. 게임 점검을 통과한 DLL을 다시 빌드하지 말고 그대로 게시한 뒤 이 줄을 지울 것.
+
 ## 핵심 불변 규칙 (Always-On Invariants)
 
 1. **로컬 Steam 우회 & `UnlockAllDlc=0`**: DRM-free 바이너리이며 Goldberg 교체 시 `SteamClient.Init` 충돌로 종료된다. 원본 `steam_api64.dll` + C# 훅(`OfflineStubPatches`)만 쓰고 `UnlockAllDlc` 기본값은 `0`을 유지한다.
