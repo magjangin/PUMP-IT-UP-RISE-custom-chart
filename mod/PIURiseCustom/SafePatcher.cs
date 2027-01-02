@@ -34,6 +34,7 @@ namespace PIURiseCustom
 
         private static readonly BuildFingerprint VerifiedBuild = new(VerifiedSteamBuildId, VerifiedGameVersion, VerifiedGameAssemblySize, VerifiedMetadataSize);
         private static readonly BuildFingerprint LegacyVerifiedBuild = new(LegacyVerifiedSteamBuildId, LegacyVerifiedGameVersion, LegacyVerifiedGameAssemblySize, LegacyVerifiedMetadataSize);
+        private static readonly BuildFingerprint[] KnownVerifiedBuilds = { LegacyVerifiedBuild, VerifiedBuild };
 
         /// <summary>검증한 빌드 하나. 빌드 번호·게임 버전은 못 읽었으면(null) 어긋난 것으로 보지 않고, 파일 크기는 둘 다 같아야 한다.</summary>
         private readonly struct BuildFingerprint
@@ -294,17 +295,27 @@ namespace PIURiseCustom
         {
             if (ex == null) return string.Empty;
             var root = ex;
-            while (root.InnerException != null) root = root.InnerException;
-            if (root is ReflectionTypeLoadException rtle && rtle.LoaderExceptions != null)
+            for (int depth = 0; depth < 8; depth++)
             {
-                foreach (var le in rtle.LoaderExceptions)
+                if (root.InnerException != null)
                 {
-                    if (le != null)
+                    root = root.InnerException;
+                    continue;
+                }
+                if (root is ReflectionTypeLoadException rtle && rtle.LoaderExceptions != null)
+                {
+                    Exception firstLoader = null;
+                    foreach (var le in rtle.LoaderExceptions)
                     {
-                        root = le;
-                        break;
+                        if (le != null) { firstLoader = le; break; }
+                    }
+                    if (firstLoader != null && !ReferenceEquals(firstLoader, root))
+                    {
+                        root = firstLoader;
+                        continue;
                     }
                 }
+                break;
             }
             return root == ex ? $"{ex.GetType().Name}: {ex.Message}" : $"{ex.Message} -> {root.GetType().Name}: {root.Message}";
         }
@@ -322,17 +333,26 @@ namespace PIURiseCustom
             long asmSize = TryGetFileSize("GameAssembly.dll");
             long metaSize = TryGetFileSize(Path.Combine(DataFolderName(), "il2cpp_data", "Metadata", "global-metadata.dat"));
 
-            bool matchesLegacy = LegacyVerifiedBuild.Matches(buildId, appVersion, asmSize, metaSize);
-            bool matches = matchesLegacy || VerifiedBuild.Matches(buildId, appVersion, asmSize, metaSize);
+            int matchedIdx = -1;
+            bool filesMatched = false;
+            for (int i = 0; i < KnownVerifiedBuilds.Length; i++)
+            {
+                if (KnownVerifiedBuilds[i].Matches(buildId, appVersion, asmSize, metaSize) && matchedIdx < 0)
+                    matchedIdx = i;
+                if (KnownVerifiedBuilds[i].HasFiles(asmSize, metaSize))
+                    filesMatched = true;
+            }
+            bool matches = matchedIdx >= 0;
             BuildFingerprintMatched = matches;
 
             string fingerprint = asmSize < 0 && metaSize < 0
                 ? "파일 지문 읽기 실패"
-                : VerifiedBuild.HasFiles(asmSize, metaSize) || LegacyVerifiedBuild.HasFiles(asmSize, metaSize)
+                : filesMatched
                     ? "파일 지문 일치"
                     : $"파일 지문 불일치(GameAssembly {asmSize}, metadata {metaSize})";
+            BuildFingerprint labelBuild = matches ? KnownVerifiedBuilds[matchedIdx] : VerifiedBuild;
             string info = $"[Build] Steam buildid={buildId ?? "(알 수 없음)"}, 게임 버전={appVersion ?? "(알 수 없음)"}, {fingerprint} " +
-                          $"(검증 빌드 {(matchesLegacy ? LegacyVerifiedBuild : VerifiedBuild).Label})";
+                          $"(검증 빌드 {labelBuild.Label})";
 
             if (!matches)
                 Mod.Log?.Warning(info + " — 검증되지 않은 빌드입니다. 패치 실패·오동작 시 AGENTS.md, docs/hooks.md를 참고하세요.");
@@ -387,6 +407,9 @@ namespace PIURiseCustom
 
                 string acf = Path.Combine(steamApps.FullName, "appmanifest_2756930.acf");
                 if (!File.Exists(acf)) return null;
+                // 정상 ACF는 수 KB 수준이다. 손상·비정상 대용량 파일로 부팅이 멈추지 않도록 상한을 둔다.
+                const long MaxAcfBytes = 4L * 1024 * 1024;
+                if (new FileInfo(acf).Length > MaxAcfBytes) return null;
 
                 string text = Util.DecodeSmart(Util.ReadAllBytesShared(acf));
                 var m = BuildIdRegex.Match(text);

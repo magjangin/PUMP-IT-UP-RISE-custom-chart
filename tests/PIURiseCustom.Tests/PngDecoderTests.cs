@@ -203,5 +203,76 @@ namespace PIURiseCustom.Tests
             });
             Assert.Null(PngDecoder.TryDecode(png));
         }
+
+        [Fact]
+        public void Rgba16_TakesHighBytes()
+        {
+            // 1×1 16-bit RGBA: R=0xAB12, G=0xCD34, B=0xEF56, A=0x8000
+            byte[] raw = { 0, 0xAB, 0x12, 0xCD, 0x34, 0xEF, 0x56, 0x80, 0x00 };
+            var img = PngDecoder.TryDecode(BuildPng(Ihdr(1, 1, 16, 6), raw));
+            Assert.NotNull(img);
+            Assert.Equal(new byte[] { 0xAB, 0xCD, 0xEF, 0x80 }, img.Rgba);
+        }
+
+        [Fact]
+        public void Gray1BitAnd4Bit_ScaleTo8Bit()
+        {
+            // 4×1 1-bit Gray: 0b1010_0000 → 255, 0, 255, 0
+            var g1 = PngDecoder.TryDecode(BuildPng(Ihdr(4, 1, 1, 0), new byte[] { 0, 0b1010_0000 }));
+            Assert.NotNull(g1);
+            Assert.Equal(new byte[]
+            {
+                255, 255, 255, 255,  0, 0, 0, 255,
+                255, 255, 255, 255,  0, 0, 0, 255
+            }, g1.Rgba);
+
+            // 2×1 4-bit Gray: 0x0F → 0, 255
+            var g4 = PngDecoder.TryDecode(BuildPng(Ihdr(2, 1, 4, 0), new byte[] { 0, 0x0F }));
+            Assert.NotNull(g4);
+            Assert.Equal(new byte[] { 0, 0, 0, 255, 255, 255, 255, 255 }, g4.Rgba);
+        }
+
+        [Fact]
+        public void StandardGamma_IsAccepted()
+        {
+            byte[] png = BuildPng(Ihdr(2, 2, 8, 6), Rgba2x2Raw, ms =>
+            {
+                var g = new byte[4];
+                BinaryPrimitives.WriteUInt32BigEndian(g, 45455);
+                Chunk(ms, "gAMA", g);
+            });
+            Assert.NotNull(PngDecoder.TryDecode(png));
+        }
+
+        [Fact]
+        public void InvalidPlteLength_AndUnknownFilter_FallBack()
+        {
+            byte[] badPlte = BuildPng(Ihdr(1, 1, 8, 3), new byte[] { 0, 0 }, ms => Chunk(ms, "PLTE", new byte[] { 1, 2, 3, 4 }));
+            Assert.Null(PngDecoder.TryDecode(badPlte));
+            Assert.Null(PngDecoder.TryDecode(BuildPng(Ihdr(1, 1, 8, 0), new byte[] { 5, 10 })));
+        }
+
+        [Fact]
+        public void IdatBeforeIhdr_FallsBack()
+        {
+            using var ms = new MemoryStream();
+            ms.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+            Chunk(ms, "IDAT", Zlib(new byte[] { 0, 10 }));
+            Chunk(ms, "IHDR", Ihdr(1, 1, 8, 0));
+            Chunk(ms, "IEND", Array.Empty<byte>());
+            Assert.Null(PngDecoder.TryDecode(ms.ToArray()));
+        }
+
+        [Fact]
+        public void PaethFilter_FirstRow_MatchesSub()
+        {
+            // 3×1 Gray8, first row filter 4 (Paeth) == Sub: raw(10, 5, 7) → 10, 15, 22
+            var img = PngDecoder.TryDecode(BuildPng(Ihdr(3, 1, 8, 0), new byte[] { 4, 10, 5, 7 }));
+            Assert.NotNull(img);
+            Assert.Equal(new byte[]
+            {
+                10, 10, 10, 255,  15, 15, 15, 255,  22, 22, 22, 255
+            }, img.Rgba);
+        }
     }
 }

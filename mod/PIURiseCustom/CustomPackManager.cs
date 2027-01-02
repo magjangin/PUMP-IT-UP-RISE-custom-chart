@@ -262,37 +262,26 @@ namespace PIURiseCustom
         /// DEFLATE/STARGAZER 규격: 차트(.ucs/.bms/.bme/.bml), info.txt(readme 제외 .txt), .png/.jpg, .mp4/.webm,
         /// 또는 지정 이름의 음원(.ogg/.mp3)이 직접 존재할 때만 곡 폴더로 인정 (.wav 키음 폴더 제외).
         /// </summary>
-        private static string[] GetFilesSorted(string dir)
-        {
-            if (string.IsNullOrEmpty(dir))
-                return Array.Empty<string>();
-            try
-            {
-                // macOS가 USB·네트워크 폴더에 남기는 부속 파일(._이름)은 확장자가 진짜와 같고 이름순 맨 앞이라, 차트·자켓·음원으로 먼저 골라졌다.
-                var files = Array.FindAll(Directory.GetFiles(dir), f => !Util.IsMacSidecarFile(f));
-                Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-                return files;
-            }
-            catch (Exception ex)
-            {
-                Mod.Log?.Warning($"[hwa] 파일 목록 읽기 실패 ({dir}): {ex.Message}");
-                return Array.Empty<string>();
-            }
-        }
+        private static string[] GetFilesSorted(string dir) =>
+            GetEntriesSorted(dir, Directory.GetFiles, "파일 목록");
 
-        private static string[] GetDirectoriesSorted(string dir)
+        private static string[] GetDirectoriesSorted(string dir) =>
+            GetEntriesSorted(dir, Directory.GetDirectories, "하위 폴더 목록");
+
+        private static string[] GetEntriesSorted(string dir, Func<string, string[]> listEntries, string kindLabel)
         {
             if (string.IsNullOrEmpty(dir))
                 return Array.Empty<string>();
             try
             {
-                var dirs = Array.FindAll(Directory.GetDirectories(dir), d => !Util.IsMacSidecarFile(d));
-                Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
-                return dirs;
+                // macOS가 USB·네트워크 폴더에 남기는 부속 파일/폴더(._이름)는 확장자가 진짜와 같고 이름순 맨 앞이라 오선택된다.
+                var entries = Array.FindAll(listEntries(dir), e => !Util.IsMacSidecarFile(e));
+                Array.Sort(entries, StringComparer.OrdinalIgnoreCase);
+                return entries;
             }
             catch (Exception ex)
             {
-                Mod.Log?.Warning($"[hwa] 하위 폴더 목록 읽기 실패 ({dir}): {ex.Message}");
+                Mod.Log?.Warning($"[hwa] {kindLabel} 읽기 실패 ({dir}): {ex.Message}");
                 return Array.Empty<string>();
             }
         }

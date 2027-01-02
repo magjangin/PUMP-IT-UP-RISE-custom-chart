@@ -101,12 +101,13 @@ namespace PIURiseCustom
                     return;
                 if (FindAudioEntry(path, fi.Length, fi.LastWriteTimeUtc) != null)
                     return;
-                var e = AddAudioEntry(path, fi.Length, fi.LastWriteTimeUtc);
-                e.Read = Task.Run(() =>
+                var readTask = Task.Run(() =>
                 {
                     try { return Util.ReadAllBytesShared(path); }
                     catch { return null; }
                 }); // 다른 프로그램이 열어 둔 음원도 읽는다(v0.3.31). 캐시 축출 시 미관찰 예외(UnobservedTaskException) 방지
+                var e = AddAudioEntry(path, fi.Length, fi.LastWriteTimeUtc);
+                e.Read = readTask;
             }
             catch { }
         }
@@ -151,7 +152,8 @@ namespace PIURiseCustom
             var il = new Il2CppStructArray<byte>(bytes);
             double copyMs = sw.Elapsed.TotalMilliseconds;
 
-            if (bytes.LongLength <= AudioCacheMaxBytes)
+            // 재읽기 도중 파일 크기가 달라졌다면 이전 크기·시각 메타데이터로 캐시를 오염시키지 않는다
+            if (bytes.LongLength == len && bytes.LongLength <= AudioCacheMaxBytes)
             {
                 e ??= AddAudioEntry(path, len, writeUtc);
                 e.IlBytes = il;

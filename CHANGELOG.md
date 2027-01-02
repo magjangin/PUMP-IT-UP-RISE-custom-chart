@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.8.19] - 2027-01-02
+
+플레이 동작은 그대로 유지하며, 10회차 풀코스 감사·리팩토링·업데이트 내성·최적화·경계 테스트 보강을 반영했습니다.
+
+### 수정
+- **곡 목록 스캔의 BMS 전각/NBSP 공백 처리 통일 (`Util.Text.cs`, `ChartModel.BmsHeader.cs`, `CustomPackManager.Metadata.cs`):** v0.8.18에서 채보 파서만 고쳤던 탭·전각 공백(`　`)·줄바꿈 없는 공백(`U+00A0`) 정규화를 `Util.NormalizeHeaderBlanks`로 통합해 선곡 목록 헤더 스캔에서도 `#TITLE`·`#ARTIST`·`#BPM`·`#PLAYLEVEL`이 동일하게 읽히도록 수정했습니다.
+- **오디오 캐시 메타데이터 오염 방지·프리페치 슬롯 보호 (`CustomMediaPatches.cs`):** 재읽기 도중 파일 크기가 바뀐 경우 이전 크기·시각 메타데이터로 캐시하지 않도록 막고, `PrefetchAudio`에서 `Task.Run` 성공 뒤에만 2칸 MRU 슬롯에 등록합니다.
+- **방어 가드 보강 (`SaveCustomConfig.Colors.cs`, `CustomPackManager.Metadata.cs`, `SongTableInjectorPatches.JacketCache.cs`):** `TryParseHexColor` 빈 문자열 가드, `TryReadJpegFrameSize` precision 바이트 EOF 선검사, `info.txt` `//` 주석 줄 건너뛰기, `TryLoadPrefetchedTexture` 업로드 시간 음수 클램프를 추가했습니다.
+
+### 리팩토링·성능
+- **`SafePatcher.cs`:** `KnownVerifiedBuilds` 배열로 빌드 지문 비교·표시 중복을 통합하고, `TryReadSteamBuildId`에 `appmanifest_2756930.acf` 4MB 상한을 추가했으며, `DescribeRoot`가 `ReflectionTypeLoadException.LoaderExceptions` 안쪽 예외까지 다단 추적하도록 보강했습니다.
+- **`CustomMediaPatches.Video.cs`:** `HasBgaFile` 공용 헬퍼로 3곳의 중복 BGA 파일 존재 판정을 통합했습니다.
+- **`CustomPackManager.cs`·`CustomPack.cs`:** `GetFilesSorted`/`GetDirectoriesSorted`를 `GetEntriesSorted`로 통합하고, `SongIdRegistry.RelativeKey`가 구분자를 `\`→`/`로 명시 정규화하도록 개선했습니다.
+- **`SaveCustomConfig.Colors.cs`·`PngDecoder.cs`:** `TryParseRgbColor`를 `stackalloc float[4]` 및 `TextNormalizer.ToHalfWidth`로 전환해 힙 할당을 없애고 전각 숫자를 허용했습니다. `PngDecoder`는 청크 4CC를 상수화하고 `UnfilterPaeth`의 `p-a`/`p-b` 계산을 대수적으로 단순화했습니다.
+
+### 테스트
+- `tests/PIURiseCustom.Tests` 단위 테스트 30건 추가(`222` → `252`건): `NormalizeHeaderBlanks`, `TryReadLevel`, `TryParseSwitch`, UTF-8 NFD 한글 합성, PNG 16-bit RGBA/1·4-bit 회색조/표준 `gAMA`/잘못된 `PLTE`/알 수 없는 필터/`IHDR` 이전 `IDAT`/첫 행 Paeth, BMS 전각/NBSP 헤더, `ParseUcs` 빈 파일, `CreateEmpty` 클램프, `SmokeVerdict` 미주입/노트 0건.
+- `HookFaultTests.cs`의 빈 `catch` 검사 정규식에 2초 타임아웃을 명시했습니다.
+
+### 확인
+- 오프라인 빌드·단위 테스트 검증(이번 회차 실기 게임 실행 점검은 미실시).
+- `dotnet build mod\PIURiseCustom\PIURiseCustom.csproj -c Release -p:Deploy=false -warnaserror` 경고 0 / 오류 0.
+- `dotnet build mod\PIURiseSkeleton\PIURiseSkeleton.csproj -c Release -warnaserror` 경고 0 / 오류 0.
+- `dotnet test tests\PIURiseCustom.Tests\PIURiseCustom.Tests.csproj -c Release` 252/252 통과.
+
 ## [0.8.18] - 2027-01-02
 
 ### 수정
