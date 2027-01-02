@@ -35,5 +35,15 @@ namespace PIURiseCustom
             if (obj == null) return;
             try { UnityEngine.Object.Destroy(obj); } catch { }
         }
+
+        /// <summary>자체 생성한 Sprite와 그 백킹 Texture2D를 함께 정리한다(공유 아틀라스 스프라이트에는 사용하지 말 것).</summary>
+        public static void DestroySpriteAndTexture(Sprite spr)
+        {
+            if (spr == null) return;
+            Texture2D tex = null;
+            try { tex = spr.texture; } catch { }
+            DestroySafe(spr);
+            DestroySafe(tex);
+        }
     }
 }

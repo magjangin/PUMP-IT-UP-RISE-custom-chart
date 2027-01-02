@@ -270,7 +270,7 @@ namespace PIURiseCustom
 
         private static void DestroyOrphanSprite(ref Sprite s)
         {
-            Util.DestroySafe(s);
+            Util.DestroySpriteAndTexture(s);
             s = null;
         }
 

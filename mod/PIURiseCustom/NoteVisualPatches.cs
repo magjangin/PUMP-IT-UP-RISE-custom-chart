@@ -163,14 +163,7 @@ namespace PIURiseCustom
             {
                 var old = _customLaneSprites[i];
                 _customLaneSprites[i] = null;
-                if (old == null) continue;
-                try
-                {
-                    var tex = old.texture;
-                    Util.DestroySafe(old);
-                    Util.DestroySafe(tex);
-                }
-                catch { }
+                Util.DestroySpriteAndTexture(old);
             }
         }
 
