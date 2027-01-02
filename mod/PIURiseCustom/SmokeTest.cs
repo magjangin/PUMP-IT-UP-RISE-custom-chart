@@ -233,9 +233,15 @@ namespace PIURiseCustom
             bool firstMiss = _firstMissFrame.Ms <= 0 && Mod.JudgeCounts[3] + Mod.JudgeCounts[4] > 0;
             if (ms <= _longestFrame.Ms && !firstMiss)
                 return;
-            var frame = new FrameHitch(ms, AudioManager.Instance?.MusicPlayer?.GetPlaybackTimeSeconds() ?? -1);
+            var frame = new FrameHitch(ms, SafeMusicTime());
             if (ms > _longestFrame.Ms) _longestFrame = frame;
             if (firstMiss) _firstMissFrame = frame;
+        }
+
+        private static double SafeMusicTime()
+        {
+            try { return AudioManager.Instance?.MusicPlayer?.GetPlaybackTimeSeconds() ?? -1d; }
+            catch { return -1d; }
         }
 
         /// <summary>곡이 시작되고 얼마 뒤 노트·음악·영상·판정을 재고, 이상이 없으면 곡 끝으로 넘긴다.</summary>
