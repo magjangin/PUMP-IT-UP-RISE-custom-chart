@@ -57,7 +57,7 @@ namespace PIURiseCustom
         {
             color = default;
             // #RRGGBB 또는 #RRGGBBAA (NumberStyles.HexNumber의 공백 허용 오인 방지를 위해 전 문자 16진수 확인)
-            if (s[0] != '#')
+            if (s.Length == 0 || s[0] != '#')
                 return false;
             ReadOnlySpan<char> hex = s.AsSpan(1);
             if (!IsAllHex(hex) || (hex.Length != 6 && hex.Length != 8))
@@ -80,11 +80,12 @@ namespace PIURiseCustom
             string[] parts = s.Split(',');
             if (parts.Length is not (3 or 4)) return false;
 
-            var v = new float[] { 0f, 0f, 0f, 1f };
+            Span<float> v = stackalloc float[4] { 0f, 0f, 0f, 1f };
             bool scale255 = false;
             for (int i = 0; i < parts.Length; i++)
             {
-                if (!float.TryParse(parts[i].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]) || !float.IsFinite(v[i]))
+                // 쉼표가 성분 구분자이므로 ToNumberText 대신 ToHalfWidth만 적용해 전각 숫자·소수점(２５５,６４,０,０．９)을 허용한다
+                if (!float.TryParse(TextNormalizer.ToHalfWidth(parts[i]).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]) || !float.IsFinite(v[i]))
                     return false;
                 scale255 |= v[i] > 1f;
             }
