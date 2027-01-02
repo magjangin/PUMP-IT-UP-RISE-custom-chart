@@ -240,6 +240,12 @@ namespace PIURiseCustom
                 }
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                if (sp == null)
+                {
+                    Util.DestroySafe(tex);
+                    Mod.Log?.Warning($"[CustomNotes] Sprite.Create가 null을 반환했습니다 ({Path.GetFileName(path)})");
+                    return null;
+                }
                 sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 return sp;
             }

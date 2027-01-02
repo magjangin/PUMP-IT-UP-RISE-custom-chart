@@ -68,6 +68,8 @@ namespace PIURiseCustom
                 tex.Apply(false, false);
                 tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
                 spr = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                if (spr == null)
+                    throw new InvalidOperationException("Sprite.Create가 null을 반환했습니다.");
                 spr.hideFlags = HideFlags.DontUnloadUnusedAsset;
             }
             catch
