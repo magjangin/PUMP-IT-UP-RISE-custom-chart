@@ -56,5 +56,5 @@ dotnet test "H:\source\repos\PUMP IT UP RISE-unity-il2cpp\tests\PIURiseCustom.Te
 | 설계 의도·우회 사유 | [docs/handover/rationale.md](docs/handover/rationale.md) | `SafePatcher`, 사전 JIT, 마라톤·세이브, `MaxScore`, FMOD/PNG/BMS 최적화 |
 | 실패 사례 (Dead Ends) | [docs/handover/dead-ends.md](docs/handover/dead-ends.md) | PowerShell/REA 함정, 제네릭·`CancellationToken` 크래시, `DLCEntrys`·`MaxScore` 오진 |
 | 실기 검증·감사 이력 | [docs/handover/verification-history.md](docs/handover/verification-history.md) | v0.3.4~v0.7.0 감사 요약, 실기 확인/미확인, 알려진 한계·잠재 위험 |
-| 단위 테스트 | [tests/PIURiseCustom.Tests](tests/PIURiseCustom.Tests) | `Util.Text.cs`·`TextNormalizer.cs`·`HudMotion.cs`·`BmsControlFlow.cs`·`ChartModel*.cs`·`PngDecoder.cs`·`NoteCoverMath.cs`·`SmokeVerdict.cs`·`HookFault.cs`를 링크해 xUnit으로 검사(252건 통과). 링크 파일에 Il2Cpp/Unity/MelonLoader 참조 추가 금지 |
+| 단위 테스트 | [tests/PIURiseCustom.Tests](tests/PIURiseCustom.Tests) | `Util.Text.cs`·`TextNormalizer.cs`·`HudMotion.cs`·`BmsControlFlow.cs`·`ChartModel*.cs`·`PngDecoder.cs`·`NoteCoverMath.cs`·`SmokeVerdict.cs`·`HookFault.cs`를 링크해 xUnit으로 검사(273건 통과). 링크 파일에 Il2Cpp/Unity/MelonLoader 참조 추가 금지 |
 | 변경·진행 이력 | [CHANGELOG.md](CHANGELOG.md) / [PROGRESS.md](PROGRESS.md) | 버전별 변경 내역 및 세션별 진행 기록 |

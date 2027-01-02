@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.8.20] - 2027-01-02
+
+플레이 동작은 그대로 유지하며, 10회차 풀코스(리팩토링·리소스 누수 방지·할당 최적화·방어 가드·단위 테스트 보강)를 반영했습니다.
+
+### 수정·리소스 안전
+- **고아 `Texture2D` 누수 방지 (`Util.cs`, `NoteVisualPatches.cs`, `CustomChannelPatches.cs`, `InGameOverlayUI.cs`):** 자체 생성한 스프라이트와 백킹 텍스처를 함께 해제하는 `Util.DestroySpriteAndTexture` 공용 헬퍼를 도입해 `CUSTOM` 채널 라벨·오버레이 마스크·커스텀 노트 스킨 재생성 경로에 통합 적용했습니다.
+- **`SongIdRegistry` 경로 구분자 정규화 일관성 (`CustomPack.cs`):** `NormalizeKey` 헬퍼를 도입해 `RelativeKey`뿐 아니라 `Load`·`GetOrAssign`에서도 `\`→`/` 정규화를 수행해 구형/수동 편집 `song_ids.txt`와의 중복 ID 부여를 방지했습니다.
+- **방어 가드·종료 정리 (`SaveCustomConfig.cs`, `Mod.cs`, `CustomPackManager.cs`, `SmokeTest.cs`):** `AppendMissingKeys` 빈 경로 가드, `Mod.OnApplicationQuit`의 `HookFault.Sink` 해제 및 `LegacyNetCommandNameCount` 상수화, `WarmFiles` 파일 증가 시 예열 예산 상한 탈출 가드, `SmokeTest.TrackFrame`의 음악 재생 시각 예외 격리(`SafeMusicTime`)를 추가했습니다.
+
+### 리팩토링·성능
+- **`Util.Text.cs`:** `NormalizeHeaderBlanks`를 `stackalloc`/`ArrayPool<char>` 기반 `ReplaceHeaderBlanks` 단일 할당 경로로 전환해 중간 `string[]`·`Split`·`Join` 할당을 제거했습니다.
+- **`SaveCustomConfig.cs`:** `ApplyVisualSettings`를 `ApplySwayAndChaosSettings`·`ApplyCoverAndFadeSettings`로 분리했습니다.
+- **`NoteVisualPatches.cs`:** `ResetStageCaches`, `HasDeadLaneSprite`, `LateUpdateHooks.UnpatchTargets`/`UnpatchOne` 헬퍼로 캐시 초기화·죽은 스프라이트 판별·`Unpatch` 중복을 정리했습니다.
+- **`CustomChartParsers.cs`:** `RemoveFromCacheLocked` 헬퍼로 캐시 제거 3곳의 중복을 통합했습니다.
+- **`CustomMarathonPatches.cs`:** `OnCustomSongStarted`·`ResultUI_OnShow`·`ResultUI_OnHide`의 세션 초기화 중복을 `ClearMarathonSession`으로 통합했습니다.
+
+### 테스트
+- `tests/PIURiseCustom.Tests` 단위 테스트 21건 추가(`252` → `273`건): `TextNormalizer`(null/결합 부호/가나 탁점·반탁점/전각 마이너스·쉼표 소수점), `NoteCoverMath`(비활성·길이 0·페이드 인/아웃 동시 held), `HookFault`(10,000번째 로그), `NormalizeHeaderBlanks`(300자 풀 버퍼·혼합 공백·null), `ChartModel`(UCS 타이밍 헤더·행 너비 경고, 3자리 `#WAV` 환경의 채널 `03` 2자리 해석, `#BPM 0` 폴백), `HudMotion`(시계 역행 안전성).
+
+### 확인
+- 오프라인 빌드·단위 테스트 검증(이번 회차 실기 게임 실행 점검은 미실시).
+- `dotnet build mod\PIURiseCustom\PIURiseCustom.csproj -c Release -p:Deploy=false -warnaserror` 경고 0 / 오류 0.
+- `dotnet build mod\PIURiseSkeleton\PIURiseSkeleton.csproj -c Release -warnaserror` 경고 0 / 오류 0.
+- `dotnet test tests\PIURiseCustom.Tests\PIURiseCustom.Tests.csproj -c Release` 273/273 통과.
+
 ## [0.8.19] - 2027-01-02
 
 플레이 동작은 그대로 유지하며, 10회차 풀코스 감사·리팩토링·업데이트 내성·최적화·경계 테스트 보강을 반영했습니다.
