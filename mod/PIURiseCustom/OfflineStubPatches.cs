@@ -114,86 +114,45 @@ namespace PIURiseCustom
             }
         }
 
-        private static string BuildStubResponse(NetCommand cmd)
+        private static string BuildStubResponse(NetCommand cmd) => cmd switch
         {
-            switch (cmd)
+            NetCommand.checkTicketAndAuth => "{\"dlc\":[],\"token\":\"offline_local_jwt\"}",
+            NetCommand.getMaintenanceSchedule => "{\"shutdownTime\":\"\",\"resumptionTime\":\"\",\"alramTime\":\"\"}",
+            NetCommand.getGameStartTime => DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture),
+            NetCommand.heartbeat => "{\"ok\":true}",
+            // 1.7.0 State_000_Loading+<>c.<loadCallback>b__2_8: JObject.Parse 후 (bool)jo["ok"]·(JArray)jo["stages"] 순회
+            NetCommand.getSkillUpBossSongs => "{\"ok\":true,\"stages\":[]}",
+            NetCommand.getHighlightCurrency => "{\"GreenH\":0,\"PurpleH\":0,\"greenH\":0,\"purpleH\":0,\"green\":0,\"purple\":0,\"currency\":0}",
+
+            NetCommand.getPlayerInven or NetCommand.getPlayerInfos or NetCommand.getRank or NetCommand.getBattleLeaders or
+            NetCommand.getUseSeasonPointList or NetCommand.getDivisionChallengeLog or NetCommand.getPlayerWorldMaxMissionList or
+            NetCommand.getDailyQuest => "[]",
+
+            NetCommand.getHighlightOwnList or NetCommand.getHighlightClearList or NetCommand.getPlayerEquips or NetCommand.getSeasonPassInfo or
+            NetCommand.getDivisionInfo or NetCommand.getMyLeaderBoard or NetCommand.getMyBattleScore or NetCommand.getPlayerWorldMaxMCoin => "{}",
+
+            // 기록/로그 전송 및 온라인 전용 액션 계열은 전부 로컬 no-op
+            NetCommand.setRankResult or NetCommand.playLog or NetCommand.setPlayerInfo or NetCommand.setPlayerEquip or NetCommand.addPlayerInven or
+            NetCommand.setDivisionInfo or NetCommand.setUseSeasonPoint or NetCommand.setSeasonPassInfo or NetCommand.setBattlePointInfo or
+            NetCommand.setWorldMaxMissionTry or NetCommand.setWorldMaxMissionClear or NetCommand.setHighlightClear or NetCommand.setBossClear or
+            NetCommand.updateDailyQuestProgress or NetCommand.claimDailyQuestReward or NetCommand.trialDlcPlay or NetCommand.trialWorldMaxPlay or
+            NetCommand.buyHighlight or NetCommand.tryampassConnect => "{}",
+
+            _ => BuildNewCommandResponse(cmd),
+        };
+
+        /// <summary>1.7.0+에서 추가돼 기준 빌드(1.6.0) interop 열거형에 없는 명령은 이름으로 매칭해, 두 빌드에서 단일 DLL로 동작하게 한다.</summary>
+        private static string BuildNewCommandResponse(NetCommand cmd)
+        {
+            switch (Enum.GetName(typeof(NetCommand), cmd))
             {
-                case NetCommand.checkTicketAndAuth:
-                    return "{\"dlc\":[],\"token\":\"offline_local_jwt\"}";
-
-                case NetCommand.getMaintenanceSchedule:
-                    return "{\"shutdownTime\":\"\",\"resumptionTime\":\"\",\"alramTime\":\"\"}";
-
-                case NetCommand.getGameStartTime:
-                    return DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
-
-                case NetCommand.heartbeat:
-                    return "{\"ok\":true}";
-
-                case NetCommand.getPlayerInven:
-                case NetCommand.getPlayerInfos:
-                case NetCommand.getRank:
-                case NetCommand.getBattleLeaders:
-                case NetCommand.getUseSeasonPointList:
-                case NetCommand.getDivisionChallengeLog:
-                case NetCommand.getPlayerWorldMaxMissionList:
-                case NetCommand.getDailyQuest:
-                    return "[]";
-
-                // 1.7.0 State_000_Loading+<>c.<loadCallback>b__2_8: JObject.Parse 후 (bool)jo["ok"]·(JArray)jo["stages"] 순회
-                case NetCommand.getSkillUpBossSongs:
-                    return "{\"ok\":true,\"stages\":[]}";
-
-                case NetCommand.getHighlightOwnList:
-                case NetCommand.getHighlightClearList:
-                case NetCommand.getPlayerEquips:
-                case NetCommand.getSeasonPassInfo:
-                case NetCommand.getDivisionInfo:
-                case NetCommand.getMyLeaderBoard:
-                case NetCommand.getMyBattleScore:
-                case NetCommand.getPlayerWorldMaxMCoin:
-                    return "{}";
-
-                case NetCommand.getHighlightCurrency:
-                    return "{\"GreenH\":0,\"PurpleH\":0,\"greenH\":0,\"purpleH\":0,\"green\":0,\"purple\":0,\"currency\":0}";
-
-                // 기록/로그 전송 및 온라인 전용 액션 계열은 전부 로컬 no-op
-                case NetCommand.setRankResult:
-                case NetCommand.playLog:
-                case NetCommand.setPlayerInfo:
-                case NetCommand.setPlayerEquip:
-                case NetCommand.addPlayerInven:
-                case NetCommand.setDivisionInfo:
-                case NetCommand.setUseSeasonPoint:
-                case NetCommand.setSeasonPassInfo:
-                case NetCommand.setBattlePointInfo:
-                case NetCommand.setWorldMaxMissionTry:
-                case NetCommand.setWorldMaxMissionClear:
-                case NetCommand.setHighlightClear:
-                case NetCommand.setBossClear:
-                case NetCommand.updateDailyQuestProgress:
-                case NetCommand.claimDailyQuestReward:
-                case NetCommand.trialDlcPlay:
-                case NetCommand.trialWorldMaxPlay:
-                case NetCommand.buyHighlight:
-                case NetCommand.tryampassConnect:
-                    return "{}";
-
-                // 1.7.0+에서 추가된 명령 등 기준 빌드(1.6.0) interop 열거형에 없는 명령은 이름으로 매칭해
-                // 1.6.0과 1.7.0 양쪽에서 단일 DLL로 동작하게 한다.
-                default:
-                    switch (Enum.GetName(typeof(NetCommand), cmd))
-                    {
-                        // 1.7.0 State_000_Loading+<>c.<loadCallback>b__2_9: JObject.Parse 후 (bool)jo["ok"]·(JArray)jo["steps"] 순회
-                        case "getSkillUpStepOwn":
-                            return "{\"ok\":true,\"steps\":[]}";
-                        case "buySkillUpShopItem":
-                            return "{\"ok\":true}";
-                    }
-                    // 아직 실제 응답 형식을 모르는 명령: 빈 객체로 응답하되 처음 한 번만 경고해 다음 실기에서 눈에 띄게 한다
-                    NoteUnmodeled(cmd);
-                    return "{}";
+                // 1.7.0 State_000_Loading+<>c.<loadCallback>b__2_9: JObject.Parse 후 (bool)jo["ok"]·(JArray)jo["steps"] 순회
+                case "getSkillUpStepOwn": return "{\"ok\":true,\"steps\":[]}";
+                case "buySkillUpShopItem": return "{\"ok\":true}";
             }
+            // 아직 실제 응답 형식을 모르는 명령: 빈 객체로 응답하되 처음 한 번만 경고해 다음 실기에서 눈에 띄게 한다
+            NoteUnmodeled(cmd);
+            return "{}";
         }
 
         private static bool IsResultSubmission(NetCommand cmd)

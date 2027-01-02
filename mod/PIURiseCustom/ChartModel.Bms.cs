@@ -8,6 +8,7 @@ namespace PIURiseCustom
     internal static partial class ChartModel
     {
         private const byte NoteTap = 0;
+        private const int BmsLaneCount = 5;
         private const byte NoteHoldStart = 1;
         private const byte NoteHoldEnd = 2;
 
@@ -48,14 +49,16 @@ namespace PIURiseCustom
 
             if (rawNotes.Count == 0)
             {
-                var empty = CreateEmpty(5, (float)baseBpm, 300f);
+                var empty = CreateEmpty(BmsLaneCount, (float)baseBpm, 300f);
                 empty.Msg($"[BMS Parser] '{fileName}' -> 비어있는 BMS (BPM={baseBpm}), 빈 Step_t 생성");
                 if (ignoredWarn != null) empty.Warn(ignoredWarn);
                 if (branchNote != null) empty.Warn($"[BMS Parser] '{fileName}' {branchNote}");
                 return empty;
             }
 
-            const int laneCount = 5;
+            var chart = new ParsedChart { LaneCount = BmsLaneCount };
+            if (ignoredWarn != null) chart.Warn(ignoredWarn);
+            if (branchNote != null) chart.Warn($"[BMS Parser] '{fileName}' {branchNote}");
 
             double[] measureStartBeat = BuildMeasureStartBeats(body.MeasureLen, maxMeasure);
             ResolveBeatsAndSort(rawNotes, measureStartBeat);
@@ -67,36 +70,19 @@ namespace PIURiseCustom
             // 1박당 분할 수(split): 노트·(변속곡일 때) 유효 변속/STOP 위치를 정확히 표현하는 가장 작은 값을 고른다.
             // 예전엔 16 고정이라 (1) 셋잇단(12·24분 등)이 반올림으로 어긋나고 (2) 8비트 위주 차트도 행이 2배로 늘어
             // 행×레인마다 Il2Cpp Note 객체를 만드는 BuildStep이 불필요하게 무거웠다.
-            var chart = new ParsedChart { LaneCount = laneCount };
-            if (ignoredWarn != null) chart.Warn(ignoredWarn);
-            if (branchNote != null) chart.Warn($"[BMS Parser] '{fileName}' {branchNote}");
             int split = ChooseBeatSplit(rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat);
             if (split > 0 && ExceedsBlockTempo(baseBpm, effectiveBpmChanges, split))
                 split = 0;
-            double totalBeats = measureStartBeat[maxMeasure + 1];
             List<RowSegment> segments = null;
-            double totalRowsD;
-            if (split > 0)
-            {
-                totalRowsD = Math.Ceiling(totalBeats * split) + split * 4;
-            }
-            else
+            if (split == 0)
             {
                 segments = BuildSegments(rawNotes, effectiveBpmChanges, stopChanges, measureStartBeat, baseBpm);
-                totalRowsD = 0.0;
-                foreach (var seg in segments) totalRowsD += seg.RowCount;
                 chart.Msg($"[BMS Parser] '{fileName}' 한 분할로 표현할 수 없어 구간마다 분할을 따로 고름 (변박·5·7연음·BPM 999 초과 등, 구간 {segments.Count}개)");
             }
-            int totalRows = ClampRowCount(totalRowsD, out bool rowsClamped);
-            if (rowsClamped)
-                chart.Warn($"[BMS Parser] '{fileName}' 행 수({totalRowsD:0})가 비정상적으로 커 상한 {MaxChartRows}행으로 제한");
+            int totalRows = CountRows(chart, fileName, segments, split, measureStartBeat[maxMeasure + 1]);
 
-            using var grid = new BmsGrid(totalRows, laneCount);
-            var (orphanHolds, droppedNotes) = PlaceNotes(grid, rawNotes, segments, split);
-            if (orphanHolds > 0)
-                chart.Warn($"[BMS Parser] '{fileName}' 홀드 끝 키음이 없는 롱노트 시작 {orphanHolds}개 → 단타로 배치");
-            if (droppedNotes > 0)
-                chart.Warn($"[BMS Parser] '{fileName}' 행 상한({MaxChartRows}행) 밖에 놓인 노트 {droppedNotes}개를 생략했습니다");
+            using var grid = new BmsGrid(totalRows, BmsLaneCount);
+            PlaceNotesAndWarn(chart, fileName, grid, rawNotes, segments, split);
 
             float safeOffsetMs = float.IsFinite(extraOffsetMs) ? extraOffsetMs : 0f;
             var blocks = new List<ChartBlock>();
@@ -116,8 +102,30 @@ namespace PIURiseCustom
             }
 
             chart.Blocks = blocks;
-            chart.Msg($"[BMS Parser] '{fileName}' -> {laneCount}키, BPM={baseBpm}, Split={(split > 0 ? split.ToString(CultureInfo.InvariantCulture) : "구간별")}, 블록 {blocks.Count}개, 총 {totalRows}행 변환 완료");
+            chart.Msg($"[BMS Parser] '{fileName}' -> {BmsLaneCount}키, BPM={baseBpm}, Split={(split > 0 ? split.ToString(CultureInfo.InvariantCulture) : "구간별")}, 블록 {blocks.Count}개, 총 {totalRows}행 변환 완료");
             return chart;
+        }
+
+        /// <summary>곡 전체 행 수. 한 분할이면 끝에 4박을 더 두고, 구간별이면 구간 행 수를 더한다. 상한을 넘으면 잘라 경고한다.</summary>
+        private static int CountRows(ParsedChart chart, string fileName, List<RowSegment> segments, int split, double totalBeats)
+        {
+            double wanted = 0.0;
+            if (segments == null) wanted = Math.Ceiling(totalBeats * split) + split * 4;
+            else foreach (var seg in segments) wanted += seg.RowCount;
+
+            int rows = ClampRowCount(wanted, out bool clamped);
+            if (clamped)
+                chart.Warn($"[BMS Parser] '{fileName}' 행 수({wanted:0})가 비정상적으로 커 상한 {MaxChartRows}행으로 제한");
+            return rows;
+        }
+
+        private static void PlaceNotesAndWarn(ParsedChart chart, string fileName, BmsGrid grid, List<BmsNote> notes, List<RowSegment> segments, int split)
+        {
+            var (orphanHolds, droppedNotes) = PlaceNotes(grid, notes, segments, split);
+            if (orphanHolds > 0)
+                chart.Warn($"[BMS Parser] '{fileName}' 홀드 끝 키음이 없는 롱노트 시작 {orphanHolds}개 → 단타로 배치");
+            if (droppedNotes > 0)
+                chart.Warn($"[BMS Parser] '{fileName}' 행 상한({MaxChartRows}행) 밖에 놓인 노트 {droppedNotes}개를 생략했습니다");
         }
 
         /// <summary>마디마다 시작 박을 누적한다(1마디 = 4박 × 마디 길이 배율). 마지막 칸은 곡 전체 박 수다.</summary>

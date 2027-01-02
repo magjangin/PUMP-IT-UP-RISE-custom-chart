@@ -6,8 +6,9 @@
 
 ---
 
-## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.15`)
+## 버전별 감사 요약 (`v0.3.4` ~ `v0.8.16`)
 
+- **v0.8.16 (2027-01-02)**: 색 설정의 불투명도를 0~1로 적으면 거의 투명해지던 것 수정(불투명도는 1보다 클 때만 255로 나눈다). `SmokeTest.Tick`을 단계별로, `OfflineStubPatches.BuildStubResponse`·`GetOrStartParse`·`ParseBms`·`SaveCustomConfig`를 역할별로 분리. `dotnet test` 219/219. Steam판과 1.6.0 사본에서 커스텀 곡을 자동으로 두 번 이어 연주해 통과(노트 343개, 늦은 판정·놓친 노트 0).
 - **v0.8.15 (2027-01-01)**: `info.txt` 이름표를 형제 모드와 같은 목록으로 맞춤(`InfoField` 표), 색 이름 표(`NamedColors`, 정적 초기화에서 게임 `Color` 생성자를 부르지 않게 숫자로만 둔다), `JacketCache`·`BuildFingerprint` 분리. GitHub Actions `unit-tests.yml` 추가(순수 로직 시험만, 게임 DLL 불필요). `dotnet test` 219/219. 게시 전 `tools\smoke.ps1` Steam판·1.6.0 사본 모두 첫 회 PASS(343노트 두 번, 가장 긴 프레임 419ms·103ms는 곡 시작 직후).
 - **v0.8.14 (2027-01-01)**: 훅의 조용한 `catch`를 `HookFault.Report`로 바꿈(훅마다 1·100·10,000번째만 경고, `HookFaultTests`가 빈 `catch` 재발을 막음). `BmsBody`·`BuildSegments`·`RecordJudgment`·`PickTemplateSong` 분리. 이전 판과 무작위 채보 6,000개 결과 같음, `dotnet test` 219/219. 게시 전 `tools\smoke.ps1` Steam판·1.6.0 사본 모두 첫 회 PASS(가장 긴 프레임 220ms·25ms), `훅 처리 실패` 기록 0건.
 - **v0.8.13 (2026-12-31)**: 0.8.11이 플레이 중 BGA에 `isLooping = false`를 강제하던 것을 되돌림(미리보기만 반복을 켜고, 플레이 중에는 게임 프리팹 값을 둔다). `ParseBms`·`GetOrStartParse`·`BmsControlFlow` 분리. 이전 확인판(v0.8.10)과 채보 1,539개 결과 같음, `dotnet test` 214/214.
