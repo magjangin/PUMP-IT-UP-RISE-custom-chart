@@ -594,5 +594,38 @@ namespace PIURiseCustom.Tests
             Assert.Equal(5, chart.LaneCount);
             Assert.Equal(1, chart.NoteCount);
         }
+
+        [Fact]
+        public void ParseBms_FullWidthAndNbspHeaderBlanks_ParseBpmAndHolds()
+        {
+            string bms =
+                "#BPM\u3000150\n" +
+                "#WAV01\u00A0hold\u3000start.wav\n" +
+                "#WAV02\u3000hold\u00A0end.wav\n" +
+                "#00011:0102\n";
+            using var f = TempFile.WithText(".bms", bms);
+            var chart = ChartModel.ParseBms(f.Path, 0f);
+            Assert.Equal(150f, chart.Blocks[0].Bpm);
+            Assert.Equal(1, chart.NoteCount); // 롱노트 머리 1개
+        }
+
+        [Fact]
+        public void ParseUcs_EmptyOrNonTimingHeaderOnly_ThrowsInvalidData()
+        {
+            using var f = TempFile.WithText(".ucs", ":Format=1\n:Mode=Single\n");
+            Assert.Throws<System.IO.InvalidDataException>(() => ChartModel.ParseUcs(f.Path, 0f));
+        }
+
+        [Theory]
+        [InlineData(5, float.NaN, 120f)]
+        [InlineData(10, 9999f, 300f)]
+        [InlineData(7, 1f, 60f)]
+        public void CreateEmpty_SanitizesLanesAndBpm(int lanes, float bpm, float expectedBpm)
+        {
+            var chart = ChartModel.CreateEmpty(lanes, bpm, 10f);
+            Assert.Equal(lanes == 10 ? 10 : 5, chart.LaneCount);
+            Assert.Equal(expectedBpm, chart.Blocks[0].Bpm);
+            Assert.Equal(0, chart.NoteCount);
+        }
     }
 }

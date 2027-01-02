@@ -97,5 +97,21 @@ namespace PIURiseCustom.Tests
             }
             finally { System.Globalization.CultureInfo.CurrentCulture = old; }
         }
+
+        [Fact]
+        public void MissingChartBgmOrEmptyNotes_AreEachReported()
+        {
+            var s = Good();
+            s.ChartInjected = false;
+            Assert.Contains("채보 주입 안 됨", SmokeVerdict.Problems(s));
+
+            s = Good();
+            s.NoteCount = 0;
+            Assert.Contains("채보에 노트가 없음", SmokeVerdict.Problems(s));
+
+            s = Good();
+            s.BgmInjected = false;
+            Assert.Contains("커스텀 음원 주입 안 됨", SmokeVerdict.Problems(s));
+        }
     }
 }
