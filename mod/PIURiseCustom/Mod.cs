@@ -56,6 +56,7 @@ namespace PIURiseCustom
         {
             UninstallCrashLogging();
             ClearAllStageSubsystems();
+            HookFault.Sink = null;
         }
 
         private static bool _crashLoggingInstalled;
@@ -235,6 +236,9 @@ namespace PIURiseCustom
             "setBossClear", "getSkillUpBossSongs", "buySkillUpShopItem", "getSkillUpStepOwn"
         };
 
+        // 1.6.0 NetCommand 열거형에 정의된 이름 수 (1.7.0은 44개)
+        private const int LegacyNetCommandNameCount = 42;
+
         /// <summary>
         /// interop 열거형 값 0..n-1의 이름을 검증 빌드 기준과 대조해 다르면 경고 한 줄을 남긴다(동작은 바꾸지 않음).
         /// 대조한 순서가 같고 전체 이름 수만 검증 빌드와 다르면(값이 덧붙거나 빠짐) 정보로만 알린다(v0.3.42).
@@ -262,7 +266,7 @@ namespace PIURiseCustom
                     return;
                 }
                 // NetCommand는 1.6.0(42개)과 1.7.0(44개) 모두 실기 검증됨
-                bool knownLegacyNetCommand = enumType == typeof(NetCommand) && count == 42;
+                bool knownLegacyNetCommand = enumType == typeof(NetCommand) && count == LegacyNetCommandNameCount;
                 if (count != verifiedNameCount && !knownLegacyNetCommand)
                     Log?.Msg($"[Build] {enumType.Name} 열거형 이름 수가 검증 빌드와 다릅니다({verifiedNameCount} → {count}, 대조한 0~{checkLen - 1} 순서는 같음) — 새 값은 docs/hooks.md §5 점검");
             }
