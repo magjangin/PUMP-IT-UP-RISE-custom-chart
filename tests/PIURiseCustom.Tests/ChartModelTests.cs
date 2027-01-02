@@ -159,6 +159,17 @@ namespace PIURiseCustom.Tests
             Assert.Equal(4, rows.Count(r => r != "....."));
         }
 
+        [Theory]
+        [InlineData('\u3000')]
+        [InlineData('\u00A0')]
+        [InlineData('\t')]
+        public void HeaderBlanks_OtherThanSpace_AreRead(char blank)
+        {
+            var chart = ParseBms($"#BPM{blank}160\n#WAV01{blank}kick.wav\n#00011:01010101\n");
+            Assert.Equal(160f, chart.Blocks[0].Bpm);
+            Assert.Equal(4, AllRows(chart).Count(r => r != "....."));
+        }
+
         [Fact]
         public void LaneMapping_16_11_12_13_14()
         {
