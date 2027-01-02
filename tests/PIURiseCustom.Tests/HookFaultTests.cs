@@ -74,7 +74,7 @@ namespace PIURiseCustom.Tests
             })
             {
                 string[] lines = File.ReadAllLines(Path.Combine(mod, name));
-                bad.AddRange(lines.Select((l, i) => (l, i)).Where(x => Regex.IsMatch(x.l, @"^\s*catch\s*\{\s*\}\s*$")).Select(x => $"{name}:{x.i + 1}"));
+                bad.AddRange(lines.Select((l, i) => (l, i)).Where(x => Regex.IsMatch(x.l, @"^\s*catch\s*\{\s*\}\s*$", RegexOptions.None, TimeSpan.FromSeconds(2))).Select(x => $"{name}:{x.i + 1}"));
             }
             Assert.Empty(bad);
         }

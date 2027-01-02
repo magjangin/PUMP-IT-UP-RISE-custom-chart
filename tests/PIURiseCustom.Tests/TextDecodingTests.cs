@@ -383,5 +383,39 @@ namespace PIURiseCustom.Tests
             if (input == expected)
                 Assert.Same(input, normalized);
         }
+
+        [Theory]
+        [InlineData("Lv.9", true, 9)]
+        [InlineData("12+", true, 12)]
+        [InlineData("９", true, 9)]
+        [InlineData("-5", false, 0)]
+        [InlineData("0", false, 0)]
+        [InlineData("", false, 0)]
+        [InlineData(null, false, 0)]
+        public void TryReadLevel_HandlesPrefixSuffixFullWidthAndInvalid(string token, bool ok, int expected)
+        {
+            Assert.Equal(ok, Util.TryReadLevel(token, out int level));
+            Assert.Equal(expected, level);
+        }
+
+        [Theory]
+        [InlineData("켜짐", true, true)]
+        [InlineData("启用", true, true)]
+        [InlineData("オフ", true, false)]
+        [InlineData("사용 안 함", true, false)]
+        [InlineData("maybe", false, false)]
+        public void TryParseSwitch_HandlesMultilingualAndInvalidWords(string word, bool ok, bool expectedOn)
+        {
+            Assert.Equal(ok, Util.TryParseSwitch(word, out bool on));
+            if (ok) Assert.Equal(expectedOn, on);
+        }
+
+        [Fact]
+        public void DecodeSmart_ComposesMacNfdKoreanFromUtf8()
+        {
+            // NFD "봄" = ㅂ(1107) + ㅗ(1169) + ㅁ(11B7)
+            byte[] utf8Nfd = Encoding.UTF8.GetBytes("\u1107\u1169\u11B7");
+            Assert.Equal("봄", Util.DecodeSmart(utf8Nfd));
+        }
     }
 }
