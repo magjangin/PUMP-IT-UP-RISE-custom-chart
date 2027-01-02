@@ -11,6 +11,8 @@ namespace PIURiseCustom
         private static readonly string[] StopDirectives = { "MAX", "MIN", "CMD", "VOL", "PAN" };
         private static readonly string[] WavDirectives = { "CMD", "VOL", "PAN" };
 
+        private static readonly char[] OtherBlanks = { '\t', '\u3000', '\u00A0' };
+
         private sealed class BmsHeader
         {
             public double BaseBpm = 120.0;
@@ -37,9 +39,9 @@ namespace PIURiseCustom
                 string line = rawLine.Trim();
                 if (line.Length == 0 || line[0] != '#')
                     continue;
-                // 탭으로 구분한 헤더(#BPM\t140, #WAV01\t홀드 시작.wav)도 공백과 똑같이 읽는다
-                if (line.IndexOf('\t') >= 0)
-                    line = line.Replace('\t', ' ');
+                // 탭·전각 공백으로 구분한 헤더(#BPM\t140, #WAV01\t홀드 시작.wav)도 공백과 똑같이 읽는다
+                if (line.IndexOfAny(OtherBlanks) >= 0)
+                    line = string.Join(" ", line.Split(OtherBlanks));
 
                 // 데이터 라인(#MMMCC:DATA)이 대부분이므로 먼저 판별한다. 헤더(#BPM/#WAV …)는 7번째 글자가 ':'일 수 없다
                 // (#BPMxx / #WAVxx 키는 6~7번째 자리에 공백이 오고, #BPM 140은 5번째가 공백).
