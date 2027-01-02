@@ -239,7 +239,7 @@ namespace PIURiseCustom
                     return null;
                 double waitMs = sw.Elapsed.TotalMilliseconds;
                 var tex = TextureFromDecoded(img);
-                double uploadMs = sw.Elapsed.TotalMilliseconds - waitMs;
+                double uploadMs = Math.Max(0.0, sw.Elapsed.TotalMilliseconds - waitMs);
                 how = wasDone ? $"미리 디코딩됨, 업로드 {uploadMs:0.0}ms"
                               : $"미리 디코딩 대기 {waitMs:0.0}ms + 업로드 {uploadMs:0.0}ms";
                 return tex;

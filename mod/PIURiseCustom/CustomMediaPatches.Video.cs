@@ -11,6 +11,9 @@ namespace PIURiseCustom
 {
     internal static partial class CustomMediaPatches
     {
+        private static bool HasBgaFile(CustomPack pack) =>
+            pack != null && !string.IsNullOrEmpty(pack.BgaPath) && File.Exists(pack.BgaPath);
+
         // VideoPlayer URL·음소거 설정 및 1회성 준비/오류 이벤트 연결 공용 헬퍼
         private static void AttachVideoHandlers(VideoHandlers target, VideoPlayer vp, Action<VideoPlayer, string> onErrorBody, Action<VideoPlayer> onPreparedBody)
         {
@@ -60,7 +63,7 @@ namespace PIURiseCustom
                 try
                 {
                     var pack = CustomPackManager.Resolve(name);
-                    if (pack == null || string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
+                    if (!HasBgaFile(pack))
                         return true;
 
                     __instance.NeedCommonBGA = false;
@@ -87,7 +90,7 @@ namespace PIURiseCustom
                 try
                 {
                     var pack = CustomPackManager.Resolve(name);
-                    if (pack == null || string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
+                    if (!HasBgaFile(pack))
                         return true;
 
                     var vp = __instance._BGAPlayer;
@@ -191,7 +194,7 @@ namespace PIURiseCustom
                     // UpdateSong보다 PreparePreviewVideo가 먼저 호출되는 경로에서도 오디오·차트 백그라운드 선읽기를 즉시 시작한다
                     PrefetchPack(pack);
 
-                    if (string.IsNullOrEmpty(pack.BgaPath) || !File.Exists(pack.BgaPath))
+                    if (!HasBgaFile(pack))
                     {
                         _previewHandlers.Detach();
                         if (__instance.player != null)
